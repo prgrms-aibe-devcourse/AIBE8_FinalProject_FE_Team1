@@ -14,7 +14,7 @@
   넘어가고 싶으면 멈추고 원인을 설명한다.
 - 린트·타입·테스트가 실패하면 규칙을 끄거나 테스트를 약하게 만들지 않는다.
 - 옳은 일을 하지 않은 이유를 주석에 적지 않는다.
-- 새로 만들기 전에 기존 메서드·ErrorCode·컴포넌트가 있는지 먼저 찾는다.
+- 새로 만들기 전에 기존 컴포넌트·훅·api 함수가 있는지 먼저 찾는다.
 
 ## 작업을 끝냈다고 말하기 전에
 - 빌드와 검사를 실행하고 결과를 보여준다.
@@ -26,18 +26,13 @@
 - 확인한 완료 조건만 이슈 체크박스에 체크한다.
 
 ## 같은 지적을 다시 받았을 때
-- 이 문서에 문장을 추가하기보다 oxlint·Checkstyle·ArchUnit 규칙이나
-  테스트로 자동 차단할 방법을 먼저 제안한다.
+- 이 문서에 문장을 추가하기보다 oxlint 규칙이나 타입·테스트로
+  자동 차단할 방법을 먼저 제안한다.
 
 ## 명령어
-- 프론트 (`frontend/`): npm run dev / npm run lint / npm run typecheck / npm run build / npm run format
-- 백엔드 (`backend/`): ./gradlew check / ./gradlew test / ./gradlew bootRun
+- `frontend/` 안에서: npm run dev / npm run lint / npm run typecheck / npm run build / npm run format
 
 ## 구조
 - frontend/: 웹 화면 (React + TypeScript + Vite)
   - api/: 서버 요청, vscode/: VSCode 모양 화면 틀, domains/{도메인}: 도메인 화면 — 자세한 내용은 docs/FRONTEND.md
-- desktop/: Electron 앱 (frontend 빌드 결과를 띄움)
-- backend/: Spring Boot API 서버
-  - domain/{도메인}: 엔티티 하나당 패키지 하나, DTO만 dto 하위 패키지
-  - global/: 공통 (예외, 보안, 설정) — 팀장만 수정
-  - 다른 도메인 데이터는 그 도메인 Service 메서드로만 조회
+- 백엔드는 별도 저장소(AIBE8_FinalProject_BE_Team1)에 있다. API 경로·응답 모양은 백엔드 저장소와 노션 API 명세서를 따른다.

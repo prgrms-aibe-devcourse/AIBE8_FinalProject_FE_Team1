@@ -70,9 +70,7 @@
 
 ```
 ├ frontend/   웹 화면 (VSCode 모양 + 뉴스)
-├ desktop/    Electron 앱 (frontend를 주소창 없는 창에 띄움)
-├ backend/    API 서버 (뉴스 수집, 뉴스·회원 API)
-└ docs/       개발 규칙
+└ docs/       개발 규칙, 이슈 정리(docs/issues/)
 ```
 
 ## 기술 스택
@@ -84,10 +82,11 @@
 | 터미널 | xterm.js |
 | Command Palette | cmdk |
 | 아이콘 | Codicons |
-| Desktop | Electron |
-| Backend | Java 25, Spring Boot 4.1 |
+| 앱처럼 띄우기 | PWA (예정) |
+| Backend | Java 25, Spring Boot 4.2 ([백엔드 저장소](https://github.com/prgrms-aibe-devcourse/AIBE8_FinalProject_BE_Team1)) |
 | 뉴스 데이터 | 네이버 검색 API (뉴스) |
-| DB, 캐시, 배포 | 미정 |
+| DB, 캐시 | MySQL 8.4, Redis 8 |
+| 배포 | 미정 |
 
 ## 개발 규칙
 
