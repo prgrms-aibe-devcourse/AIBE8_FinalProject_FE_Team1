@@ -5,6 +5,8 @@ import { NewsTerminal } from './NewsTerminal'
 import styles from './Panel.module.css'
 
 type PanelProps = {
+  // 터미널 패널 높이(px). Workbench가 경계선을 끈 만큼 바꿔서 넘겨준다
+  height: number
   newsCategories: NewsCategory[]
   onClose: () => void
 }
@@ -33,14 +35,14 @@ const PANEL_TABS: { tab: PanelTab; label: string; emptyMessage: string }[] = [
 ]
 
 // 다른 탭을 보고 와도 터미널 내용이 남도록, 터미널은 숨기기만 하고 계속 띄워 둔다
-export function Panel({ newsCategories, onClose }: PanelProps) {
+export function Panel({ height, newsCategories, onClose }: PanelProps) {
   const [activeTab, setActiveTab] = useState<PanelTab>('terminal')
   const activeTabInfo = PANEL_TABS.find(
     (panelTab) => panelTab.tab === activeTab,
   )
 
   return (
-    <section className={styles.panel}>
+    <section className={styles.panel} style={{ height }}>
       <div className={styles.header}>
         <div className={styles.tabs}>
           {PANEL_TABS.map((panelTab) => (

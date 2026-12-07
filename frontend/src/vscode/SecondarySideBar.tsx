@@ -33,6 +33,8 @@ const EMPTY_MESSAGES: Record<AgentTab, string[]> = {
 }
 
 type SecondarySideBarProps = {
+  // AI agent 창 너비(px). Workbench가 경계선을 끈 만큼 바꿔서 넘겨준다
+  width: number
   activeTab: AgentTab
   onSelectTab: (tab: AgentTab) => void
   onClose: () => void
@@ -41,6 +43,7 @@ type SecondarySideBarProps = {
 // AI agent 창 모양의 채팅. 서버 연결은 채팅 이슈에서 붙이고,
 // 지금은 입력한 메시지를 탭별로 화면에만 쌓는다
 export function SecondarySideBar({
+  width,
   activeTab,
   onSelectTab,
   onClose,
@@ -64,7 +67,7 @@ export function SecondarySideBar({
   }
 
   return (
-    <aside className={styles.secondarySideBar}>
+    <aside className={styles.secondarySideBar} style={{ width }}>
       <div className={styles.header}>
         <div className={styles.tabs}>
           {AGENT_TABS.map((agentTab) => (
