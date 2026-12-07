@@ -41,3 +41,91 @@
 .commandCenter :global(.codicon[class*='codicon-']) {
   font-size: 14px;
 }
+
+/* Windows: 창 버튼(_ □ X)이 오른쪽 끝에 딱 붙도록 오른쪽 여백을 없앤다 */
+.windowsTitleBar {
+  composes: titleBar;
+  /* 창 버튼 칸이 타이틀바 높이를 꽉 채우도록 위아래로 늘린다 */
+  align-items: stretch;
+  padding-right: 0;
+}
+
+/* Mac 신호등: 지름 12px 동그라미 3개. 색은 macOS 창 버튼 색 */
+.trafficLights {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 12px 0 4px;
+}
+
+.closeLight,
+.minimizeLight,
+.maximizeLight {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.closeLight {
+  background: #ff5f57;
+}
+
+.minimizeLight {
+  background: #febc2e;
+}
+
+.maximizeLight {
+  background: #28c840;
+}
+
+/* Windows 앱 로고와 메뉴바 */
+.appLogo {
+  display: flex;
+  align-items: center;
+  margin: 0 6px 0 2px;
+}
+
+.menuBar {
+  display: flex;
+  align-items: center;
+}
+
+.menuItem {
+  height: 22px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  color: var(--vscode-titleBar-activeForeground);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.menuItem:hover {
+  background: var(--vscode-toolbar-hoverBackground);
+}
+
+/* Windows 창 버튼: VSCode처럼 타이틀바 높이를 꽉 채우는 46px 너비 칸 */
+.windowControls {
+  display: flex;
+  align-self: stretch;
+  margin-left: 8px;
+}
+
+.windowControl,
+.windowCloseControl {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+}
+
+.windowControl:hover {
+  background: var(--vscode-toolbar-hoverBackground);
+}
+
+/* 닫기 버튼은 Windows처럼 빨간 배경 */
+.windowCloseControl:hover {
+  background: #e81123;
+  color: #ffffff;
+}

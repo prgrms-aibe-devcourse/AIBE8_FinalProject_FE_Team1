@@ -6,6 +6,7 @@ import { FileIcon } from './FileIcon'
 import { getNodeName } from './useExplorerTree'
 import type { AgentTab } from './SecondarySideBar'
 import { WELCOME_TAB_ID } from './useEditorTabs'
+import { useShortcutFormatter } from './usePlatform'
 import styles from './EditorTabs.module.css'
 
 type EditorTabsProps = {
@@ -27,6 +28,8 @@ export function EditorTabs({
   onRun,
   onOpenAgent,
 }: EditorTabsProps) {
+  // 단축키를 지금 OS 모양(⌘\ / Ctrl+\)으로 바꿔 주는 함수
+  const shortcut = useShortcutFormatter()
   return (
     <div className={styles.tabBar}>
       <div className={styles.tabs}>
@@ -73,7 +76,10 @@ export function EditorTabs({
           label="Open in Codex"
           onClick={() => onOpenAgent('codex')}
         />
-        <IconButton icon="split-horizontal" label="Split Editor Right (⌘\)" />
+        <IconButton
+          icon="split-horizontal"
+          label={`Split Editor Right (${shortcut('Cmd+\\')})`}
+        />
         <IconButton icon="ellipsis" label="More Actions..." />
       </div>
     </div>

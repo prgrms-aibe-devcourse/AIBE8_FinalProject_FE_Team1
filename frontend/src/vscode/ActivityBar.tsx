@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { ClaudeCodeIcon } from './icons/ClaudeCodeIcon'
+import { useShortcutFormatter } from './usePlatform'
 import type { SideBarView } from './useWorkbenchLayout'
 import styles from './ActivityBar.module.css'
 
@@ -14,18 +15,36 @@ type ViewItem = {
   view: SideBarView
   icon: string
   label: string
+  // 마우스를 올렸을 때 이름 옆에 보이는 단축키. 'Cmd+Shift+E'처럼 적으면 OS 모양으로 바뀐다
+  shortcut?: string
 }
 
 const MAIN_VIEW_ITEMS: ViewItem[] = [
-  { view: 'explorer', icon: 'files', label: 'Explorer (⇧⌘E)' },
-  { view: 'search', icon: 'search', label: 'Search (⇧⌘F)' },
+  {
+    view: 'explorer',
+    icon: 'files',
+    label: 'Explorer',
+    shortcut: 'Cmd+Shift+E',
+  },
+  { view: 'search', icon: 'search', label: 'Search', shortcut: 'Cmd+Shift+F' },
   {
     view: 'source-control',
     icon: 'source-control',
-    label: 'Source Control (⌃⇧G)',
+    label: 'Source Control',
+    shortcut: 'Ctrl+Shift+G',
   },
-  { view: 'run-debug', icon: 'debug-alt', label: 'Run and Debug (⇧⌘D)' },
-  { view: 'extensions', icon: 'extensions', label: 'Extensions (⇧⌘X)' },
+  {
+    view: 'run-debug',
+    icon: 'debug-alt',
+    label: 'Run and Debug',
+    shortcut: 'Cmd+Shift+D',
+  },
+  {
+    view: 'extensions',
+    icon: 'extensions',
+    label: 'Extensions',
+    shortcut: 'Cmd+Shift+X',
+  },
 ]
 
 const CONTAINERS_ITEM: ViewItem = {
@@ -40,13 +59,21 @@ export function ActivityBar({
   dirtyFileCount,
   onOpenClaudeCode,
 }: ActivityBarProps) {
+  // 단축키를 지금 OS 모양(⇧⌘E / Ctrl+Shift+E)으로 바꿔 주는 함수
+  const shortcut = useShortcutFormatter()
   // VSCode의 DirtyFilesIndicator처럼 저장 안 한 파일이 있을 때만 탐색기에 숫자를 띄운다
   const toBadge = (view: SideBarView) =>
     view === 'explorer' && dirtyFileCount > 0 ? dirtyFileCount : undefined
-  const toLabel = (item: ViewItem) =>
-    toBadge(item.view) === undefined
-      ? item.label
-      : `${item.label} - ${dirtyFileCount} unsaved file${dirtyFileCount > 1 ? 's' : ''}`
+  // 마우스를 올렸을 때 보이는 이름. 예) 'Explorer (⇧⌘E)', 저장 안 한 파일이 있으면 뒤에 개수를 붙인다
+  const toLabel = (item: ViewItem) => {
+    const name =
+      item.shortcut === undefined
+        ? item.label
+        : `${item.label} (${shortcut(item.shortcut)})`
+    return toBadge(item.view) === undefined
+      ? name
+      : `${name} - ${dirtyFileCount} unsaved file${dirtyFileCount > 1 ? 's' : ''}`
+  }
 
   const renderViewItem = (item: ViewItem) => (
     <ActivityItem

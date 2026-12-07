@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { detectPlatform } from './platform'
+import { PlatformContext } from './usePlatform'
 import { ActivityBar } from './ActivityBar'
 import { CommandPalette } from './CommandPalette'
 import { EditorArea } from './EditorArea'
@@ -41,6 +43,10 @@ export function Workbench() {
   const [cursorPosition, setCursorPosition] = useState(START_CURSOR_POSITION)
   const [agentTab, setAgentTab] = useState<AgentTab>('codex')
   const [searchReveal, setSearchReveal] = useState<SearchReveal>()
+  // 접속한 OS(Mac / Windows). 화면 모양과 단축키 표기가 이 값을 따른다.
+  // [React] useState(함수): 함수를 넘기면 처음 그릴 때 한 번만 실행해 처음 값을 정한다
+  // 설정 탭(#67)의 Title Bar Style에서 바꿀 수 있게 할 예정이라 state로 둔다
+  const [platform] = useState(detectPlatform)
   // 사이드바 너비, 터미널 높이, AI agent 창 너비. 경계선(Sash)을 끌면 바뀐다
   const sideBarWidth = useResizableSize(SIDE_BAR_WIDTH)
   const panelHeight = useResizableSize(PANEL_HEIGHT)
@@ -108,115 +114,118 @@ export function Workbench() {
   }
 
   return (
-    <div className={styles.workbench}>
-      <TitleBar
-        isSideBarVisible={layout.isSideBarVisible}
-        isPanelVisible={layout.isPanelVisible}
-        isSecondarySideBarVisible={layout.isSecondarySideBarVisible}
-        onToggleSideBar={layout.toggleSideBar}
-        onTogglePanel={layout.togglePanel}
-        onToggleSecondarySideBar={layout.toggleSecondarySideBar}
-        onOpenCommandPalette={layout.openCommandPalette}
-      />
-      <div className={styles.main}>
-        <ActivityBar
-          activeView={layout.isSideBarVisible ? layout.activeView : undefined}
-          onSelectView={layout.selectView}
-          dirtyFileCount={dirtyFiles.dirtyPaths.size}
-          onOpenClaudeCode={() => openAgent('claude-code')}
+    // [React] Provider로 감싼 안쪽 컴포넌트는 모두 usePlatform()으로 platform 값을 꺼내 쓸 수 있다
+    <PlatformContext.Provider value={platform}>
+      <div className={styles.workbench}>
+        <TitleBar
+          isSideBarVisible={layout.isSideBarVisible}
+          isPanelVisible={layout.isPanelVisible}
+          isSecondarySideBarVisible={layout.isSecondarySideBarVisible}
+          onToggleSideBar={layout.toggleSideBar}
+          onTogglePanel={layout.togglePanel}
+          onToggleSecondarySideBar={layout.toggleSecondarySideBar}
+          onOpenCommandPalette={layout.openCommandPalette}
         />
-        {/* [React] 조건 && <컴포넌트>: 조건이 true일 때만 그린다. 사이드바를 닫으면 경계선도 같이 사라진다 */}
-        {/* [React] <>...</>(Fragment): 감싸는 태그 없이 여러 요소를 한 번에 돌려줄 때 쓴다 */}
-        {layout.isSideBarVisible && (
-          <>
-            <SideBar
-              width={sideBarWidth.size}
-              activeView={layout.activeView}
-              explorer={
-                <ExplorerView
-                  activeTabId={editorTabs.activeTabId}
-                  getChildren={explorerTree.getChildren}
-                  isProtected={explorerTree.isProtected}
-                  onOpenFile={editorTabs.openTab}
-                  onCreateNode={createExplorerNode}
-                  onRenameNode={renameExplorerNode}
-                  onDeleteNode={deleteExplorerNode}
-                />
-              }
-            />
-            {/* 사이드바 | 에디터 경계. 오른쪽으로 끌면 사이드바가 넓어진다 */}
-            <Sash
-              orientation="vertical"
-              size={sideBarWidth.size}
-              growDirection={1}
-              onResize={sideBarWidth.resize}
-            />
-          </>
-        )}
-        <div className={styles.center}>
-          <EditorArea
-            newsCategories={news.categories}
-            openTabIds={editorTabs.openTabIds}
-            activeTabId={editorTabs.activeTabId}
-            onOpenFile={editorTabs.openTab}
-            onSelectTab={editorTabs.selectTab}
-            onCloseTab={closeEditorTab}
-            dirtyPaths={dirtyFiles.dirtyPaths}
-            searchReveal={searchReveal}
-            onCursorChange={setCursorPosition}
-            onContentChange={dirtyFiles.changeContent}
-            onSave={dirtyFiles.saveFile}
-            onRun={layout.showPanel}
-            onOpenAgent={openAgent}
+        <div className={styles.main}>
+          <ActivityBar
+            activeView={layout.isSideBarVisible ? layout.activeView : undefined}
+            onSelectView={layout.selectView}
+            dirtyFileCount={dirtyFiles.dirtyPaths.size}
+            onOpenClaudeCode={() => openAgent('claude-code')}
           />
-          {layout.isPanelVisible && (
+          {/* [React] 조건 && <컴포넌트>: 조건이 true일 때만 그린다. 사이드바를 닫으면 경계선도 같이 사라진다 */}
+          {/* [React] <>...</>(Fragment): 감싸는 태그 없이 여러 요소를 한 번에 돌려줄 때 쓴다 */}
+          {layout.isSideBarVisible && (
             <>
-              {/* 에디터 / 터미널 경계. 아래로 끌면 터미널이 낮아진다 */}
-              <Sash
-                orientation="horizontal"
-                size={panelHeight.size}
-                growDirection={-1}
-                onResize={panelHeight.resize}
+              <SideBar
+                width={sideBarWidth.size}
+                activeView={layout.activeView}
+                explorer={
+                  <ExplorerView
+                    activeTabId={editorTabs.activeTabId}
+                    getChildren={explorerTree.getChildren}
+                    isProtected={explorerTree.isProtected}
+                    onOpenFile={editorTabs.openTab}
+                    onCreateNode={createExplorerNode}
+                    onRenameNode={renameExplorerNode}
+                    onDeleteNode={deleteExplorerNode}
+                  />
+                }
               />
-              <Panel
-                height={panelHeight.size}
-                newsCategories={news.categories}
-                onClose={layout.togglePanel}
+              {/* 사이드바 | 에디터 경계. 오른쪽으로 끌면 사이드바가 넓어진다 */}
+              <Sash
+                orientation="vertical"
+                size={sideBarWidth.size}
+                growDirection={1}
+                onResize={sideBarWidth.resize}
+              />
+            </>
+          )}
+          <div className={styles.center}>
+            <EditorArea
+              newsCategories={news.categories}
+              openTabIds={editorTabs.openTabIds}
+              activeTabId={editorTabs.activeTabId}
+              onOpenFile={editorTabs.openTab}
+              onSelectTab={editorTabs.selectTab}
+              onCloseTab={closeEditorTab}
+              dirtyPaths={dirtyFiles.dirtyPaths}
+              searchReveal={searchReveal}
+              onCursorChange={setCursorPosition}
+              onContentChange={dirtyFiles.changeContent}
+              onSave={dirtyFiles.saveFile}
+              onRun={layout.showPanel}
+              onOpenAgent={openAgent}
+            />
+            {layout.isPanelVisible && (
+              <>
+                {/* 에디터 / 터미널 경계. 아래로 끌면 터미널이 낮아진다 */}
+                <Sash
+                  orientation="horizontal"
+                  size={panelHeight.size}
+                  growDirection={-1}
+                  onResize={panelHeight.resize}
+                />
+                <Panel
+                  height={panelHeight.size}
+                  newsCategories={news.categories}
+                  onClose={layout.togglePanel}
+                />
+              </>
+            )}
+          </div>
+          {layout.isSecondarySideBarVisible && (
+            <>
+              {/* 에디터 | AI agent 창 경계. 오른쪽으로 끌면 AI agent 창이 좁아진다 */}
+              <Sash
+                orientation="vertical"
+                size={secondarySideBarWidth.size}
+                growDirection={-1}
+                onResize={secondarySideBarWidth.resize}
+              />
+              <SecondarySideBar
+                width={secondarySideBarWidth.size}
+                activeTab={agentTab}
+                onSelectTab={setAgentTab}
+                onClose={layout.toggleSecondarySideBar}
               />
             </>
           )}
         </div>
-        {layout.isSecondarySideBarVisible && (
-          <>
-            {/* 에디터 | AI agent 창 경계. 오른쪽으로 끌면 AI agent 창이 좁아진다 */}
-            <Sash
-              orientation="vertical"
-              size={secondarySideBarWidth.size}
-              growDirection={-1}
-              onResize={secondarySideBarWidth.resize}
-            />
-            <SecondarySideBar
-              width={secondarySideBarWidth.size}
-              activeTab={agentTab}
-              onSelectTab={setAgentTab}
-              onClose={layout.toggleSecondarySideBar}
-            />
-          </>
+        {layout.isCommandPaletteOpen && (
+          <CommandPalette
+            newsCategories={news.categories}
+            onOpenFile={openFileFromPalette}
+            onSelectMatch={revealSearchMatch}
+            onClose={layout.closeCommandPalette}
+          />
         )}
-      </div>
-      {layout.isCommandPaletteOpen && (
-        <CommandPalette
-          newsCategories={news.categories}
-          onOpenFile={openFileFromPalette}
-          onSelectMatch={revealSearchMatch}
-          onClose={layout.closeCommandPalette}
+        <StatusBar
+          activeTabId={editorTabs.activeTabId}
+          cursorPosition={cursorPosition}
+          hasNewsLoadError={news.hasLoadError}
         />
-      )}
-      <StatusBar
-        activeTabId={editorTabs.activeTabId}
-        cursorPosition={cursorPosition}
-        hasNewsLoadError={news.hasLoadError}
-      />
-    </div>
+      </div>
+    </PlatformContext.Provider>
   )
 }
