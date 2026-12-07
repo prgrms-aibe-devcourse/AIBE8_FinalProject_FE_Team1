@@ -2,7 +2,7 @@ import type { NewsCategory } from '../api/news'
 import { findNewsCategory } from '../domains/news/newsFiles'
 import { findPolicyDocument } from '../domains/policy/policyDocuments'
 import {
-  ARTICLES_VARIABLE_NAME,
+  REALTIME_NEWS_VARIABLE_NAME,
   toNewsFileContent,
 } from '../domains/news/toNewsFileContent'
 import { FileIcon } from './FileIcon'
@@ -140,7 +140,7 @@ function FileEditor({
             <i
               className={`codicon codicon-symbol-variable ${styles.symbolIcon}`}
             />
-            <span>{ARTICLES_VARIABLE_NAME}</span>
+            <span>{REALTIME_NEWS_VARIABLE_NAME}</span>
           </>
         )}
       </div>
