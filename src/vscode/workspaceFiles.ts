@@ -11,19 +11,19 @@ export type ProjectFile = {
   content: string
 }
 
-// 처음부터 있는 폴더. 뉴스·기술블로그·커뮤니티·채용공고 폴더는 src 안에 둔다
-// 기술블로그·커뮤니티·채용공고 안의 파일은 각 이슈(#59·#60·#61)에서 채운다
+// 처음부터 있는 폴더. 뉴스(news)·기술블로그(tech-blog)·커뮤니티(community)·채용공고(jobs) 폴더는 src 안에 둔다
+// tech-blog·community·jobs 안의 파일은 각 이슈(#59·#60·#61)에서 채운다
 export const PROJECT_FOLDER_PATHS = [
   'node_modules',
   'public',
   'src',
-  'src/기술블로그',
-  'src/커뮤니티',
-  'src/채용공고',
+  'src/tech-blog',
+  'src/community',
+  'src/jobs',
 ]
 
 // 화면을 처음 열었을 때 펼쳐 둘 폴더
-export const INITIALLY_OPEN_FOLDER_PATHS = ['src', 'src/뉴스']
+export const INITIALLY_OPEN_FOLDER_PATHS = ['src', 'src/news']
 
 export const PROJECT_FILES: ProjectFile[] = [
   {

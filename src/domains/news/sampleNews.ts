@@ -1,10 +1,11 @@
 import type { NewsArticle, NewsCategory } from '../../api/news'
 
 // 백엔드 뉴스 API를 연결하기 전까지 화면에 보여줄 샘플 데이터.
-// 카테고리는 와이어프레임 P-02 a-2의 9개. 파일 확장자는 React 프로젝트 모양이라 .tsx
+// 카테고리는 와이어프레임 P-02 a-2의 9개 (AI·개발기술·보안·빅테크산업·스타트업투자·경제·주식·기업인발언·기타).
+// 실제 React 프로젝트처럼 보이도록 파일 이름은 영어, 확장자는 .tsx
 export const sampleNewsCategories: NewsCategory[] = [
   {
-    fileName: 'AI.tsx',
+    fileName: 'ai.tsx',
     articles: [
       sampleArticle(
         'ai/1',
@@ -19,7 +20,7 @@ export const sampleNewsCategories: NewsCategory[] = [
     ],
   },
   {
-    fileName: '개발기술.tsx',
+    fileName: 'dev.tsx',
     articles: [
       sampleArticle(
         'dev/1',
@@ -29,7 +30,7 @@ export const sampleNewsCategories: NewsCategory[] = [
     ],
   },
   {
-    fileName: '보안.tsx',
+    fileName: 'security.tsx',
     articles: [
       sampleArticle(
         'security/1',
@@ -39,7 +40,7 @@ export const sampleNewsCategories: NewsCategory[] = [
     ],
   },
   {
-    fileName: '빅테크산업.tsx',
+    fileName: 'bigtech.tsx',
     articles: [
       sampleArticle(
         'bigtech/1',
@@ -49,7 +50,7 @@ export const sampleNewsCategories: NewsCategory[] = [
     ],
   },
   {
-    fileName: '스타트업투자.tsx',
+    fileName: 'startup.tsx',
     articles: [
       sampleArticle(
         'startup/1',
@@ -59,7 +60,7 @@ export const sampleNewsCategories: NewsCategory[] = [
     ],
   },
   {
-    fileName: '경제.tsx',
+    fileName: 'economy.tsx',
     articles: [
       sampleArticle(
         'economy/1',
@@ -69,7 +70,7 @@ export const sampleNewsCategories: NewsCategory[] = [
     ],
   },
   {
-    fileName: '주식.tsx',
+    fileName: 'stock.tsx',
     articles: [
       sampleArticle(
         'stock/1',
@@ -79,7 +80,7 @@ export const sampleNewsCategories: NewsCategory[] = [
     ],
   },
   {
-    fileName: '기업인발언.tsx',
+    fileName: 'ceo.tsx',
     articles: [
       sampleArticle(
         'ceo/1',
@@ -89,7 +90,7 @@ export const sampleNewsCategories: NewsCategory[] = [
     ],
   },
   {
-    fileName: '기타.tsx',
+    fileName: 'etc.tsx',
     articles: [
       sampleArticle(
         'etc/1',

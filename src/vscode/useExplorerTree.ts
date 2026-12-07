@@ -11,7 +11,7 @@ export type ExplorerNode = {
   kind: ExplorerNodeKind
 }
 
-// 워크스페이스 맨 위의 경로. 'src/뉴스/AI.tsx'의 부모는 'src/뉴스', 'src'의 부모는 ''
+// 워크스페이스 맨 위의 경로. 'src/news/ai.tsx'의 부모는 'src/news', 'src'의 부모는 ''
 export const ROOT_PATH = ''
 
 // 처음부터 있는 가짜 React 프로젝트 폴더·파일과 뉴스 폴더 (workspaceFiles.ts 참고)

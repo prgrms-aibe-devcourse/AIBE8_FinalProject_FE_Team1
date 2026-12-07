@@ -32,7 +32,7 @@ type Editing =
 
 type ContextMenuState = { x: number; y: number; targetPath: string | undefined }
 
-// Copy Path로 복사되는 경로 앞부분 (예: ~/readme/src/뉴스/AI.tsx)
+// Copy Path로 복사되는 경로 앞부분 (예: ~/readme/src/news/ai.tsx)
 const WORKSPACE_PATH_PREFIX = `~/${WORKSPACE_NAME}/`
 const COLLAPSED_SECTIONS = ['Outline', 'Timeline']
 const INDENT_PX = 12
