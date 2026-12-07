@@ -16,6 +16,10 @@ import { useDirtyFiles } from './useDirtyFiles'
 import { useEditorTabs, WELCOME_TAB_ID } from './useEditorTabs'
 import { useExplorerTree, type ExplorerNodeKind } from './useExplorerTree'
 import { useNewsCategories } from '../domains/news/useNewsCategories'
+import {
+  PRIVACY_POLICY_TAB_ID,
+  TERMS_OF_SERVICE_TAB_ID,
+} from '../domains/policy/policyDocuments'
 import { useResizableSize, type SizeLimits } from './useResizableSize'
 import { useWorkbenchLayout } from './useWorkbenchLayout'
 import type { CursorPosition, SearchReveal } from './NewsEditor'
@@ -131,6 +135,10 @@ export function Workbench() {
           onNewTerminal={layout.showPanel}
           onOpenWelcome={() => editorTabs.openTab(WELCOME_TAB_ID)}
           onRun={() => setIsServiceIntroOpen(true)}
+          onOpenTermsOfService={() =>
+            editorTabs.openTab(TERMS_OF_SERVICE_TAB_ID)
+          }
+          onOpenPrivacyPolicy={() => editorTabs.openTab(PRIVACY_POLICY_TAB_ID)}
         />
         <div className={styles.main}>
           <ActivityBar

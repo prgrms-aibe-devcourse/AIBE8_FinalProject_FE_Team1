@@ -20,6 +20,9 @@ type TitleBarProps = {
   onOpenWelcome: () => void
   // 메뉴 Run → 서비스 소개·후원 창
   onRun: () => void
+  // 메뉴 Help → 이용약관 / 개인정보처리방침
+  onOpenTermsOfService: () => void
+  onOpenPrivacyPolicy: () => void
 }
 
 // 지금 열려 있는 메뉴. name은 메뉴 이름(Windows) 또는 MAC_MENU_BUTTON(Mac ☰), x·y는 메뉴를 띄울 위치
@@ -49,6 +52,8 @@ export function TitleBar({
   onNewTerminal,
   onOpenWelcome,
   onRun,
+  onOpenTermsOfService,
+  onOpenPrivacyPolicy,
 }: TitleBarProps) {
   // [React] 직접 만든 훅으로 Workbench가 정해 둔 OS를 꺼낸다 (usePlatform.ts 참고)
   const platform = usePlatform()
@@ -56,7 +61,13 @@ export function TitleBar({
   const isMac = platform === 'mac'
   // File~Help 메뉴 내용. 단축키 표기가 OS를 따르므로 그릴 때마다 만든다
   const menus = createAppMenus(
-    { onNewTerminal, onOpenWelcome, onRun },
+    {
+      onNewTerminal,
+      onOpenWelcome,
+      onRun,
+      onOpenTermsOfService,
+      onOpenPrivacyPolicy,
+    },
     shortcut,
   )
   // [React] useState: 지금 열린 메뉴를 기억한다. undefined면 열린 메뉴가 없다
