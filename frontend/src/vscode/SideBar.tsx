@@ -4,6 +4,8 @@ import type { SideBarView } from './useWorkbenchLayout'
 import styles from './SideBar.module.css'
 
 type SideBarProps = {
+  // 사이드바 너비(px). Workbench가 경계선을 끈 만큼 바꿔서 넘겨준다
+  width: number
   activeView: SideBarView
   explorer: ReactNode
 }
@@ -35,9 +37,10 @@ const PLACEHOLDER_CONTENTS: Record<
   containers: { message: 'No containers are running.' },
 }
 
-export function SideBar({ activeView, explorer }: SideBarProps) {
+export function SideBar({ width, activeView, explorer }: SideBarProps) {
   return (
-    <aside className={styles.sideBar}>
+    // [React] style={{ ... }}: CSS 값을 코드에서 바로 넣는다. 크기가 바뀔 때마다 다시 그려진다
+    <aside className={styles.sideBar} style={{ width }}>
       <div className={styles.title}>
         <span>{VIEW_TITLES[activeView]}</span>
         <i className="codicon codicon-ellipsis" />

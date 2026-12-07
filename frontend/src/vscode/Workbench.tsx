@@ -4,6 +4,7 @@ import { CommandPalette } from './CommandPalette'
 import { EditorArea } from './EditorArea'
 import { ExplorerView } from './ExplorerView'
 import { Panel } from './Panel'
+import { Sash } from './Sash'
 import { SecondarySideBar, type AgentTab } from './SecondarySideBar'
 import { SideBar } from './SideBar'
 import { StatusBar } from './StatusBar'
@@ -12,6 +13,7 @@ import { useDirtyFiles } from './useDirtyFiles'
 import { useEditorTabs } from './useEditorTabs'
 import { useExplorerTree, type ExplorerNodeKind } from './useExplorerTree'
 import { useNewsCategories } from '../domains/news/useNewsCategories'
+import { useResizableSize, type SizeLimits } from './useResizableSize'
 import { useWorkbenchLayout } from './useWorkbenchLayout'
 import type { CursorPosition, SearchReveal } from './NewsEditor'
 import { moveFileContents, restoreFileContent } from './editorModels'
@@ -19,6 +21,15 @@ import type { NewsLineMatch } from '../domains/news/searchNews'
 import styles from './Workbench.module.css'
 
 const START_CURSOR_POSITION: CursorPosition = { lineNumber: 1, column: 1 }
+
+// 경계선을 끌어 바꿀 수 있는 패널 크기(px). 처음 크기는 VSCode 기본 화면과 비슷하게 맞췄다
+const SIDE_BAR_WIDTH: SizeLimits = { initial: 300, min: 170, max: 600 }
+const PANEL_HEIGHT: SizeLimits = { initial: 240, min: 100, max: 600 }
+const SECONDARY_SIDE_BAR_WIDTH: SizeLimits = {
+  initial: 380,
+  min: 220,
+  max: 700,
+}
 
 // VSCode 화면 전체 배치. 각 영역의 열림 상태와 열린 탭을 여기서 관리한다
 export function Workbench() {
@@ -30,6 +41,10 @@ export function Workbench() {
   const [cursorPosition, setCursorPosition] = useState(START_CURSOR_POSITION)
   const [agentTab, setAgentTab] = useState<AgentTab>('codex')
   const [searchReveal, setSearchReveal] = useState<SearchReveal>()
+  // 사이드바 너비, 터미널 높이, AI agent 창 너비. 경계선(Sash)을 끌면 바뀐다
+  const sideBarWidth = useResizableSize(SIDE_BAR_WIDTH)
+  const panelHeight = useResizableSize(PANEL_HEIGHT)
+  const secondarySideBarWidth = useResizableSize(SECONDARY_SIDE_BAR_WIDTH)
 
   // 에디터의 Codex·Claude Code 버튼을 누르면 AI agent 창을 열고 그 탭을 보여준다
   const openAgent = (tab: AgentTab) => {
@@ -110,21 +125,33 @@ export function Workbench() {
           dirtyFileCount={dirtyFiles.dirtyPaths.size}
           onOpenClaudeCode={() => openAgent('claude-code')}
         />
+        {/* [React] 조건 && <컴포넌트>: 조건이 true일 때만 그린다. 사이드바를 닫으면 경계선도 같이 사라진다 */}
+        {/* [React] <>...</>(Fragment): 감싸는 태그 없이 여러 요소를 한 번에 돌려줄 때 쓴다 */}
         {layout.isSideBarVisible && (
-          <SideBar
-            activeView={layout.activeView}
-            explorer={
-              <ExplorerView
-                activeTabId={editorTabs.activeTabId}
-                getChildren={explorerTree.getChildren}
-                isProtected={explorerTree.isProtected}
-                onOpenFile={editorTabs.openTab}
-                onCreateNode={createExplorerNode}
-                onRenameNode={renameExplorerNode}
-                onDeleteNode={deleteExplorerNode}
-              />
-            }
-          />
+          <>
+            <SideBar
+              width={sideBarWidth.size}
+              activeView={layout.activeView}
+              explorer={
+                <ExplorerView
+                  activeTabId={editorTabs.activeTabId}
+                  getChildren={explorerTree.getChildren}
+                  isProtected={explorerTree.isProtected}
+                  onOpenFile={editorTabs.openTab}
+                  onCreateNode={createExplorerNode}
+                  onRenameNode={renameExplorerNode}
+                  onDeleteNode={deleteExplorerNode}
+                />
+              }
+            />
+            {/* 사이드바 | 에디터 경계. 오른쪽으로 끌면 사이드바가 넓어진다 */}
+            <Sash
+              orientation="vertical"
+              size={sideBarWidth.size}
+              growDirection={1}
+              onResize={sideBarWidth.resize}
+            />
+          </>
         )}
         <div className={styles.center}>
           <EditorArea
@@ -143,18 +170,38 @@ export function Workbench() {
             onOpenAgent={openAgent}
           />
           {layout.isPanelVisible && (
-            <Panel
-              newsCategories={news.categories}
-              onClose={layout.togglePanel}
-            />
+            <>
+              {/* 에디터 / 터미널 경계. 아래로 끌면 터미널이 낮아진다 */}
+              <Sash
+                orientation="horizontal"
+                size={panelHeight.size}
+                growDirection={-1}
+                onResize={panelHeight.resize}
+              />
+              <Panel
+                height={panelHeight.size}
+                newsCategories={news.categories}
+                onClose={layout.togglePanel}
+              />
+            </>
           )}
         </div>
         {layout.isSecondarySideBarVisible && (
-          <SecondarySideBar
-            activeTab={agentTab}
-            onSelectTab={setAgentTab}
-            onClose={layout.toggleSecondarySideBar}
-          />
+          <>
+            {/* 에디터 | AI agent 창 경계. 오른쪽으로 끌면 AI agent 창이 좁아진다 */}
+            <Sash
+              orientation="vertical"
+              size={secondarySideBarWidth.size}
+              growDirection={-1}
+              onResize={secondarySideBarWidth.resize}
+            />
+            <SecondarySideBar
+              width={secondarySideBarWidth.size}
+              activeTab={agentTab}
+              onSelectTab={setAgentTab}
+              onClose={layout.toggleSecondarySideBar}
+            />
+          </>
         )}
       </div>
       {layout.isCommandPaletteOpen && (

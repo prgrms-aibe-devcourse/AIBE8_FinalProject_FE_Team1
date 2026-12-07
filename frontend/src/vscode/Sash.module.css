@@ -1,0 +1,40 @@
+/*
+ * 경계선은 화면에서 두께 4px짜리 투명한 띠다.
+ * 평소에는 안 보이고, 마우스를 잠깐 올리거나 끄는 중일 때만 VSCode처럼 파란 선이 보인다.
+ */
+.verticalSash,
+.horizontalSash {
+  position: relative;
+  z-index: 10;
+  flex-shrink: 0;
+  background: transparent;
+  /* VSCode처럼 마우스를 올리고 조금 기다린 뒤에 파랗게 바뀐다 */
+  transition: background-color 0.1s ease-out 0.3s;
+  touch-action: none;
+}
+
+/* 세로 선: 양옆 패널 위로 2px씩 겹쳐서, 사이 간격을 늘리지 않고 잡기 쉬운 두께만 확보한다 */
+.verticalSash {
+  width: 4px;
+  margin: 0 -2px;
+  cursor: ew-resize;
+}
+
+/* 가로 선: 에디터와 터미널 사이 간격(4px)을 그대로 쓴다 */
+.horizontalSash {
+  height: 4px;
+  cursor: ns-resize;
+}
+
+.verticalSash:hover,
+.horizontalSash:hover,
+.verticalSash:active,
+.horizontalSash:active {
+  background: var(--vscode-sash-hoverBorder);
+}
+
+/* 끄는 중에는 기다리지 않고 바로 파랗게 */
+.verticalSash:active,
+.horizontalSash:active {
+  transition-delay: 0s;
+}
