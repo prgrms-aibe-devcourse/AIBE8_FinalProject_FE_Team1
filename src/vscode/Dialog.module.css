@@ -1,0 +1,97 @@
+/* 화면 전체를 덮고 창을 가운데보다 조금 위에 띄운다 (VSCode 확인 창 위치) */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 25vh;
+  background: rgb(0 0 0 / 30%);
+}
+
+.dialog {
+  display: flex;
+  gap: 16px;
+  width: min(540px, calc(100vw - 32px));
+  padding: 20px 24px 16px 20px;
+  border: 1px solid #454545;
+  border-radius: 6px;
+  background: #1f1f1f;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 50%);
+}
+
+.infoIcon,
+.warningIcon {
+  flex-shrink: 0;
+}
+
+/* Codicon 기본 크기를 Monaco CSS가 덮어쓰므로 아이콘 클래스까지 같이 지정한다 */
+.infoIcon:global(.codicon[class*='codicon-']),
+.warningIcon:global(.codicon[class*='codicon-']) {
+  font-size: 32px;
+}
+
+.infoIcon {
+  color: #3794ff;
+}
+
+.warningIcon {
+  color: #cca700;
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  margin: 4px 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.message {
+  color: var(--vscode-foreground);
+  line-height: 1.6;
+}
+
+.message p {
+  margin: 0 0 4px;
+}
+
+.buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.button,
+.primaryButton {
+  min-width: 64px;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.button {
+  border: 1px solid #454545;
+  background: #313131;
+  color: var(--vscode-foreground);
+}
+
+.button:hover {
+  background: #3c3c3c;
+}
+
+.primaryButton {
+  border: 1px solid #0078d4;
+  background: #0078d4;
+  color: #ffffff;
+}
+
+.primaryButton:hover {
+  background: #026ec1;
+}
