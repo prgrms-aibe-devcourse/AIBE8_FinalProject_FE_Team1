@@ -21,6 +21,8 @@ import {
   TERMS_OF_SERVICE_TAB_ID,
 } from '../domains/policy/policyDocuments'
 import { useResizableSize, type SizeLimits } from './useResizableSize'
+import { useRevealKey } from './useRevealKey'
+import { findNewsCategory } from '../domains/news/newsFiles'
 import { useWorkbenchLayout } from './useWorkbenchLayout'
 import type { CursorPosition, SearchReveal } from './NewsEditor'
 import { moveFileContents, restoreFileContent } from './editorModels'
@@ -54,6 +56,12 @@ export function Workbench() {
   const [platform] = useState(detectPlatform)
   // 서비스 소개·후원 창(메뉴 Run)이 열려 있는지
   const [isServiceIntroOpen, setIsServiceIntroOpen] = useState(false)
+  // 지금 보고 있는 탭이 뉴스 파일인지. 뉴스 파일일 때만 Z 키로 뉴스를 볼 수 있다
+  const isNewsFileActive =
+    editorTabs.activeTabId !== undefined &&
+    findNewsCategory(news.categories, editorTabs.activeTabId) !== undefined
+  // Z 키를 누르고 있는 동안 true (useRevealKey.ts)
+  const isNewsRevealed = useRevealKey(isNewsFileActive)
   // 사이드바 너비, 터미널 높이, AI agent 창 너비. 경계선(Sash)을 끌면 바뀐다
   const sideBarWidth = useResizableSize(SIDE_BAR_WIDTH)
   const panelHeight = useResizableSize(PANEL_HEIGHT)
@@ -190,6 +198,7 @@ export function Workbench() {
               onSave={dirtyFiles.saveFile}
               onRun={layout.showPanel}
               onOpenAgent={openAgent}
+              isNewsRevealed={isNewsRevealed}
             />
             {layout.isPanelVisible && (
               <>

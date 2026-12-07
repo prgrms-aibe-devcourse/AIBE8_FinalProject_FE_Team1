@@ -5,6 +5,7 @@ import {
   REALTIME_NEWS_VARIABLE_NAME,
   toNewsFileContent,
 } from '../domains/news/toNewsFileContent'
+import { toDisguiseCode } from './disguiseCode'
 import { FileIcon } from './FileIcon'
 import { getFileType } from './fileTypes'
 import {
@@ -34,6 +35,8 @@ type EditorAreaProps = {
   onSave: (path: string, content: string) => void
   onRun: () => void
   onOpenAgent: (tab: AgentTab) => void
+  // Z 키를 누르고 있어서 뉴스 파일의 위장 코드 대신 뉴스를 보여줄 때 true
+  isNewsRevealed: boolean
 }
 
 export function EditorArea({
@@ -50,6 +53,7 @@ export function EditorArea({
   onSave,
   onRun,
   onOpenAgent,
+  isNewsRevealed,
 }: EditorAreaProps) {
   const isFileOpen = activeTabId !== undefined && activeTabId !== WELCOME_TAB_ID
 
@@ -71,6 +75,7 @@ export function EditorArea({
         <FileEditor
           newsCategories={newsCategories}
           path={activeTabId}
+          isNewsRevealed={isNewsRevealed}
           searchReveal={searchReveal}
           onCursorChange={onCursorChange}
           onContentChange={onContentChange}
@@ -85,23 +90,33 @@ export function EditorArea({
 type FileEditorProps = {
   newsCategories: NewsCategory[]
   path: string
+  isNewsRevealed: boolean
   searchReveal: SearchReveal | undefined
   onCursorChange: (position: CursorPosition) => void
   onContentChange: (path: string, content: string) => void
   onSave: (path: string, content: string) => void
 }
 
+// 뉴스 파일 하나에 에디터 모델(파일 내용)을 두 개 둔다: 위장 코드는 탭 경로 그대로,
+// 뉴스 배열은 이 표시를 앞에 붙인 경로. 경로가 다르면 Monaco가 스크롤 위치도 따로 기억한다
+const NEWS_MODEL_PREFIX = 'news-reveal://'
+
 // 뉴스 파일은 기사를, 약관 탭은 약관 글을, 프로젝트 파일(package.json 등)은 가짜 코드를 읽기 전용으로 연다.
 // 탐색기에서 만든 파일은 빈 파일로 열어 입력할 수 있다
 function FileEditor({
   newsCategories,
   path,
+  isNewsRevealed,
   searchReveal,
   onCursorChange,
   onContentChange,
   onSave,
 }: FileEditorProps) {
   const newsCategory = findNewsCategory(newsCategories, path)
+  // 뉴스 파일이고 Z를 누르고 있을 때만 뉴스 배열을 보여준다. 그 밖에는 위장 코드(또는 일반 파일 내용)
+  const isShowingNews = newsCategory !== undefined && isNewsRevealed
+  // 에디터에 넘길 모델 경로. 뉴스를 보여줄 때만 뉴스 모델 경로로 바꾼다
+  const modelPath = isShowingNews ? NEWS_MODEL_PREFIX + path : path
   // 이용약관·개인정보처리방침 탭이면 그 문서, 아니면 undefined
   const policyDocument = findPolicyDocument(path)
   // package.json, src/App.tsx 같은 가짜 프로젝트 파일이면 그 파일, 아니면 undefined
@@ -112,10 +127,13 @@ function FileEditor({
     : path.split('/')
   const fileName = pathSegments[pathSegments.length - 1]
 
-  // 에디터에 처음 넣을 글: 뉴스 파일이면 기사 배열, 약관 탭이면 약관 글, 아니면 빈 파일
+  // 에디터에 처음 넣을 글: 뉴스 파일이면 (Z를 누르는 중엔) 기사 배열 / (평소엔) 위장 코드,
+  // 약관 탭이면 약관 글, 프로젝트 파일이면 가짜 코드, 아니면 빈 파일
   const toFileContent = () => {
     if (newsCategory) {
-      return toNewsFileContent(newsCategory)
+      return isShowingNews
+        ? toNewsFileContent(newsCategory)
+        : toDisguiseCode(newsCategory.fileName)
     }
     if (policyDocument) {
       return policyDocument.content
@@ -134,7 +152,8 @@ function FileEditor({
         ))}
         <FileIcon fileName={fileName} />
         <span>{fileName}</span>
-        {newsCategory && (
+        {/* [React] 뉴스를 보여주는 동안만 경로 표시줄 끝에 '실시간_뉴스'를 붙인다 (위장 중에는 숨긴다) */}
+        {isShowingNews && (
           <>
             <i className="codicon codicon-chevron-right" />
             <i
@@ -146,7 +165,7 @@ function FileEditor({
       </div>
       <div className={styles.editor}>
         <NewsEditor
-          path={path}
+          path={modelPath}
           languageId={getFileType(fileName).languageId}
           content={toFileContent()}
           isReadOnly={
@@ -154,7 +173,14 @@ function FileEditor({
             policyDocument !== undefined ||
             projectFile !== undefined
           }
-          searchReveal={searchReveal}
+          // Command Palette 검색 결과는 뉴스 모델 기준이라 경로를 뉴스 모델 경로로 바꿔 넘긴다.
+          // 위장 중이면 경로가 달라 그대로 기다렸다가, Z를 누르는 순간 그 줄로 이동한다
+          searchReveal={
+            searchReveal && {
+              ...searchReveal,
+              path: NEWS_MODEL_PREFIX + searchReveal.path,
+            }
+          }
           onCursorChange={onCursorChange}
           onContentChange={onContentChange}
           onSave={onSave}
