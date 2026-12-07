@@ -232,7 +232,7 @@ global/   ← 공통 (예외, 보안, 설정)
 - 공개 API에는 Swagger `@SecurityRequirements` 표시 (실제 허용은 SecurityConfig에서)
 - 본인 여부·권한은 URL과 별개로 **서버에서 검증**
 
-## Frontend 규칙 (`frontend/`)
+## Frontend 규칙
 
 | 대상 | 규칙 | 예 |
 | --- | --- | --- |
@@ -242,7 +242,7 @@ global/   ← 공통 (예외, 보안, 설정)
 | 외부 UI 라이브러리 | Monaco, xterm.js, cmdk는 각각 감싸는 컴포넌트 하나에서만 import | `NewsEditor.tsx`만 `monaco-editor`를 import |
 | 폴더 구조 | 아래 「폴더 구조」 | `domains/news/` |
 
-### 폴더 구조 (`frontend/src/`)
+### 폴더 구조 (`src/`)
 
 ```txt
 src/

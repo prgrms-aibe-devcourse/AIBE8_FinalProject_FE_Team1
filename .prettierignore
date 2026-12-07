@@ -1,0 +1,9 @@
+dist
+package-lock.json
+
+# 저장소 맨 위의 문서·GitHub 설정은 Prettier로 정리하지 않는다 (예전처럼 src와 설정 파일만 검사)
+/docs
+/CLAUDE.md
+/README.md
+/.github
+/.claude

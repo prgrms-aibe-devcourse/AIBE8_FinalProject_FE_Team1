@@ -67,11 +67,11 @@
 ## 저장소 구조
 
 ```
-├ frontend/          웹 화면 (React + TypeScript + Vite)
-│  └ src/
-│     ├ api/         서버 요청 (axios 인스턴스, 도메인별 api 함수)
-│     ├ vscode/      모든 도메인이 같이 쓰는 VSCode 모양 화면 틀
-│     └ domains/     도메인별 화면 (news, member, chat, community, salary, admin …)
+├ src/               웹 화면 코드 (React + TypeScript + Vite)
+│  ├ api/            서버 요청 (axios 인스턴스, 도메인별 api 함수)
+│  ├ vscode/         모든 도메인이 같이 쓰는 VSCode 모양 화면 틀
+│  └ domains/        도메인별 화면 (news, member, chat, community, salary, admin …)
+├ public/            그대로 복사되는 파일 (파비콘)
 ├ docs/              개발 규칙, 이슈 정리(docs/issues/)
 └ .claude/skills/    Claude Code 스킬 (/issue-note)
 ```
@@ -81,12 +81,11 @@
 ## 실행
 
 ```bash
-cd frontend
 npm install
 npm run dev     # http://localhost:5173
 ```
 
-서버 주소(`VITE_API_BASE_URL`)는 `frontend/.env.example`을 복사해 `.env`로 만들어 넣습니다. 검사 명령어와 CI는 [docs/FRONTEND.md](docs/FRONTEND.md)에 있습니다.
+서버 주소(`VITE_API_BASE_URL`)는 `.env.example`을 복사해 `.env`로 만들어 넣습니다. 검사 명령어와 CI는 [docs/FRONTEND.md](docs/FRONTEND.md)에 있습니다.
 
 ## 기술 스택
 

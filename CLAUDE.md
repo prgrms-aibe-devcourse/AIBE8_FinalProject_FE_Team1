@@ -10,7 +10,7 @@
 - 외부 UI 라이브러리(Monaco, xterm.js, cmdk)는 감싸는 컴포넌트 하나에서만 import한다.
 
 ## 주석 (배포 전까지)
-- 팀원 대부분이 React를 처음 쓴다. `frontend/` 코드에는 React를 모르는 사람도 읽을 수 있게 **과할 정도로** 주석을 단다.
+- 팀원 대부분이 React를 처음 쓴다. 코드(`src/`)에는 React를 모르는 사람도 읽을 수 있게 **과할 정도로** 주석을 단다.
 - 컴포넌트·props·훅(useState·useEffect·useRef)·조건부 렌더링·map·이벤트 함수마다 무엇을 하고 화면이 어떻게 바뀌는지 적는다.
 - React 문법·개념 설명은 `// [React]`(JSX 안에서는 `{/* [React] ... */}`)로 시작한다. 배포할 때 이 표시로 찾아 지운다.
 - 자세한 규칙과 예시는 docs/CLEAN_CODE.md 「3. 주석」.
@@ -36,9 +36,9 @@
   자동 차단할 방법을 먼저 제안한다.
 
 ## 명령어
-- `frontend/` 안에서: npm run dev / npm run lint / npm run typecheck / npm run build / npm run format
+- 저장소 맨 위에서: npm run dev / npm run lint / npm run typecheck / npm run build / npm run format
 
 ## 구조
-- frontend/: 웹 화면 (React + TypeScript + Vite)
-  - api/: 서버 요청, vscode/: VSCode 모양 화면 틀, domains/{도메인}: 도메인 화면 — 자세한 내용은 docs/FRONTEND.md
+- 저장소 맨 위가 웹 화면 프로젝트다 (React + TypeScript + Vite)
+  - src/api/: 서버 요청, vscode/: VSCode 모양 화면 틀, domains/{도메인}: 도메인 화면 — 자세한 내용은 docs/FRONTEND.md
 - 백엔드는 별도 저장소(AIBE8_FinalProject_BE_Team1)에 있다. API 경로·응답 모양은 백엔드 저장소와 노션 API 명세서를 따른다.
