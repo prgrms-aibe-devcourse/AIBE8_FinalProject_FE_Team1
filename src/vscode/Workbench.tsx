@@ -7,6 +7,7 @@ import { EditorArea } from './EditorArea'
 import { ExplorerView } from './ExplorerView'
 import { Panel } from './Panel'
 import { Sash } from './Sash'
+import { ServiceIntroDialog } from './ServiceIntroDialog'
 import { SecondarySideBar, type AgentTab } from './SecondarySideBar'
 import { SideBar } from './SideBar'
 import { StatusBar } from './StatusBar'
@@ -47,6 +48,8 @@ export function Workbench() {
   // [React] useState(함수): 함수를 넘기면 처음 그릴 때 한 번만 실행해 처음 값을 정한다
   // 설정 탭(#67)의 Title Bar Style에서 바꿀 수 있게 할 예정이라 state로 둔다
   const [platform] = useState(detectPlatform)
+  // 서비스 소개·후원 창(메뉴 Run)이 열려 있는지
+  const [isServiceIntroOpen, setIsServiceIntroOpen] = useState(false)
   // 사이드바 너비, 터미널 높이, AI agent 창 너비. 경계선(Sash)을 끌면 바뀐다
   const sideBarWidth = useResizableSize(SIDE_BAR_WIDTH)
   const panelHeight = useResizableSize(PANEL_HEIGHT)
@@ -127,6 +130,7 @@ export function Workbench() {
           onOpenCommandPalette={layout.openCommandPalette}
           onNewTerminal={layout.showPanel}
           onOpenWelcome={() => editorTabs.openTab(WELCOME_TAB_ID)}
+          onRun={() => setIsServiceIntroOpen(true)}
         />
         <div className={styles.main}>
           <ActivityBar
@@ -221,6 +225,10 @@ export function Workbench() {
             onSelectMatch={revealSearchMatch}
             onClose={layout.closeCommandPalette}
           />
+        )}
+        {/* [React] isServiceIntroOpen이 true일 때만 서비스 소개 창을 그린다 */}
+        {isServiceIntroOpen && (
+          <ServiceIntroDialog onClose={() => setIsServiceIntroOpen(false)} />
         )}
         <StatusBar
           activeTabId={editorTabs.activeTabId}

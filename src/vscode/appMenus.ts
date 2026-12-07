@@ -10,11 +10,13 @@ export type AppMenu = {
 export type AppMenuActions = {
   onNewTerminal: () => void
   onOpenWelcome: () => void
+  // Run 메뉴 → 서비스 소개·후원 창
+  onRun: () => void
 }
 
 // 타이틀바 메뉴(File~Help) 내용. VSCode 메뉴를 줄여서 따라 했다.
-// - 동작하는 항목: Terminal → New Terminal, Help → Welcome
-// - 나머지는 모양만 있다 (onSelect 없음). Run 창(#51)·약관 탭(#52)은 각 이슈에서 onSelect를 붙인다
+// - 동작하는 항목: Run → 서비스 소개 창, Terminal → New Terminal, Help → Welcome
+// - 나머지는 모양만 있다 (onSelect 없음). 약관 탭(#52)은 그 이슈에서 onSelect를 붙인다
 // shortcut은 단축키를 OS 모양으로 바꾸는 함수 (usePlatform.ts의 useShortcutFormatter)
 export function createAppMenus(
   actions: AppMenuActions,
@@ -87,8 +89,12 @@ export function createAppMenus(
     {
       name: 'Run',
       items: [
-        { label: 'Start Debugging', shortcut: 'F5' },
-        { label: 'Run Without Debugging', shortcut: shortcut('Ctrl+F5') },
+        { label: 'Start Debugging', shortcut: 'F5', onSelect: actions.onRun },
+        {
+          label: 'Run Without Debugging',
+          shortcut: shortcut('Ctrl+F5'),
+          onSelect: actions.onRun,
+        },
       ],
     },
     {
