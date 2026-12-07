@@ -1,5 +1,6 @@
 import type { NewsCategory } from '../api/news'
 import { findNewsCategory } from '../domains/news/newsFiles'
+import { findPolicyDocument } from '../domains/policy/policyDocuments'
 import {
   ARTICLES_VARIABLE_NAME,
   toNewsFileContent,
@@ -89,7 +90,8 @@ type FileEditorProps = {
   onSave: (path: string, content: string) => void
 }
 
-// 뉴스 파일은 기사를 읽기 전용으로, 탐색기에서 만든 파일은 빈 파일로 열어 입력할 수 있다
+// 뉴스 파일은 기사를, 약관 탭은 약관 글을 읽기 전용으로 연다.
+// 탐색기에서 만든 파일은 빈 파일로 열어 입력할 수 있다
 function FileEditor({
   newsCategories,
   path,
@@ -99,8 +101,21 @@ function FileEditor({
   onSave,
 }: FileEditorProps) {
   const newsCategory = findNewsCategory(newsCategories, path)
-  const pathSegments = path.split('/')
+  // 이용약관·개인정보처리방침 탭이면 그 문서, 아니면 undefined
+  const policyDocument = findPolicyDocument(path)
+  // 약관 탭 id('policy://이용약관.md')는 폴더 경로가 아니므로 파일 이름만 보여준다
+  const pathSegments = policyDocument
+    ? [policyDocument.fileName]
+    : path.split('/')
   const fileName = pathSegments[pathSegments.length - 1]
+
+  // 에디터에 처음 넣을 글: 뉴스 파일이면 기사 배열, 약관 탭이면 약관 글, 아니면 빈 파일
+  const toFileContent = () => {
+    if (newsCategory) {
+      return toNewsFileContent(newsCategory)
+    }
+    return policyDocument?.content ?? ''
+  }
 
   return (
     <>
@@ -127,8 +142,10 @@ function FileEditor({
         <NewsEditor
           path={path}
           languageId={getFileType(fileName).languageId}
-          content={newsCategory ? toNewsFileContent(newsCategory) : ''}
-          isReadOnly={newsCategory !== undefined}
+          content={toFileContent()}
+          isReadOnly={
+            newsCategory !== undefined || policyDocument !== undefined
+          }
           searchReveal={searchReveal}
           onCursorChange={onCursorChange}
           onContentChange={onContentChange}
