@@ -1,89 +1,115 @@
-import type { NewsCategory } from '../../api/news'
+import type { NewsArticle, NewsCategory } from '../../api/news'
 
-// 백엔드 뉴스 API를 연결하기 전까지 화면에 보여줄 샘플 데이터
+// 백엔드 뉴스 API를 연결하기 전까지 화면에 보여줄 샘플 데이터.
+// 카테고리는 와이어프레임 P-02 a-2의 9개. 파일 확장자는 React 프로젝트 모양이라 .tsx
 export const sampleNewsCategories: NewsCategory[] = [
   {
-    fileName: '사회.mjs',
+    fileName: 'AI.tsx',
     articles: [
-      {
-        title: '[샘플] 수도권 출근길 지하철 혼잡도 개선 대책 발표',
-        content: '혼잡 시간대 열차 증편과 배차 간격 조정 방안이 함께 공개됐다.',
-        link: 'https://example.com/news/society/1',
-        source: '샘플뉴스',
-      },
-      {
-        title: '[샘플] 전국 초미세먼지 농도 오후부터 보통 수준 회복',
-        content:
-          '대기 정체가 풀리면서 오후에는 대부분 지역에서 공기질이 나아질 전망이다.',
-        link: 'https://example.com/news/society/2',
-        source: '샘플일보',
-      },
+      sampleArticle(
+        'ai/1',
+        '[샘플] 생성형 AI 기업용 서비스, 올해 도입 기업 두 배로',
+        '업무 문서 요약과 코드 작성 보조를 중심으로 도입이 빠르게 늘고 있다.',
+      ),
+      sampleArticle(
+        'ai/2',
+        '[샘플] 엔비디아, 차세대 AI 칩 출시 일정 공개',
+        '데이터센터용 신제품을 내년 상반기에 내놓을 계획이다.',
+      ),
     ],
   },
   {
-    fileName: 'IT.mjs',
+    fileName: '개발기술.tsx',
     articles: [
-      {
-        title: '[샘플] 국내 클라우드 시장, 올해 두 자릿수 성장 전망',
-        content:
-          'AI 서비스 수요가 늘면서 기업들의 클라우드 전환이 빨라지고 있다.',
-        link: 'https://example.com/news/it/1',
-        source: '샘플테크',
-      },
-      {
-        title: '[샘플] 개발자 채용 시장, 하반기 AI 엔지니어 수요 증가',
-        content:
-          '생성형 AI를 서비스에 붙이는 경험을 가진 개발자를 찾는 공고가 늘었다.',
-        link: 'https://example.com/news/it/2',
-        source: '샘플뉴스',
-      },
-      {
-        title: '[샘플] 반도체 업계, 차세대 메모리 양산 일정 앞당겨',
-        content:
-          '고대역폭 메모리 수요 증가에 맞춰 생산 라인 증설이 이어지고 있다.',
-        link: 'https://example.com/news/it/3',
-        source: '샘플경제',
-      },
+      sampleArticle(
+        'dev/1',
+        '[샘플] 자바 새 버전 정식 출시, 가상 스레드 성능 개선',
+        '서버 애플리케이션의 동시 처리 성능이 크게 좋아졌다는 평가다.',
+      ),
     ],
   },
   {
-    fileName: '정치.mjs',
+    fileName: '보안.tsx',
     articles: [
-      {
-        title: '[샘플] 국회, 내년도 예산안 심사 일정 확정',
-        content: '상임위원회별 심사를 거쳐 다음 달 본회의에서 처리할 예정이다.',
-        link: 'https://example.com/news/politics/1',
-        source: '샘플일보',
-      },
+      sampleArticle(
+        'security/1',
+        '[샘플] 오픈소스 라이브러리 취약점 발견, 긴급 업데이트 권고',
+        '널리 쓰이는 로깅 라이브러리에서 원격 코드 실행 취약점이 확인됐다.',
+      ),
     ],
   },
   {
-    fileName: '경제.mjs',
+    fileName: '빅테크산업.tsx',
     articles: [
-      {
-        title: '[샘플] 코스피 장 초반 강보합, 반도체 대형주 상승',
-        content:
-          '외국인 매수세가 이어지며 지수가 이틀 연속 반등을 시도하고 있다.',
-        link: 'https://example.com/news/economy/1',
-        source: '샘플경제',
-      },
-      {
-        title: '[샘플] 원·달러 환율 소폭 하락 출발',
-        content: '미국 금리 동결 기대감이 커지면서 환율이 하락세로 출발했다.',
-        link: 'https://example.com/news/economy/2',
-        source: '샘플뉴스',
-      },
+      sampleArticle(
+        'bigtech/1',
+        '[샘플] 빅테크 3사, 클라우드 매출 나란히 두 자릿수 성장',
+        'AI 서비스 수요가 늘면서 클라우드 전환이 빨라지고 있다.',
+      ),
     ],
   },
   {
-    fileName: '문화.mjs',
+    fileName: '스타트업투자.tsx',
     articles: [
-      {
-        title: '[샘플] 주말 박스오피스, 국내 애니메이션 1위',
-        content: '개봉 첫 주 만에 관객 50만 명을 넘기며 흥행을 이어가고 있다.',
-        link: 'https://example.com/news/culture/1',
-        source: '샘플일보',
-      },
+      sampleArticle(
+        'startup/1',
+        '[샘플] AI 스타트업, 시리즈 B 300억 원 투자 유치',
+        '기업용 문서 검색 서비스로 국내외 고객사를 늘리고 있다.',
+      ),
+    ],
+  },
+  {
+    fileName: '경제.tsx',
+    articles: [
+      sampleArticle(
+        'economy/1',
+        '[샘플] 원·달러 환율 소폭 하락 출발',
+        '미국 금리 동결 기대감이 커지면서 환율이 하락세로 출발했다.',
+      ),
+    ],
+  },
+  {
+    fileName: '주식.tsx',
+    articles: [
+      sampleArticle(
+        'stock/1',
+        '[샘플] 코스피 장 초반 강보합, 반도체 대형주 상승',
+        '외국인 매수세가 이어지며 지수가 이틀 연속 반등을 시도하고 있다.',
+      ),
+    ],
+  },
+  {
+    fileName: '기업인발언.tsx',
+    articles: [
+      sampleArticle(
+        'ceo/1',
+        '[샘플] "AI는 모든 소프트웨어를 다시 쓰게 만들 것"',
+        '한 빅테크 CEO가 개발자 행사 기조연설에서 이렇게 말했다.',
+      ),
+    ],
+  },
+  {
+    fileName: '기타.tsx',
+    articles: [
+      sampleArticle(
+        'etc/1',
+        '[샘플] 개발자 커뮤니티 연말 행사 참가 신청 시작',
+        '올해는 온라인과 오프라인을 함께 진행한다.',
+      ),
     ],
   },
 ]
+
+// 샘플 기사 하나. 링크와 출처는 모두 예시 값이다
+function sampleArticle(
+  id: string,
+  title: string,
+  content: string,
+): NewsArticle {
+  return {
+    title,
+    content,
+    link: `https://example.com/news/${id}`,
+    source: '샘플뉴스',
+  }
+}

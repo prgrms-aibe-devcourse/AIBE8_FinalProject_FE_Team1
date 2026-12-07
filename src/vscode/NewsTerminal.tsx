@@ -5,9 +5,10 @@ import '@xterm/xterm/css/xterm.css'
 import type { NewsCategory } from '../api/news'
 import type { CommandContext } from './terminalCommand'
 import { runTerminalCommand } from './terminalCommandRegistry'
+import { WORKSPACE_NAME } from './workspaceFiles'
 import styles from './NewsTerminal.module.css'
 
-const PROMPT = 'dev@readme news % '
+const PROMPT = `dev@readme ${WORKSPACE_NAME} % `
 const WELCOME_MESSAGE = '\x1b[2mType "help" to see news commands.\x1b[0m'
 
 // 입력한 명령은 VSCode 터미널처럼 굵게 보인다

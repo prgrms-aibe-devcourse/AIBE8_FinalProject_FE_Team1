@@ -17,6 +17,7 @@ import { EditorTabs } from './EditorTabs'
 import { WELCOME_TAB_ID } from './useEditorTabs'
 import { useShortcutFormatter } from './usePlatform'
 import { WelcomePage } from './WelcomePage'
+import { findProjectFile } from './workspaceFiles'
 import styles from './EditorArea.module.css'
 
 type EditorAreaProps = {
@@ -90,7 +91,7 @@ type FileEditorProps = {
   onSave: (path: string, content: string) => void
 }
 
-// 뉴스 파일은 기사를, 약관 탭은 약관 글을 읽기 전용으로 연다.
+// 뉴스 파일은 기사를, 약관 탭은 약관 글을, 프로젝트 파일(package.json 등)은 가짜 코드를 읽기 전용으로 연다.
 // 탐색기에서 만든 파일은 빈 파일로 열어 입력할 수 있다
 function FileEditor({
   newsCategories,
@@ -103,6 +104,8 @@ function FileEditor({
   const newsCategory = findNewsCategory(newsCategories, path)
   // 이용약관·개인정보처리방침 탭이면 그 문서, 아니면 undefined
   const policyDocument = findPolicyDocument(path)
+  // package.json, src/App.tsx 같은 가짜 프로젝트 파일이면 그 파일, 아니면 undefined
+  const projectFile = findProjectFile(path)
   // 약관 탭 id('policy://이용약관.md')는 폴더 경로가 아니므로 파일 이름만 보여준다
   const pathSegments = policyDocument
     ? [policyDocument.fileName]
@@ -114,7 +117,10 @@ function FileEditor({
     if (newsCategory) {
       return toNewsFileContent(newsCategory)
     }
-    return policyDocument?.content ?? ''
+    if (policyDocument) {
+      return policyDocument.content
+    }
+    return projectFile?.content ?? ''
   }
 
   return (
@@ -144,7 +150,9 @@ function FileEditor({
           languageId={getFileType(fileName).languageId}
           content={toFileContent()}
           isReadOnly={
-            newsCategory !== undefined || policyDocument !== undefined
+            newsCategory !== undefined ||
+            policyDocument !== undefined ||
+            projectFile !== undefined
           }
           searchReveal={searchReveal}
           onCursorChange={onCursorChange}

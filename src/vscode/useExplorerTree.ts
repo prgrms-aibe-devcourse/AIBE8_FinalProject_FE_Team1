@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { NewsCategory } from '../api/news'
-import { NEWS_FOLDER_NAME, toNewsFilePath } from '../domains/news/newsFiles'
+import { NEWS_FOLDER_PATH, toNewsFilePath } from '../domains/news/newsFiles'
+import { PROJECT_FILES, PROJECT_FOLDER_PATHS } from './workspaceFiles'
 
 export type ExplorerNodeKind = 'file' | 'folder'
 
@@ -10,21 +11,31 @@ export type ExplorerNode = {
   kind: ExplorerNodeKind
 }
 
-// 워크스페이스 맨 위의 경로. 'src/사회.mjs'의 부모는 'src', 'src'의 부모는 ''
+// 워크스페이스 맨 위의 경로. 'src/뉴스/AI.tsx'의 부모는 'src/뉴스', 'src'의 부모는 ''
 export const ROOT_PATH = ''
 
-const NEWS_FOLDER_NODE: ExplorerNode = {
-  path: NEWS_FOLDER_NAME,
-  name: NEWS_FOLDER_NAME,
-  kind: 'folder',
-}
+// 처음부터 있는 가짜 React 프로젝트 폴더·파일과 뉴스 폴더 (workspaceFiles.ts 참고)
+const PROJECT_NODES: ExplorerNode[] = [
+  ...[...PROJECT_FOLDER_PATHS, NEWS_FOLDER_PATH].map((path): ExplorerNode => ({
+    path,
+    name: getNodeName(path),
+    kind: 'folder',
+  })),
+  ...PROJECT_FILES.map((file): ExplorerNode => ({
+    path: file.path,
+    name: getNodeName(file.path),
+    kind: 'file',
+  })),
+]
 
-// 탐색기의 파일·폴더 목록. 뉴스 파일은 받아온 뉴스로 만들고(뉴스가 늦게 와도 화면에서 만든 파일은 남는다),
-// 화면에서 만든 파일은 서버에 저장하지 않는다
+// 탐색기의 파일·폴더 목록. 프로젝트 폴더·파일은 처음부터 있고, 뉴스 파일은 받아온 뉴스로 만든다
+// (뉴스가 늦게 와도 화면에서 만든 파일은 남는다). 화면에서 만든 파일은 서버에 저장하지 않는다
 export function useExplorerTree(categories: NewsCategory[]) {
+  // [React] useState: 사용자가 탐색기에서 직접 만든 파일·폴더 목록을 기억한다
   const [createdNodes, setCreatedNodes] = useState<ExplorerNode[]>([])
-  const newsNodes = [NEWS_FOLDER_NODE, ...categories.map(toNewsNode)]
-  const nodes = [...newsNodes, ...createdNodes]
+  // 처음부터 있는 것들(프로젝트 파일 + 뉴스 파일). 이름 바꾸기·삭제를 막는다
+  const builtInNodes = [...PROJECT_NODES, ...categories.map(toNewsNode)]
+  const nodes = [...builtInNodes, ...createdNodes]
 
   const getChildren = (parentPath: string) =>
     nodes
@@ -81,9 +92,9 @@ export function useExplorerTree(categories: NewsCategory[]) {
 
   const hasNode = (path: string) => nodes.some((node) => node.path === path)
 
-  // 뉴스 폴더와 뉴스 파일은 이름 바꾸기·삭제를 막는다
+  // 프로젝트 폴더·파일과 뉴스 폴더·파일은 이름 바꾸기·삭제를 막는다
   const isProtected = (path: string) =>
-    newsNodes.some((node) => node.path === path)
+    builtInNodes.some((node) => node.path === path)
 
   return { getChildren, createNode, renameNode, deleteNode, isProtected }
 }

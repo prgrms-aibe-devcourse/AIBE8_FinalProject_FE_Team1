@@ -1,5 +1,4 @@
 import { Fragment, useRef, useState, type MouseEvent } from 'react'
-import { NEWS_FOLDER_NAME } from '../domains/news/newsFiles'
 import { ContextMenu, type ContextMenuItem } from './ContextMenu'
 import { FileIcon } from './FileIcon'
 import { IconButton } from './IconButton'
@@ -9,6 +8,7 @@ import {
   type ExplorerNode,
   type ExplorerNodeKind,
 } from './useExplorerTree'
+import { INITIALLY_OPEN_FOLDER_PATHS, WORKSPACE_NAME } from './workspaceFiles'
 import styles from './ExplorerView.module.css'
 
 type ExplorerViewProps = {
@@ -32,8 +32,8 @@ type Editing =
 
 type ContextMenuState = { x: number; y: number; targetPath: string | undefined }
 
-const WORKSPACE_NAME = 'news'
-const WORKSPACE_PATH_PREFIX = '~/news/'
+// Copy Path로 복사되는 경로 앞부분 (예: ~/readme/src/뉴스/AI.tsx)
+const WORKSPACE_PATH_PREFIX = `~/${WORKSPACE_NAME}/`
 const COLLAPSED_SECTIONS = ['Outline', 'Timeline']
 const INDENT_PX = 12
 const ROW_PADDING_PX = 8
@@ -50,7 +50,7 @@ export function ExplorerView({
 }: ExplorerViewProps) {
   const [isWorkspaceOpen, setIsWorkspaceOpen] = useState(true)
   const [openFolderPaths, setOpenFolderPaths] = useState(
-    () => new Set([NEWS_FOLDER_NAME]),
+    () => new Set(INITIALLY_OPEN_FOLDER_PATHS),
   )
   const [selectedPath, setSelectedPath] = useState<string>()
   const [editing, setEditing] = useState<Editing>()

@@ -1,5 +1,6 @@
 import type { NewsCategory } from '../api/news'
-import { toNewsFilePath } from '../domains/news/newsFiles'
+import { NEWS_FOLDER_PATH, toNewsFilePath } from '../domains/news/newsFiles'
+import { WORKSPACE_NAME } from './workspaceFiles'
 import styles from './WelcomePage.module.css'
 
 type WelcomePageProps = {
@@ -41,7 +42,9 @@ export function WelcomePage({ newsCategories, onOpenFile }: WelcomePageProps) {
               onClick={() => onOpenFile(toNewsFilePath(category))}
             >
               {category.fileName}
-              <span className={styles.path}>~/news/src</span>
+              <span className={styles.path}>
+                ~/{WORKSPACE_NAME}/{NEWS_FOLDER_PATH}
+              </span>
             </button>
           ))}
         </section>
