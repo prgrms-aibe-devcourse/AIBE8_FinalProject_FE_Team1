@@ -99,6 +99,40 @@ Member member = memberService.getMember(memberId);
 // 토스 결제 승인 API는 같은 orderId로 두 번 호출하면 409를 주므로, 승인 전에 상태를 먼저 확인한다
 ```
 
+### React 코드: 개발 중에는 주석을 많이, 배포할 때 줄인다
+
+팀원 대부분이 React를 처음 쓴다. 그래서 **배포 전까지** 프론트 코드(`frontend/`)는 위의 "'왜'에만 쓴다" 규칙보다 **읽는 사람이 이해하는 것을 먼저** 한다.
+
+**개발 중 (지금 ~ 배포 전)**
+- React를 모르는 사람이 읽어도 흐름을 따라갈 수 있을 만큼, **과할 정도로** 주석을 단다.
+- 컴포넌트: 화면의 어느 부분인지, 누가 이 컴포넌트를 쓰는지 적는다.
+- props: 누가 넘겨주는 값이고, 이 컴포넌트에서 어디에 쓰는지 적는다.
+- 훅: `useState`는 무엇을 기억하는지, `useEffect`는 언제 다시 실행되고 무엇을 정리하는지, `useRef`는 왜 state가 아닌지 적는다.
+- JSX: 조건부 렌더링(`&&`, `? :`)과 `map`이 화면에 무엇을 그리는지 적는다.
+- 이벤트 함수: "누르면 → 어떤 state가 바뀌고 → 화면이 어떻게 달라지는지" 순서로 적는다.
+- **React 문법·개념을 설명하는 주석은 `// [React]`로 시작한다.** (JSX 안에서는 `{/* [React] ... */}`)
+  배포할 때 `[React]`로 검색해 한 번에 지운다.
+- `[React]`가 없는 주석은 "왜"를 적은 주석이다. 배포 뒤에도 남긴다.
+
+```tsx
+// [React] useState: 컴포넌트가 기억하는 값. setIsOpen을 부르면 값이 바뀌고 화면을 다시 그린다
+// 메뉴가 열려 있는지 (처음에는 닫힘)
+const [isOpen, setIsOpen] = useState(false)
+
+// [React] useEffect: 화면이 그려진 뒤에 실행된다. [] 이면 처음 한 번만 실행된다
+useEffect(() => {
+  window.addEventListener('keydown', handleKeyDown)
+  // [React] return 함수는 컴포넌트가 화면에서 사라질 때 실행된다. 등록한 이벤트를 지워야 중복 실행이 안 된다
+  return () => window.removeEventListener('keydown', handleKeyDown)
+}, [])
+
+{/* [React] isOpen이 true일 때만 메뉴를 그린다 (false면 아무것도 안 그림) */}
+{isOpen && <Menu />}
+```
+
+**배포할 때**
+- `[React]` 주석을 모두 지우고, 남은 주석이 위의 "왜"만 적는 규칙에 맞는지 정리한다. 이 작업은 이슈 하나로 따로 진행한다.
+
 ## 4. 객체와 데이터
 
 - 상태를 가진 객체(엔티티)는 밖에서 필드를 직접 바꾸지 않고 **객체에게 시킨다.**
