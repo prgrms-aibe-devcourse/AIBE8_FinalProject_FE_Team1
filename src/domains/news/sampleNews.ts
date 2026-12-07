@@ -1,10 +1,18 @@
 import type { NewsArticle, NewsCategory } from '../../api/news'
 
+// id·발행 시각을 붙이기 전의 샘플 기사와 카테고리
+type SampleArticle = Omit<NewsArticle, 'id' | 'date'>
+type SampleCategory = Omit<NewsCategory, 'articles'> & {
+  articles: SampleArticle[]
+}
+
 // 백엔드 뉴스 API를 연결하기 전까지 화면에 보여줄 샘플 데이터.
-// 카테고리는 와이어프레임 P-02 a-2의 9개. 실제 React 프로젝트처럼 보이도록 파일 이름은 영어, 확장자는 .tsx
+// 카테고리는 와이어프레임 P-02 a-2의 9개. category·name은 API 명세서 NEWS-01을 따랐다
+// (경제·주식·기업인발언은 API 명세서에 아직 없다). 파일 이름은 영어, 확장자는 .tsx
 // 실시간 블록의 출처는 이투데이·TechCrunch다 (서비스 정책). 링크는 모두 예시 주소
-export const sampleNewsCategories: NewsCategory[] = [
+export const sampleNewsCategories: NewsCategory[] = numberArticles([
   {
+    category: 'AI',
     name: 'AI',
     fileName: 'ai.tsx',
     articles: [
@@ -29,7 +37,8 @@ export const sampleNewsCategories: NewsCategory[] = [
     ],
   },
   {
-    name: '개발기술',
+    category: 'DEV',
+    name: '개발/기술',
     fileName: 'dev.tsx',
     articles: [
       sampleArticle(
@@ -41,6 +50,7 @@ export const sampleNewsCategories: NewsCategory[] = [
     ],
   },
   {
+    category: 'SECURITY',
     name: '보안',
     fileName: 'security.tsx',
     articles: [
@@ -53,7 +63,8 @@ export const sampleNewsCategories: NewsCategory[] = [
     ],
   },
   {
-    name: '빅테크산업',
+    category: 'BIGTECH',
+    name: '빅테크/산업',
     fileName: 'bigtech.tsx',
     articles: [
       sampleArticle(
@@ -65,7 +76,8 @@ export const sampleNewsCategories: NewsCategory[] = [
     ],
   },
   {
-    name: '스타트업투자',
+    category: 'STARTUP',
+    name: '스타트업/투자',
     fileName: 'startup.tsx',
     articles: [
       sampleArticle(
@@ -77,6 +89,7 @@ export const sampleNewsCategories: NewsCategory[] = [
     ],
   },
   {
+    category: 'ECONOMY',
     name: '경제',
     fileName: 'economy.tsx',
     articles: [
@@ -89,6 +102,7 @@ export const sampleNewsCategories: NewsCategory[] = [
     ],
   },
   {
+    category: 'STOCK',
     name: '주식',
     fileName: 'stock.tsx',
     articles: [
@@ -101,6 +115,7 @@ export const sampleNewsCategories: NewsCategory[] = [
     ],
   },
   {
+    category: 'CEO',
     name: '기업인발언',
     fileName: 'ceo.tsx',
     articles: [
@@ -113,6 +128,7 @@ export const sampleNewsCategories: NewsCategory[] = [
     ],
   },
   {
+    category: 'ETC',
     name: '기타',
     fileName: 'etc.tsx',
     articles: [
@@ -124,19 +140,31 @@ export const sampleNewsCategories: NewsCategory[] = [
       ),
     ],
   },
-]
+])
 
-// 샘플 기사 하나 만들기. url은 예시 주소
+// 샘플 기사 하나 만들기. link는 예시 주소, id와 발행 시각은 아래 numberArticles가 붙인다
 function sampleArticle(
-  id: string,
+  path: string,
   title: string,
-  summary: string,
-  press: string,
-): NewsArticle {
-  return {
-    title,
-    summary,
-    url: `https://example.com/news/${id}`,
-    press,
-  }
+  content: string,
+  source: string,
+): SampleArticle {
+  return { title, content, link: `https://example.com/news/${path}`, source }
+}
+
+// 모든 샘플 기사에 1부터 id를 붙이고, 앞에 있는 기사일수록 최신이 되게 발행 시각을 붙인다
+function numberArticles(categories: SampleCategory[]): NewsCategory[] {
+  let articleCount = 0
+  return categories.map((category) => ({
+    ...category,
+    articles: category.articles.map((article) => {
+      articleCount += 1
+      const minute = String(60 - articleCount).padStart(2, '0')
+      return {
+        ...article,
+        id: articleCount,
+        date: `2026-12-08T09:${minute}:00`,
+      }
+    }),
+  }))
 }

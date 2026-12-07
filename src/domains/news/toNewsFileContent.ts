@@ -5,7 +5,8 @@ export const REALTIME_NEWS_VARIABLE_NAME = '실시간_뉴스'
 
 // 카테고리 하나를 에디터에 열 파일 내용으로 바꾼다 (와이어프레임 P-02b).
 //   // AI — 실시간 뉴스 (이투데이 · TechCrunch) · 최신순
-//   const 실시간_뉴스 = [ { title, summary, url, press }, ... ]
+//   const 실시간_뉴스 = [ { title, content, link, source, date }, ... ]
+// 필드는 서비스 정책 NEWS-03과 같다. id는 화면에 보이지 않는다
 export function toNewsFileContent(category: NewsCategory): string {
   const articleBlocks = category.articles.map(toArticleBlock)
 
@@ -23,9 +24,10 @@ function toArticleBlock(article: NewsArticle): string {
   return [
     '  {',
     `    title: ${JSON.stringify(article.title)},`,
-    `    summary: ${JSON.stringify(article.summary)},`,
-    `    url: ${JSON.stringify(article.url)},`,
-    `    press: ${JSON.stringify(article.press)},`,
+    `    content: ${JSON.stringify(article.content)},`,
+    `    link: ${JSON.stringify(article.link)},`,
+    `    source: ${JSON.stringify(article.source)},`,
+    `    date: ${JSON.stringify(article.date)},`,
     '  },',
   ].join('\n')
 }

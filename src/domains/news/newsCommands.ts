@@ -90,11 +90,11 @@ function showArticle(
   const { article } = numbered
   return success([
     `${YELLOW}${article.title}${RESET}`,
-    `${DIM}${article.press}${RESET}`,
+    `${DIM}${article.source} · ${article.date}${RESET}`,
     '',
-    article.summary,
+    article.content,
     '',
-    `${CYAN}${article.url}${RESET}`,
+    `${CYAN}${article.link}${RESET}`,
   ])
 }
 
@@ -107,7 +107,7 @@ function searchArticles(
   }
   const matches = getNumberedArticles(categories).filter(
     ({ article }) =>
-      article.title.includes(keyword) || article.summary.includes(keyword),
+      article.title.includes(keyword) || article.content.includes(keyword),
   )
   if (matches.length === 0) {
     return failure(`news: '${keyword}'이(가) 들어간 기사가 없습니다.`)
