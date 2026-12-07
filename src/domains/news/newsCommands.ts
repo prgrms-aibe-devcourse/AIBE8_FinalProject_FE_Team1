@@ -90,7 +90,7 @@ function showArticle(
   const { article } = numbered
   return success([
     `${YELLOW}${article.title}${RESET}`,
-    `${DIM}${article.source}${RESET}`,
+    `${DIM}${article.source} · ${article.date}${RESET}`,
     '',
     article.content,
     '',
