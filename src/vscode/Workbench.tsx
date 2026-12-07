@@ -21,6 +21,8 @@ import {
   TERMS_OF_SERVICE_TAB_ID,
 } from '../domains/policy/policyDocuments'
 import { useResizableSize, type SizeLimits } from './useResizableSize'
+import { useRevealKey, type RevealMode } from './useRevealKey'
+import { findNewsCategory } from '../domains/news/newsFiles'
 import { useWorkbenchLayout } from './useWorkbenchLayout'
 import type { CursorPosition, SearchReveal } from './NewsEditor'
 import { moveFileContents, restoreFileContent } from './editorModels'
@@ -54,6 +56,14 @@ export function Workbench() {
   const [platform] = useState(detectPlatform)
   // 서비스 소개·후원 창(메뉴 Run)이 열려 있는지
   const [isServiceIntroOpen, setIsServiceIntroOpen] = useState(false)
+  // 지금 보고 있는 탭이 뉴스 파일인지. 뉴스 파일일 때만 Z 키로 뉴스를 볼 수 있다
+  const isNewsFileActive =
+    editorTabs.activeTabId !== undefined &&
+    findNewsCategory(news.categories, editorTabs.activeTabId) !== undefined
+  // Z 키 모드: 누르고 있기(hold, 기본) / 켜고 끄기(toggle, 보스키). 상태바에서 바꾼다
+  const [revealMode, setRevealMode] = useState<RevealMode>('hold')
+  // 지금 뉴스 파일에서 위장 코드 대신 뉴스를 보여줘야 하면 true (useRevealKey.ts)
+  const isNewsRevealed = useRevealKey(isNewsFileActive, revealMode)
   // 사이드바 너비, 터미널 높이, AI agent 창 너비. 경계선(Sash)을 끌면 바뀐다
   const sideBarWidth = useResizableSize(SIDE_BAR_WIDTH)
   const panelHeight = useResizableSize(PANEL_HEIGHT)
@@ -190,6 +200,7 @@ export function Workbench() {
               onSave={dirtyFiles.saveFile}
               onRun={layout.showPanel}
               onOpenAgent={openAgent}
+              isNewsRevealed={isNewsRevealed}
             />
             {layout.isPanelVisible && (
               <>
@@ -242,6 +253,10 @@ export function Workbench() {
           activeTabId={editorTabs.activeTabId}
           cursorPosition={cursorPosition}
           hasNewsLoadError={news.hasLoadError}
+          revealMode={revealMode}
+          onToggleRevealMode={() =>
+            setRevealMode(revealMode === 'hold' ? 'toggle' : 'hold')
+          }
         />
       </div>
     </PlatformContext.Provider>
