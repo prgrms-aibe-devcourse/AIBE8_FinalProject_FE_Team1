@@ -4,6 +4,7 @@ import { ContextMenu } from './ContextMenu'
 import { AppLogoIcon } from './icons/AppLogoIcon'
 import { IconButton } from './IconButton'
 import { usePlatform, useShortcutFormatter } from './usePlatform'
+import { WORKSPACE_NAME } from './workspaceFiles'
 import styles from './TitleBar.module.css'
 
 type TitleBarProps = {
@@ -34,8 +35,6 @@ type OpenMenu = {
 
 // Mac ☰ 버튼으로 연 메뉴를 가리키는 이름
 const MAC_MENU_BUTTON = '☰'
-
-const WORKSPACE_NAME = 'news'
 
 // 화면 맨 위 줄. 접속한 OS에 따라 왼쪽·오른쪽 끝 모양이 다르다
 // - Mac: 왼쪽에 신호등(닫기·최소화·최대화) + ☰ 메뉴 버튼
