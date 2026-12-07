@@ -2,24 +2,20 @@
 .env
 .env.*
 !.env.example
-application-secret.properties
 
-# Node (frontend, desktop)
+# Node
 node_modules/
 dist/
-dist-electron/
-release/
+dist-ssr/
+*.local
 
-# Gradle (backend)
-.gradle/
-build/
-out/
+# 로그
+logs/
+*.log
+npm-debug.log*
 
 # IDE, OS
 .idea/
 *.iml
 .vscode/
 .DS_Store
-
-# 로그
-*.log

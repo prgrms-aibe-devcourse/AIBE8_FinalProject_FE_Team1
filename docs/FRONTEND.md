@@ -1,12 +1,13 @@
-# 프론트엔드 구조 (`frontend/`)
+# 프론트엔드 구조
 
 VSCode처럼 **보이기만** 하는 뉴스 화면이다. 화면 틀(`vscode/`)은 팀장이 만들어 두었고,
 각 도메인 담당자는 자기 기능을 `domains/<도메인>/`과 `api/<도메인>.ts`에 만든다.
 
 ## 실행
 
+저장소 맨 위에서 실행한다.
+
 ```bash
-cd frontend
 cp .env.example .env   # 처음 한 번
 npm install
 npm run dev            # http://localhost:5173
@@ -24,12 +25,12 @@ PR 아래에 ✅가 떠야 병합한다. ❌면 Details에서 실패한 단계�
 | `npm run build` | Vite | 배포할 파일이 실제로 만들어지는지 |
 | `npm run format:check` | Prettier | 코드 모양이 팀 규칙과 같은지 (`npm run format`으로 자동 정리) |
 
-CI 결과를 기다리지 않고 미리 확인하고 싶으면 `frontend/`에서 직접 실행해도 된다.
+CI 결과를 기다리지 않고 미리 확인하고 싶으면 저장소 맨 위에서 직접 실행해도 된다.
 
 ## 폴더 한눈에 보기
 
 ```txt
-frontend/src/
+src/
   api/          서버와 이야기하는 곳 (우편실)
   vscode/       VSCode 모양 화면 틀 (건물 뼈대·복도) ← 팀장
   domains/      기능별 코드 (팀별 사무실) ← 각 담당자
