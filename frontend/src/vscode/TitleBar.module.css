@@ -101,8 +101,14 @@
   cursor: pointer;
 }
 
-.menuItem:hover {
+.menuItem:hover,
+.openMenuItem {
   background: var(--vscode-toolbar-hoverBackground);
+}
+
+/* 열린 메뉴의 이름 버튼: 기본 모양은 menuItem과 같고 배경만 계속 칠해 둔다 */
+.openMenuItem {
+  composes: menuItem;
 }
 
 /* Windows 창 버튼: VSCode처럼 타이틀바 높이를 꽉 채우는 46px 너비 칸 */

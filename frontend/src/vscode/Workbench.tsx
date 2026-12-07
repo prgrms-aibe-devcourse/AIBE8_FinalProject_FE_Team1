@@ -12,7 +12,7 @@ import { SideBar } from './SideBar'
 import { StatusBar } from './StatusBar'
 import { TitleBar } from './TitleBar'
 import { useDirtyFiles } from './useDirtyFiles'
-import { useEditorTabs } from './useEditorTabs'
+import { useEditorTabs, WELCOME_TAB_ID } from './useEditorTabs'
 import { useExplorerTree, type ExplorerNodeKind } from './useExplorerTree'
 import { useNewsCategories } from '../domains/news/useNewsCategories'
 import { useResizableSize, type SizeLimits } from './useResizableSize'
@@ -125,6 +125,8 @@ export function Workbench() {
           onTogglePanel={layout.togglePanel}
           onToggleSecondarySideBar={layout.toggleSecondarySideBar}
           onOpenCommandPalette={layout.openCommandPalette}
+          onNewTerminal={layout.showPanel}
+          onOpenWelcome={() => editorTabs.openTab(WELCOME_TAB_ID)}
         />
         <div className={styles.main}>
           <ActivityBar
