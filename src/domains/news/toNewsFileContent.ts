@@ -53,8 +53,9 @@ function toRealtimeNewsLines(articles: NewsArticle[]): string[] {
   ]
 }
 
+// 기사 하나를 { title, content, link, source, date } 블록으로 바꾼다. 기술 블로그 파일(domains/blog)도 같이 쓴다.
 // JSON.stringify로 감싸면 따옴표가 들어간 제목도 깨지지 않는 문자열이 된다
-function toArticleBlock(article: NewsArticle): string {
+export function toArticleBlock(article: NewsArticle): string {
   return [
     '  {',
     `    title: ${JSON.stringify(article.title)},`,

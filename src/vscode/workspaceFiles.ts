@@ -12,7 +12,7 @@ export type ProjectFile = {
 }
 
 // 처음부터 있는 폴더. 뉴스(news)·기술블로그(tech-blog)·커뮤니티(community)·채용공고(jobs) 폴더는 src 안에 둔다
-// tech-blog·community·jobs 안의 파일은 각 이슈(#59·#60·#61)에서 채운다
+// tech-blog 안의 파일은 domains/blog/techBlogFile.ts가, community·jobs 안의 파일은 각 이슈(#60·#61)에서 채운다
 export const PROJECT_FOLDER_PATHS = [
   'node_modules',
   'public',

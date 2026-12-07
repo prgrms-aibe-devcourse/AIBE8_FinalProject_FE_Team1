@@ -5,6 +5,12 @@ import {
   REALTIME_NEWS_VARIABLE_NAME,
   toNewsFileContent,
 } from '../domains/news/toNewsFileContent'
+import {
+  TECH_BLOG_FILE_PATH,
+  TECH_BLOG_VARIABLE_NAME,
+  toTechBlogFileContent,
+  type TechBlog,
+} from '../domains/blog/techBlogFile'
 import { toDisguiseCode } from './disguiseCode'
 import { FileIcon } from './FileIcon'
 import { getFileType } from './fileTypes'
@@ -39,6 +45,10 @@ type EditorAreaProps = {
   isNewsRevealed: boolean
   // 뉴스를 끝까지 스크롤하면 그 카테고리의 다음 20개를 불러온다
   onLoadMoreNews: (category: string) => void
+  // 기술 블로그 파일(techBlog.tsx)에 보여줄 글
+  techBlog: TechBlog
+  // 기술 블로그를 끝까지 스크롤하면 다음 20개를 불러온다
+  onLoadMoreTechBlog: () => void
 }
 
 export function EditorArea({
@@ -57,6 +67,8 @@ export function EditorArea({
   onOpenAgent,
   isNewsRevealed,
   onLoadMoreNews,
+  techBlog,
+  onLoadMoreTechBlog,
 }: EditorAreaProps) {
   const isFileOpen = activeTabId !== undefined && activeTabId !== WELCOME_TAB_ID
 
@@ -80,6 +92,8 @@ export function EditorArea({
           path={activeTabId}
           isNewsRevealed={isNewsRevealed}
           onLoadMoreNews={onLoadMoreNews}
+          techBlog={techBlog}
+          onLoadMoreTechBlog={onLoadMoreTechBlog}
           searchReveal={searchReveal}
           onCursorChange={onCursorChange}
           onContentChange={onContentChange}
@@ -96,6 +110,8 @@ type FileEditorProps = {
   path: string
   isNewsRevealed: boolean
   onLoadMoreNews: (category: string) => void
+  techBlog: TechBlog
+  onLoadMoreTechBlog: () => void
   searchReveal: SearchReveal | undefined
   onCursorChange: (position: CursorPosition) => void
   onContentChange: (path: string, content: string) => void
@@ -106,21 +122,26 @@ type FileEditorProps = {
 // 뉴스 배열은 이 표시를 앞에 붙인 경로. 경로가 다르면 Monaco가 스크롤 위치도 따로 기억한다
 const NEWS_MODEL_PREFIX = 'news-reveal://'
 
-// 뉴스 파일은 기사를, 약관 탭은 약관 글을, 프로젝트 파일(package.json 등)은 가짜 코드를 읽기 전용으로 연다.
+// 뉴스 파일(카테고리 파일·기술 블로그 파일)은 기사를, 약관 탭은 약관 글을, 프로젝트 파일(package.json 등)은 가짜 코드를 읽기 전용으로 연다.
 // 탐색기에서 만든 파일은 빈 파일로 열어 입력할 수 있다
 function FileEditor({
   newsCategories,
   path,
   isNewsRevealed,
   onLoadMoreNews,
+  techBlog,
+  onLoadMoreTechBlog,
   searchReveal,
   onCursorChange,
   onContentChange,
   onSave,
 }: FileEditorProps) {
   const newsCategory = findNewsCategory(newsCategories, path)
+  const isTechBlogFile = path === TECH_BLOG_FILE_PATH
+  // 위장 코드 + Z 키로 보는 파일인지: 뉴스 카테고리 파일이나 기술 블로그 파일
+  const isNewsFile = newsCategory !== undefined || isTechBlogFile
   // 뉴스 파일이고 Z를 누르고 있을 때만 뉴스 배열을 보여준다. 그 밖에는 위장 코드(또는 일반 파일 내용)
-  const isShowingNews = newsCategory !== undefined && isNewsRevealed
+  const isShowingNews = isNewsFile && isNewsRevealed
   // 에디터에 넘길 모델 경로. 뉴스를 보여줄 때만 뉴스 모델 경로로 바꾼다
   const modelPath = isShowingNews ? NEWS_MODEL_PREFIX + path : path
   // 이용약관·개인정보처리방침 탭이면 그 문서, 아니면 undefined
@@ -136,10 +157,14 @@ function FileEditor({
   // 에디터에 처음 넣을 글: 뉴스 파일이면 (Z를 누르는 중엔) 기사 배열 / (평소엔) 위장 코드,
   // 약관 탭이면 약관 글, 프로젝트 파일이면 가짜 코드, 아니면 빈 파일
   const toFileContent = () => {
+    if (isNewsFile && !isShowingNews) {
+      return toDisguiseCode(fileName)
+    }
     if (newsCategory) {
-      return isShowingNews
-        ? toNewsFileContent(newsCategory)
-        : toDisguiseCode(newsCategory.fileName)
+      return toNewsFileContent(newsCategory)
+    }
+    if (isTechBlogFile) {
+      return toTechBlogFileContent(techBlog)
     }
     if (policyDocument) {
       return policyDocument.content
@@ -158,14 +183,18 @@ function FileEditor({
         ))}
         <FileIcon fileName={fileName} />
         <span>{fileName}</span>
-        {/* [React] 뉴스를 보여주는 동안만 경로 표시줄 끝에 '실시간_뉴스'를 붙인다 (위장 중에는 숨긴다) */}
+        {/* [React] 뉴스를 보여주는 동안만 경로 표시줄 끝에 배열 이름('실시간_뉴스' / '기술_블로그')을 붙인다 (위장 중에는 숨긴다) */}
         {isShowingNews && (
           <>
             <i className="codicon codicon-chevron-right" />
             <i
               className={`codicon codicon-symbol-variable ${styles.symbolIcon}`}
             />
-            <span>{REALTIME_NEWS_VARIABLE_NAME}</span>
+            <span>
+              {isTechBlogFile
+                ? TECH_BLOG_VARIABLE_NAME
+                : REALTIME_NEWS_VARIABLE_NAME}
+            </span>
           </>
         )}
       </div>
@@ -175,7 +204,7 @@ function FileEditor({
           languageId={getFileType(fileName).languageId}
           content={toFileContent()}
           isReadOnly={
-            newsCategory !== undefined ||
+            isNewsFile ||
             policyDocument !== undefined ||
             projectFile !== undefined
           }
@@ -193,7 +222,10 @@ function FileEditor({
           // 뉴스를 보여주는 중일 때만 끝까지 스크롤하면 다음 20개를 불러온다 (위장 코드에서는 안 부른다)
           onScrollToEnd={
             isShowingNews
-              ? () => onLoadMoreNews(newsCategory.category)
+              ? () =>
+                  newsCategory
+                    ? onLoadMoreNews(newsCategory.category)
+                    : onLoadMoreTechBlog()
               : undefined
           }
         />
