@@ -1,3 +1,6 @@
+import { useState, type MouseEvent } from 'react'
+import { createAppMenus, type AppMenu } from './appMenus'
+import { ContextMenu } from './ContextMenu'
 import { AppLogoIcon } from './icons/AppLogoIcon'
 import { IconButton } from './IconButton'
 import { usePlatform, useShortcutFormatter } from './usePlatform'
@@ -11,21 +14,23 @@ type TitleBarProps = {
   onTogglePanel: () => void
   onToggleSecondarySideBar: () => void
   onOpenCommandPalette: () => void
+  // 메뉴 Terminal → New Terminal
+  onNewTerminal: () => void
+  // 메뉴 Help → Welcome
+  onOpenWelcome: () => void
 }
 
-const WORKSPACE_NAME = 'news'
+// 지금 열려 있는 메뉴. name은 메뉴 이름(Windows) 또는 MAC_MENU_BUTTON(Mac ☰), x·y는 메뉴를 띄울 위치
+type OpenMenu = {
+  name: string
+  x: number
+  y: number
+}
 
-// VSCode 메뉴 이름. Mac은 ☰ 안에, Windows는 타이틀바에 펼쳐 보인다. 메뉴를 여는 동작은 #50에서 만든다
-const MENU_NAMES = [
-  'File',
-  'Edit',
-  'Selection',
-  'View',
-  'Go',
-  'Run',
-  'Terminal',
-  'Help',
-]
+// Mac ☰ 버튼으로 연 메뉴를 가리키는 이름
+const MAC_MENU_BUTTON = '☰'
+
+const WORKSPACE_NAME = 'news'
 
 // 화면 맨 위 줄. 접속한 OS에 따라 왼쪽·오른쪽 끝 모양이 다르다
 // - Mac: 왼쪽에 신호등(닫기·최소화·최대화) + ☰ 메뉴 버튼
@@ -39,18 +44,57 @@ export function TitleBar({
   onTogglePanel,
   onToggleSecondarySideBar,
   onOpenCommandPalette,
+  onNewTerminal,
+  onOpenWelcome,
 }: TitleBarProps) {
   // [React] 직접 만든 훅으로 Workbench가 정해 둔 OS를 꺼낸다 (usePlatform.ts 참고)
   const platform = usePlatform()
   const shortcut = useShortcutFormatter()
   const isMac = platform === 'mac'
+  // File~Help 메뉴 내용. 단축키 표기가 OS를 따르므로 그릴 때마다 만든다
+  const menus = createAppMenus({ onNewTerminal, onOpenWelcome }, shortcut)
+  // [React] useState: 지금 열린 메뉴를 기억한다. undefined면 열린 메뉴가 없다
+  const [openMenu, setOpenMenu] = useState<OpenMenu>()
+
+  // 메뉴 버튼을 누르면 → 그 버튼 바로 아래에 메뉴를 연다. 이미 열려 있으면 닫는다
+  const toggleMenu = (name: string, event: MouseEvent<HTMLElement>) => {
+    // 이 클릭이 window까지 올라가면 ContextMenu가 "메뉴 밖을 눌렀다"고 보고 바로 닫아 버린다
+    event.stopPropagation()
+    if (openMenu?.name === name) {
+      setOpenMenu(undefined)
+      return
+    }
+    // 누른 버튼의 화면 위치. 메뉴의 왼쪽 위를 버튼의 왼쪽 아래에 맞춘다
+    const buttonRect = event.currentTarget.getBoundingClientRect()
+    setOpenMenu({ name, x: buttonRect.left, y: buttonRect.bottom })
+  }
+
+  // Windows: 메뉴가 하나 열려 있을 때 다른 메뉴 이름에 마우스를 올리면 그 메뉴로 바꿔 연다 (VSCode와 같음)
+  const switchMenu = (name: string, event: MouseEvent<HTMLElement>) => {
+    if (openMenu === undefined || openMenu.name === name) {
+      return
+    }
+    const buttonRect = event.currentTarget.getBoundingClientRect()
+    setOpenMenu({ name, x: buttonRect.left, y: buttonRect.bottom })
+  }
 
   return (
     // Windows는 창 버튼이 오른쪽 끝에 딱 붙어야 해서 오른쪽 여백을 없앤 스타일을 쓴다
     <header className={isMac ? styles.titleBar : styles.windowsTitleBar}>
       <div className={styles.left}>
         {/* [React] 조건 ? A : B — 조건이 true면 A, false면 B를 그린다 */}
-        {isMac ? <MacLeftControls /> : <WindowsMenuBar />}
+        {isMac ? (
+          <MacLeftControls
+            onClickMenuButton={(event) => toggleMenu(MAC_MENU_BUTTON, event)}
+          />
+        ) : (
+          <WindowsMenuBar
+            menus={menus}
+            openMenuName={openMenu?.name}
+            onClickMenu={toggleMenu}
+            onHoverMenu={switchMenu}
+          />
+        )}
       </div>
 
       <div className={styles.center}>
@@ -93,13 +137,36 @@ export function TitleBar({
         {/* [React] 조건 && <컴포넌트> — 조건이 true일 때만 그린다. Mac에는 창 버튼이 오른쪽에 없다 */}
         {!isMac && <WindowsWindowControls />}
       </div>
+
+      {/* 열린 메뉴가 있을 때만 그린다 */}
+      {openMenu && (
+        <ContextMenu
+          x={openMenu.x}
+          y={openMenu.y}
+          items={toMenuItems(menus, openMenu.name)}
+          onClose={() => setOpenMenu(undefined)}
+        />
+      )}
     </header>
   )
 }
 
 // Mac 왼쪽 끝: 빨강(닫기)·노랑(최소화)·초록(최대화) 신호등과 ☰ 메뉴 버튼.
 // 웹 페이지라 실제로 창을 닫거나 줄일 수 없어서 모양만 보여준다
-function MacLeftControls() {
+// Mac ☰는 메뉴 이름 목록(File~Help)을 보여주고, 이름에 마우스를 올리면 옆으로 그 메뉴가 열린다.
+// Windows는 누른 메뉴 하나의 항목만 보여준다
+function toMenuItems(menus: AppMenu[], openMenuName: string) {
+  if (openMenuName === MAC_MENU_BUTTON) {
+    return menus.map((menu) => ({ label: menu.name, submenu: menu.items }))
+  }
+  return menus.find((menu) => menu.name === openMenuName)?.items ?? []
+}
+
+function MacLeftControls({
+  onClickMenuButton,
+}: {
+  onClickMenuButton: (event: MouseEvent<HTMLElement>) => void
+}) {
   return (
     // [React] <>...</>(Fragment): 감싸는 태그 없이 여러 요소를 한 번에 돌려줄 때 쓴다
     <>
@@ -108,13 +175,30 @@ function MacLeftControls() {
         <span className={styles.minimizeLight} />
         <span className={styles.maximizeLight} />
       </span>
-      <IconButton icon="menu" label="Application Menu" />
+      <IconButton
+        icon="menu"
+        label="Application Menu"
+        onClick={onClickMenuButton}
+      />
     </>
   )
 }
 
 // Windows 왼쪽 끝: 앱 로고와 File·Edit… 메뉴 이름
-function WindowsMenuBar() {
+type WindowsMenuBarProps = {
+  menus: AppMenu[]
+  // 지금 열린 메뉴 이름. 그 메뉴 이름은 눌린 것처럼 배경을 칠한다
+  openMenuName: string | undefined
+  onClickMenu: (name: string, event: MouseEvent<HTMLElement>) => void
+  onHoverMenu: (name: string, event: MouseEvent<HTMLElement>) => void
+}
+
+function WindowsMenuBar({
+  menus,
+  openMenuName,
+  onClickMenu,
+  onHoverMenu,
+}: WindowsMenuBarProps) {
   return (
     <>
       <span className={styles.appLogo}>
@@ -122,9 +206,17 @@ function WindowsMenuBar() {
       </span>
       <nav className={styles.menuBar}>
         {/* [React] 배열.map: 배열 항목마다 버튼을 하나씩 만든다. key는 React가 항목을 구분하는 이름 */}
-        {MENU_NAMES.map((menuName) => (
-          <button key={menuName} type="button" className={styles.menuItem}>
-            {menuName}
+        {menus.map((menu) => (
+          <button
+            key={menu.name}
+            type="button"
+            className={
+              menu.name === openMenuName ? styles.openMenuItem : styles.menuItem
+            }
+            onClick={(event) => onClickMenu(menu.name, event)}
+            onMouseEnter={(event) => onHoverMenu(menu.name, event)}
+          >
+            {menu.name}
           </button>
         ))}
       </nav>

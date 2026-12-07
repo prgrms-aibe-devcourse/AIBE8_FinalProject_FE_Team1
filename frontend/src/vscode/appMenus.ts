@@ -1,0 +1,126 @@
+import type { ContextMenuItem } from './ContextMenu'
+
+// 타이틀바 메뉴 하나 (예: File과 그 안의 항목들)
+export type AppMenu = {
+  name: string
+  items: ContextMenuItem[]
+}
+
+// 메뉴에서 실제로 동작하는 항목이 부를 함수들. Workbench가 만들어 TitleBar를 거쳐 넘겨준다
+export type AppMenuActions = {
+  onNewTerminal: () => void
+  onOpenWelcome: () => void
+}
+
+// 타이틀바 메뉴(File~Help) 내용. VSCode 메뉴를 줄여서 따라 했다.
+// - 동작하는 항목: Terminal → New Terminal, Help → Welcome
+// - 나머지는 모양만 있다 (onSelect 없음). Run 창(#51)·약관 탭(#52)은 각 이슈에서 onSelect를 붙인다
+// shortcut은 단축키를 OS 모양으로 바꾸는 함수 (usePlatform.ts의 useShortcutFormatter)
+export function createAppMenus(
+  actions: AppMenuActions,
+  shortcut: (keys: string) => string,
+): AppMenu[] {
+  return [
+    {
+      name: 'File',
+      items: [
+        { label: 'New Text File', shortcut: shortcut('Cmd+N') },
+        { label: 'New File...', shortcut: shortcut('Ctrl+Alt+Cmd+N') },
+        { label: 'New Window', shortcut: shortcut('Cmd+Shift+N') },
+        'separator',
+        { label: 'Open...', shortcut: shortcut('Cmd+O') },
+        { label: 'Open Folder...' },
+        'separator',
+        { label: 'Save', shortcut: shortcut('Cmd+S') },
+        { label: 'Save As...', shortcut: shortcut('Cmd+Shift+S') },
+        'separator',
+        { label: 'Close Editor', shortcut: shortcut('Cmd+W') },
+      ],
+    },
+    {
+      name: 'Edit',
+      items: [
+        { label: 'Undo', shortcut: shortcut('Cmd+Z') },
+        { label: 'Redo', shortcut: shortcut('Cmd+Shift+Z') },
+        'separator',
+        { label: 'Cut', shortcut: shortcut('Cmd+X') },
+        { label: 'Copy', shortcut: shortcut('Cmd+C') },
+        { label: 'Paste', shortcut: shortcut('Cmd+V') },
+        'separator',
+        { label: 'Find', shortcut: shortcut('Cmd+F') },
+        { label: 'Replace', shortcut: shortcut('Cmd+Alt+F') },
+      ],
+    },
+    {
+      name: 'Selection',
+      items: [
+        { label: 'Select All', shortcut: shortcut('Cmd+A') },
+        { label: 'Expand Selection', shortcut: shortcut('Ctrl+Shift+Cmd+→') },
+        { label: 'Shrink Selection', shortcut: shortcut('Ctrl+Shift+Cmd+←') },
+        'separator',
+        { label: 'Copy Line Up', shortcut: shortcut('Alt+Shift+↑') },
+        { label: 'Copy Line Down', shortcut: shortcut('Alt+Shift+↓') },
+      ],
+    },
+    {
+      name: 'View',
+      items: [
+        { label: 'Command Palette...', shortcut: shortcut('Cmd+Shift+P') },
+        'separator',
+        { label: 'Explorer', shortcut: shortcut('Cmd+Shift+E') },
+        { label: 'Search', shortcut: shortcut('Cmd+Shift+F') },
+        { label: 'Extensions', shortcut: shortcut('Cmd+Shift+X') },
+        'separator',
+        { label: 'Terminal', shortcut: shortcut('Ctrl+`') },
+      ],
+    },
+    {
+      name: 'Go',
+      items: [
+        { label: 'Back', shortcut: shortcut('Ctrl+-') },
+        { label: 'Forward', shortcut: shortcut('Ctrl+Shift+-') },
+        'separator',
+        { label: 'Go to File...', shortcut: shortcut('Cmd+P') },
+        { label: 'Go to Line/Column...', shortcut: shortcut('Ctrl+G') },
+      ],
+    },
+    {
+      name: 'Run',
+      items: [
+        { label: 'Start Debugging', shortcut: 'F5' },
+        { label: 'Run Without Debugging', shortcut: shortcut('Ctrl+F5') },
+      ],
+    },
+    {
+      name: 'Terminal',
+      items: [
+        {
+          label: 'New Terminal',
+          shortcut: shortcut('Ctrl+Shift+`'),
+          onSelect: actions.onNewTerminal,
+        },
+        { label: 'Split Terminal', shortcut: shortcut('Cmd+\\') },
+        'separator',
+        { label: 'Run Task...' },
+      ],
+    },
+    {
+      name: 'Help',
+      items: [
+        { label: 'Welcome', onSelect: actions.onOpenWelcome },
+        'separator',
+        {
+          label: 'Keyboard Shortcuts Reference',
+          shortcut: shortcut('Cmd+K Cmd+R'),
+        },
+        'separator',
+        { label: '이용약관' },
+        { label: '개인정보처리방침' },
+        'separator',
+        { label: '문의하기...' },
+        'separator',
+        { label: 'About' },
+      ],
+    },
+  ]
+}
