@@ -21,7 +21,7 @@ import {
   TERMS_OF_SERVICE_TAB_ID,
 } from '../domains/policy/policyDocuments'
 import { useResizableSize, type SizeLimits } from './useResizableSize'
-import { useRevealKey } from './useRevealKey'
+import { useRevealKey, type RevealMode } from './useRevealKey'
 import { findNewsCategory } from '../domains/news/newsFiles'
 import { useWorkbenchLayout } from './useWorkbenchLayout'
 import type { CursorPosition, SearchReveal } from './NewsEditor'
@@ -60,8 +60,10 @@ export function Workbench() {
   const isNewsFileActive =
     editorTabs.activeTabId !== undefined &&
     findNewsCategory(news.categories, editorTabs.activeTabId) !== undefined
-  // Z 키를 누르고 있는 동안 true (useRevealKey.ts)
-  const isNewsRevealed = useRevealKey(isNewsFileActive)
+  // Z 키 모드: 누르고 있기(hold, 기본) / 켜고 끄기(toggle, 보스키). 상태바에서 바꾼다
+  const [revealMode, setRevealMode] = useState<RevealMode>('hold')
+  // 지금 뉴스 파일에서 위장 코드 대신 뉴스를 보여줘야 하면 true (useRevealKey.ts)
+  const isNewsRevealed = useRevealKey(isNewsFileActive, revealMode)
   // 사이드바 너비, 터미널 높이, AI agent 창 너비. 경계선(Sash)을 끌면 바뀐다
   const sideBarWidth = useResizableSize(SIDE_BAR_WIDTH)
   const panelHeight = useResizableSize(PANEL_HEIGHT)
@@ -251,6 +253,10 @@ export function Workbench() {
           activeTabId={editorTabs.activeTabId}
           cursorPosition={cursorPosition}
           hasNewsLoadError={news.hasLoadError}
+          revealMode={revealMode}
+          onToggleRevealMode={() =>
+            setRevealMode(revealMode === 'hold' ? 'toggle' : 'hold')
+          }
         />
       </div>
     </PlatformContext.Provider>

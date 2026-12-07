@@ -18,6 +18,10 @@
 .remote,
 .item {
   display: flex;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
   align-items: center;
   gap: 3px;
   padding: 0 6px;
