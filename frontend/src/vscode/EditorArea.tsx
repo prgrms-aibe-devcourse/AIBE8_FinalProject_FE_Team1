@@ -14,6 +14,7 @@ import {
 import type { AgentTab } from './SecondarySideBar'
 import { EditorTabs } from './EditorTabs'
 import { WELCOME_TAB_ID } from './useEditorTabs'
+import { useShortcutFormatter } from './usePlatform'
 import { WelcomePage } from './WelcomePage'
 import styles from './EditorArea.module.css'
 
@@ -139,20 +140,22 @@ function FileEditor({
 }
 
 const EMPTY_EDITOR_SHORTCUTS = [
-  { label: 'Show All Commands', keys: '⇧⌘P' },
-  { label: 'Go to File', keys: '⌘P' },
-  { label: 'Find in Files', keys: '⇧⌘F' },
-  { label: 'Toggle Terminal', keys: '⌃`' },
+  { label: 'Show All Commands', keys: 'Cmd+Shift+P' },
+  { label: 'Go to File', keys: 'Cmd+P' },
+  { label: 'Find in Files', keys: 'Cmd+Shift+F' },
+  { label: 'Toggle Terminal', keys: 'Ctrl+`' },
 ]
 
 // 탭을 모두 닫았을 때 보이는 단축키 안내
 function EmptyEditor() {
+  // 단축키를 지금 OS 모양(⇧⌘P / Ctrl+Shift+P)으로 바꿔 주는 함수
+  const shortcut = useShortcutFormatter()
   return (
     <div className={styles.emptyEditor}>
-      {EMPTY_EDITOR_SHORTCUTS.map((shortcut) => (
-        <div key={shortcut.label} className={styles.shortcut}>
-          <span>{shortcut.label}</span>
-          <kbd>{shortcut.keys}</kbd>
+      {EMPTY_EDITOR_SHORTCUTS.map((item) => (
+        <div key={item.label} className={styles.shortcut}>
+          <span>{item.label}</span>
+          <kbd>{shortcut(item.keys)}</kbd>
         </div>
       ))}
     </div>

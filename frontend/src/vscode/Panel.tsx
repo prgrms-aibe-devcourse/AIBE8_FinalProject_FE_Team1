@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { NewsCategory } from '../api/news'
 import { IconButton } from './IconButton'
 import { NewsTerminal } from './NewsTerminal'
+import { useShortcutFormatter } from './usePlatform'
 import styles from './Panel.module.css'
 
 type PanelProps = {
@@ -37,6 +38,8 @@ const PANEL_TABS: { tab: PanelTab; label: string; emptyMessage: string }[] = [
 // 다른 탭을 보고 와도 터미널 내용이 남도록, 터미널은 숨기기만 하고 계속 띄워 둔다
 export function Panel({ height, newsCategories, onClose }: PanelProps) {
   const [activeTab, setActiveTab] = useState<PanelTab>('terminal')
+  // 단축키를 지금 OS 모양(⌘J / Ctrl+J)으로 바꿔 주는 함수
+  const shortcut = useShortcutFormatter()
   const activeTabInfo = PANEL_TABS.find(
     (panelTab) => panelTab.tab === activeTab,
   )
@@ -65,14 +68,24 @@ export function Panel({ height, newsCategories, onClose }: PanelProps) {
                 <i className="codicon codicon-terminal" />
                 zsh
               </span>
-              <IconButton icon="add" label="New Terminal (⌃⇧`)" />
-              <IconButton icon="split-horizontal" label="Split Terminal (⌘\)" />
+              <IconButton
+                icon="add"
+                label={`New Terminal (${shortcut('Ctrl+Shift+`')})`}
+              />
+              <IconButton
+                icon="split-horizontal"
+                label={`Split Terminal (${shortcut('Cmd+\\')})`}
+              />
               <IconButton icon="trash" label="Kill Terminal" />
             </>
           )}
           <IconButton icon="ellipsis" label="Views and More Actions..." />
           <IconButton icon="screen-full" label="Maximize Panel Size" />
-          <IconButton icon="close" label="Hide Panel (⌘J)" onClick={onClose} />
+          <IconButton
+            icon="close"
+            label={`Hide Panel (${shortcut('Cmd+J')})`}
+            onClick={onClose}
+          />
         </div>
       </div>
 

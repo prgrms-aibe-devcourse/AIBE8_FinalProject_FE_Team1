@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactElement } from 'react'
 import { ClaudeCodeIcon } from './icons/ClaudeCodeIcon'
 import { CodexIcon } from './icons/CodexIcon'
 import { IconButton } from './IconButton'
+import { useShortcutFormatter } from './usePlatform'
 import styles from './SecondarySideBar.module.css'
 
 export type AgentTab = 'codex' | 'claude-code'
@@ -50,6 +51,8 @@ export function SecondarySideBar({
 }: SecondarySideBarProps) {
   const [messagesByTab, setMessagesByTab] = useState(EMPTY_MESSAGES)
   const [draft, setDraft] = useState('')
+  // 단축키를 지금 OS 모양(⌥⌘B / Ctrl+Alt+B)으로 바꿔 주는 함수
+  const shortcut = useShortcutFormatter()
 
   const activeTabInfo = AGENT_TABS.find(
     (agentTab) => agentTab.tab === activeTab,
@@ -90,7 +93,7 @@ export function SecondarySideBar({
           <IconButton icon="ellipsis" label="More Actions..." />
           <IconButton
             icon="close"
-            label="Hide Secondary Side Bar (⌥⌘B)"
+            label={`Hide Secondary Side Bar (${shortcut('Cmd+Alt+B')})`}
             onClick={onClose}
           />
         </div>
