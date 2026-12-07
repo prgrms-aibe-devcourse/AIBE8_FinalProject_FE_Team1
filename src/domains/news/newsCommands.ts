@@ -1,4 +1,5 @@
-import type { NewsArticle, NewsCategory } from '../../api/news'
+import type { NewsArticle } from '../../api/news'
+import type { NewsCategory } from './useNewsCategories'
 import {
   failure,
   success,
@@ -59,7 +60,7 @@ function listCategories(categories: NewsCategory[]): CommandResult {
   return success(
     categories.map(
       (category) =>
-        `${CYAN}${toCategoryName(category.fileName)}${RESET}  ${DIM}기사 ${category.articles.length}건${RESET}`,
+        `${CYAN}${toCategoryName(category.fileName)}${RESET}  ${DIM}기사 ${category.articles.length + category.newsArticles.length}건${RESET}`,
     ),
   )
 }
@@ -129,7 +130,8 @@ function bookmarkArticle(
 function getNumberedArticles(categories: NewsCategory[]): NumberedArticle[] {
   return categories
     .flatMap((category) =>
-      category.articles.map((article) => ({
+      // 실시간_뉴스와 뉴스 블록에서 지금까지 불러온 기사를 이어서 번호를 매긴다
+      [...category.articles, ...category.newsArticles].map((article) => ({
         categoryName: toCategoryName(category.fileName),
         article,
       })),

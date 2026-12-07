@@ -34,7 +34,13 @@ type NewsEditorProps = {
   onCursorChange: (position: CursorPosition) => void
   onContentChange: (path: string, content: string) => void
   onSave: (path: string, content: string) => void
+  // 스크롤이 맨 아래에 닿았을 때 (뉴스 파일은 여기서 다음 20개를 불러온다).
+  // 내용이 짧아 스크롤할 것이 없을 때도 부른다
+  onScrollToEnd?: () => void
 }
+
+// 마지막 줄에서 이 줄 수 안쪽이 화면에 보이면 "끝에 닿았다"고 본다. 딱 끝에 닿기 전에 미리 불러오기 위해서다
+const SCROLL_END_THRESHOLD_LINES = 10
 
 const THEME_NAME = 'readme-dark-modern'
 const FONT_FAMILY = 'Menlo, Monaco, "Courier New", monospace'
@@ -173,12 +179,25 @@ export function NewsEditor({
   onCursorChange,
   onContentChange,
   onSave,
+  onScrollToEnd,
 }: NewsEditorProps) {
   const isEditorReady = useEditorReady()
   // Monaco 이벤트는 처음 띄울 때 한 번만 등록하므로, 탭을 바꿔도 지금 경로와 콜백을 쓰도록 ref에 둔다
-  const latestRef = useRef({ path, onContentChange, onSave })
+  const latestRef = useRef({
+    path,
+    isReadOnly,
+    onContentChange,
+    onSave,
+    onScrollToEnd,
+  })
   useEffect(() => {
-    latestRef.current = { path, onContentChange, onSave }
+    latestRef.current = {
+      path,
+      isReadOnly,
+      onContentChange,
+      onSave,
+      onScrollToEnd,
+    }
   })
   const [editor, setEditor] = useState<monaco.editor.IStandaloneCodeEditor>()
   const lineHighlightRef =
@@ -217,6 +236,15 @@ export function NewsEditor({
     editor.trigger('command-palette', 'actions.findWithSelection', null)
   }, [editor, path, searchReveal])
 
+  // 읽기 전용 파일(뉴스)은 내용이 바뀌면(다음 20개를 불러오면) 에디터 글도 바꾼다.
+  // 앞부분은 그대로 두고 달라진 뒷부분만 바꿔야 보고 있던 스크롤 위치가 움직이지 않는다
+  useEffect(() => {
+    const model = editor?.getModel()
+    if (model && isReadOnly && model.getValue() !== content) {
+      replaceChangedTail(model, content)
+    }
+  }, [editor, path, content, isReadOnly])
+
   // 이름을 바꿔 확장자가 달라지면 문법 색도 새 언어로 바꾼다
   useEffect(() => {
     const model = editor?.getModel()
@@ -229,8 +257,25 @@ export function NewsEditor({
     setEditor(mountedEditor)
     mountedEditor.onDidChangeModelContent(() => {
       const latest = latestRef.current
+      // 읽기 전용 파일은 사용자가 고친 것이 아니라 기사를 더 불러온 것이라 "저장 안 됨"으로 보지 않는다
+      if (latest.isReadOnly) {
+        return
+      }
       latest.onContentChange(latest.path, mountedEditor.getValue())
     })
+    // 스크롤하거나 내용 길이가 바뀔 때마다 맨 아래에 닿았는지 본다.
+    // 픽셀로 재지 않고 "화면에 보이는 마지막 줄"로 잰다. VSCode처럼 마지막 줄 아래에
+    // 빈 공간이 더 있어서(scrollBeyondLastLine) 픽셀로는 끝까지 내려도 거리가 0이 되지 않는다
+    const checkScrollEnd = () => {
+      const lineCount = mountedEditor.getModel()?.getLineCount() ?? 0
+      const lastVisibleLine =
+        mountedEditor.getVisibleRanges().at(-1)?.endLineNumber ?? 0
+      if (lastVisibleLine >= lineCount - SCROLL_END_THRESHOLD_LINES) {
+        latestRef.current.onScrollToEnd?.()
+      }
+    }
+    mountedEditor.onDidScrollChange(checkScrollEnd)
+    mountedEditor.onDidContentSizeChange(checkScrollEnd)
     // ⌘S(윈도우는 Ctrl+S)로 저장
     mountedEditor.addCommand(
       monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS,
@@ -263,4 +308,30 @@ export function NewsEditor({
       onMount={handleMount}
     />
   )
+}
+
+// 지금 글과 새 글이 처음으로 달라지는 곳부터 끝까지만 바꾼다
+function replaceChangedTail(model: monaco.editor.ITextModel, newText: string) {
+  const oldText = model.getValue()
+  let sameLength = 0
+  while (
+    sameLength < oldText.length &&
+    sameLength < newText.length &&
+    oldText[sameLength] === newText[sameLength]
+  ) {
+    sameLength += 1
+  }
+  const start = model.getPositionAt(sameLength)
+  const end = model.getPositionAt(oldText.length)
+  model.applyEdits([
+    {
+      range: new monaco.Range(
+        start.lineNumber,
+        start.column,
+        end.lineNumber,
+        end.column,
+      ),
+      text: newText.slice(sameLength),
+    },
+  ])
 }

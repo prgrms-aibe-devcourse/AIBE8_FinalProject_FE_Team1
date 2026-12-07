@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { NewsCategory } from '../api/news'
+import type { NewsCategory } from '../domains/news/useNewsCategories'
 import { NEWS_FOLDER_PATH, toNewsFilePath } from '../domains/news/newsFiles'
 import { PROJECT_FILES, PROJECT_FOLDER_PATHS } from './workspaceFiles'
 

@@ -201,6 +201,7 @@ export function Workbench() {
               onRun={layout.showPanel}
               onOpenAgent={openAgent}
               isNewsRevealed={isNewsRevealed}
+              onLoadMoreNews={news.loadMore}
             />
             {layout.isPanelVisible && (
               <>
