@@ -1,4 +1,4 @@
-import type { NewsCategory } from '../api/news'
+import type { NewsCategory } from '../domains/news/useNewsCategories'
 import { findNewsCategory } from '../domains/news/newsFiles'
 import { findPolicyDocument } from '../domains/policy/policyDocuments'
 import {
@@ -37,6 +37,8 @@ type EditorAreaProps = {
   onOpenAgent: (tab: AgentTab) => void
   // Z 키를 누르고 있어서 뉴스 파일의 위장 코드 대신 뉴스를 보여줄 때 true
   isNewsRevealed: boolean
+  // 뉴스를 끝까지 스크롤하면 그 카테고리의 다음 20개를 불러온다
+  onLoadMoreNews: (category: string) => void
 }
 
 export function EditorArea({
@@ -54,6 +56,7 @@ export function EditorArea({
   onRun,
   onOpenAgent,
   isNewsRevealed,
+  onLoadMoreNews,
 }: EditorAreaProps) {
   const isFileOpen = activeTabId !== undefined && activeTabId !== WELCOME_TAB_ID
 
@@ -76,6 +79,7 @@ export function EditorArea({
           newsCategories={newsCategories}
           path={activeTabId}
           isNewsRevealed={isNewsRevealed}
+          onLoadMoreNews={onLoadMoreNews}
           searchReveal={searchReveal}
           onCursorChange={onCursorChange}
           onContentChange={onContentChange}
@@ -91,6 +95,7 @@ type FileEditorProps = {
   newsCategories: NewsCategory[]
   path: string
   isNewsRevealed: boolean
+  onLoadMoreNews: (category: string) => void
   searchReveal: SearchReveal | undefined
   onCursorChange: (position: CursorPosition) => void
   onContentChange: (path: string, content: string) => void
@@ -107,6 +112,7 @@ function FileEditor({
   newsCategories,
   path,
   isNewsRevealed,
+  onLoadMoreNews,
   searchReveal,
   onCursorChange,
   onContentChange,
@@ -184,6 +190,12 @@ function FileEditor({
           onCursorChange={onCursorChange}
           onContentChange={onContentChange}
           onSave={onSave}
+          // 뉴스를 보여주는 중일 때만 끝까지 스크롤하면 다음 20개를 불러온다 (위장 코드에서는 안 부른다)
+          onScrollToEnd={
+            isShowingNews
+              ? () => onLoadMoreNews(newsCategory.category)
+              : undefined
+          }
         />
       </div>
     </>

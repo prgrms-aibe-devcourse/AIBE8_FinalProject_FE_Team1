@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Command } from 'cmdk'
-import type { NewsCategory } from '../api/news'
+import type { NewsCategory } from '../domains/news/useNewsCategories'
 import { toNewsFilePath } from '../domains/news/newsFiles'
 import { searchNewsLines, type NewsLineMatch } from '../domains/news/searchNews'
 import { FileIcon } from './FileIcon'

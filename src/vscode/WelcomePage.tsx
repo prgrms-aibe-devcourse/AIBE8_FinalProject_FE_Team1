@@ -1,4 +1,4 @@
-import type { NewsCategory } from '../api/news'
+import type { NewsCategory } from '../domains/news/useNewsCategories'
 import { NEWS_FOLDER_PATH, toNewsFilePath } from '../domains/news/newsFiles'
 import { WORKSPACE_NAME } from './workspaceFiles'
 import styles from './WelcomePage.module.css'
