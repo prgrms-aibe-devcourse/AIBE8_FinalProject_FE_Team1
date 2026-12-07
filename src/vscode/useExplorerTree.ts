@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { NewsCategory } from '../domains/news/useNewsCategories'
 import { NEWS_FOLDER_PATH, toNewsFilePath } from '../domains/news/newsFiles'
+import { TECH_BLOG_FILE_PATH } from '../domains/blog/techBlogFile'
 import { PROJECT_FILES, PROJECT_FOLDER_PATHS } from './workspaceFiles'
 
 export type ExplorerNodeKind = 'file' | 'folder'
@@ -14,18 +15,20 @@ export type ExplorerNode = {
 // 워크스페이스 맨 위의 경로. 'src/news/ai.tsx'의 부모는 'src/news', 'src'의 부모는 ''
 export const ROOT_PATH = ''
 
-// 처음부터 있는 가짜 React 프로젝트 폴더·파일과 뉴스 폴더 (workspaceFiles.ts 참고)
+// 처음부터 있는 가짜 React 프로젝트 폴더·파일, 뉴스 폴더, 기술 블로그 파일 (workspaceFiles.ts 참고)
 const PROJECT_NODES: ExplorerNode[] = [
   ...[...PROJECT_FOLDER_PATHS, NEWS_FOLDER_PATH].map((path): ExplorerNode => ({
     path,
     name: getNodeName(path),
     kind: 'folder',
   })),
-  ...PROJECT_FILES.map((file): ExplorerNode => ({
-    path: file.path,
-    name: getNodeName(file.path),
-    kind: 'file',
-  })),
+  ...[...PROJECT_FILES.map((file) => file.path), TECH_BLOG_FILE_PATH].map(
+    (path): ExplorerNode => ({
+      path,
+      name: getNodeName(path),
+      kind: 'file',
+    }),
+  ),
 ]
 
 // 탐색기의 파일·폴더 목록. 프로젝트 폴더·파일은 처음부터 있고, 뉴스 파일은 받아온 뉴스로 만든다

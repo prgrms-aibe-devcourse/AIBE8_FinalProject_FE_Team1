@@ -1,0 +1,74 @@
+import { useEffect, useRef, useState } from 'react'
+import type { CursorResponse } from '../../api/cursorResponse'
+import { getTechBlogArticles, type TechBlogArticle } from '../../api/techBlog'
+import type { TechBlog } from './techBlogFile'
+
+const EMPTY_TECH_BLOG: TechBlog = { articles: [], nextCursor: undefined }
+
+// 화면이 열릴 때 기술 블로그 첫 20개를 받아 온다.
+// 기술 블로그 파일을 끝까지 스크롤하면 loadMore로 다음 20개를 이어 붙인다 (서비스 정책 POL-BLOG-07)
+export function useTechBlog() {
+  // [React] useState: 불러온 글. 바뀌면 에디터가 다시 그려진다
+  const [techBlog, setTechBlog] = useState<TechBlog>(EMPTY_TECH_BLOG)
+  const [hasLoadError, setHasLoadError] = useState(false)
+  // [React] useRef: 지금 불러오는 중인지. 화면에 보일 값이 아니라서 state 대신 ref에 둔다.
+  // 스크롤 끝 이벤트가 여러 번 와도 같은 페이지를 두 번 요청하지 않게 막는다
+  const isLoadingRef = useRef(false)
+
+  // [React] useEffect + []: 화면이 처음 그려진 뒤 한 번만 실행된다
+  useEffect(() => {
+    // 받아 오기 전에 화면이 사라졌으면 결과를 버린다
+    let isCancelled = false
+
+    const loadFirstPage = async () => {
+      try {
+        const page = await getTechBlogArticles()
+        if (!isCancelled) {
+          setTechBlog(appendPage(EMPTY_TECH_BLOG, page))
+        }
+      } catch {
+        if (!isCancelled) {
+          setHasLoadError(true)
+        }
+      }
+    }
+
+    void loadFirstPage()
+    return () => {
+      isCancelled = true
+    }
+  }, [])
+
+  // 다음 20개를 불러와 이어 붙인다. 더 없거나 이미 불러오는 중이면 아무것도 안 한다
+  const loadMore = async () => {
+    const cursor = techBlog.nextCursor
+    if (cursor === undefined || isLoadingRef.current) {
+      return
+    }
+
+    isLoadingRef.current = true
+    try {
+      const page = await getTechBlogArticles(cursor)
+      // [React] setState(이전 값 => 새 값): 기다리는 동안 바뀌었을 수 있는 지금 값(previous) 뒤에 붙인다
+      setTechBlog((previous) => appendPage(previous, page))
+    } catch {
+      setHasLoadError(true)
+    } finally {
+      isLoadingRef.current = false
+    }
+  }
+
+  return { techBlog, hasLoadError, loadMore }
+}
+
+// 받은 페이지를 글 목록 뒤에 붙이고 다음 커서를 정한다
+function appendPage(
+  techBlog: TechBlog,
+  page: CursorResponse<TechBlogArticle>,
+): TechBlog {
+  return {
+    articles: [...techBlog.articles, ...page.items],
+    nextCursor:
+      page.hasNext && page.nextCursor !== null ? page.nextCursor : undefined,
+  }
+}
