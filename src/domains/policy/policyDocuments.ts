@@ -46,7 +46,7 @@ const TERMS_OF_SERVICE: PolicyDocument = {
 - 권리자가 요청하면 해당 출처를 끄고 그 출처의 글을 삭제합니다.
 
 ## 6. 문의
-- 이메일: (정해지면 넣기)
+- 이메일: mineboy123@naver.com
 `,
 }
 
@@ -76,8 +76,8 @@ const PRIVACY_POLICY: PolicyDocument = {
 - 마이페이지에서 언제든 탈퇴할 수 있습니다.
 
 ## 6. 개인정보 보호 책임자
-- 담당: (정해지면 넣기)
-- 이메일: (정해지면 넣기)
+- 담당: 김영서
+- 이메일: mineboy123@naver.com
 `,
 }
 
