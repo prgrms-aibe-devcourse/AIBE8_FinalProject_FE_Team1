@@ -17,9 +17,7 @@ export const NEWS_VARIABLE_NAME = '뉴스'
 export function toNewsFileContent(category: NewsCategory): string {
   const lines = [
     `// ${category.name} — 실시간 뉴스 (이투데이 · TechCrunch) · 최신순`,
-    `const ${REALTIME_NEWS_VARIABLE_NAME} = [`,
-    ...category.articles.map(toArticleBlock),
-    ']',
+    ...toRealtimeNewsLines(category.articles),
   ]
   if (category.newsArticles.length > 0) {
     lines.push(
@@ -36,6 +34,23 @@ export function toNewsFileContent(category: NewsCategory): string {
     lines.push('', '// 스크롤하면 20개씩 더 불러옵니다')
   }
   return [...lines, ''].join('\n')
+}
+
+// 실시간_뉴스 배열 줄들. 기사가 없으면 빈 배열과 안내 주석을 보여 준다 (와이어프레임 P-02 예외 화면)
+//   const 실시간_뉴스 = []
+//   // 아직 기사가 없습니다
+function toRealtimeNewsLines(articles: NewsArticle[]): string[] {
+  if (articles.length === 0) {
+    return [
+      `const ${REALTIME_NEWS_VARIABLE_NAME} = []`,
+      '// 아직 기사가 없습니다',
+    ]
+  }
+  return [
+    `const ${REALTIME_NEWS_VARIABLE_NAME} = [`,
+    ...articles.map(toArticleBlock),
+    ']',
+  ]
 }
 
 // JSON.stringify로 감싸면 따옴표가 들어간 제목도 깨지지 않는 문자열이 된다
