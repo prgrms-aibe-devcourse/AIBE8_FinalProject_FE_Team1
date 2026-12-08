@@ -167,6 +167,9 @@ const EDITOR_OPTIONS: monaco.editor.IStandaloneEditorConstructionOptions = {
   // VSCode 기본값: 괄호를 짝마다 다른 색으로, 들여쓰기 안내선 표시
   bracketPairColorization: { enabled: true },
   guides: { indentation: true, highlightActiveIndentation: true },
+  // 크롬에서는 기본으로 새 입력 방식(EditContext)을 쓰는데, 이 방식은 아래 domReadOnly를 따르지 않는다.
+  // 예전 입력 방식(textarea)으로 두어야 읽기 전용 파일에서 한글 조합이 막힌다 (#109)
+  editContext: false,
 }
 
 // Monaco Editor는 이 컴포넌트와 editorModels.ts에서만 쓴다 (CLEAN_CODE.md 6. 외부 코드와의 경계)
@@ -302,7 +305,14 @@ export function NewsEditor({
       path={path}
       defaultLanguage={languageId}
       defaultValue={content}
-      options={{ ...EDITOR_OPTIONS, readOnly: isReadOnly }}
+      // domReadOnly: 읽기 전용 파일은 입력칸 자체를 브라우저 읽기 전용으로 만든다.
+      // 한글 입력 상태에서 Z를 누르면 'ㅋ' 조합이 시작돼 "Cannot edit in read-only editor" 알림이 뜨는데,
+      // 한글 조합은 keydown을 막아도 멈추지 않아서 입력칸에서 조합이 시작되지 않게 한다 (#109)
+      options={{
+        ...EDITOR_OPTIONS,
+        readOnly: isReadOnly,
+        domReadOnly: isReadOnly,
+      }}
       // 탭을 모두 닫아 에디터가 사라져도 파일 내용(모델)을 지우지 않는다
       keepCurrentModel
       onMount={handleMount}
