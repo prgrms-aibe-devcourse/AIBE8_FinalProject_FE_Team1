@@ -65,6 +65,10 @@ export function findPathCategories(
   return categories.filter((category) => toNewsSearchPath(category) === path)
 }
 
+// 키워드를 찾을 줄: 기사의 제목(title)·요약(content) 줄만 (요구사항 KEYWORD-01).
+// 링크·출처·날짜 줄과 주석은 찾지 않는다. 그룹 1은 '    title: '처럼 값 앞부분이다
+const SEARCHABLE_LINE = /^(\s*(?:title|content): )/
+
 // 에디터에 보이는 내용과 똑같은 텍스트에서 찾아야 줄 번호가 맞는다.
 // maxCount: Command Palette는 50줄까지, 사이드바 Search는 전부 보여 준다
 export function searchNewsLines(
@@ -85,10 +89,20 @@ export function searchNewsLines(
           path: toNewsFilePath(category),
           fileName: category.fileName,
           lineNumber: index + 1,
-          column: lineText.toLowerCase().indexOf(lowerKeyword) + 1,
+          column: findValueColumn(lineText, lowerKeyword),
           lineText: lineText.trim(),
         })),
     )
     .filter((match) => match.column > 0)
     .slice(0, maxCount)
+}
+
+// 제목·요약 줄의 값 안에서 키워드가 시작하는 칸 번호 (1부터). 못 찾으면 0.
+// 값 앞부분('title: ')은 빼고 찾아서, 'title'을 검색해도 모든 제목 줄이 걸리지 않게 한다
+function findValueColumn(lineText: string, lowerKeyword: string): number {
+  const fieldPrefix = SEARCHABLE_LINE.exec(lineText)?.[1]
+  if (fieldPrefix === undefined) {
+    return 0
+  }
+  return lineText.toLowerCase().indexOf(lowerKeyword, fieldPrefix.length) + 1
 }
