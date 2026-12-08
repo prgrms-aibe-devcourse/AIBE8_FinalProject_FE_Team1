@@ -123,6 +123,13 @@ export function Workbench() {
       toNewsFileContentByPath(path, await loadAllNewsFileSources(path)) ??
       findProjectFile(path)?.content ??
       dirtyFiles.getSavedContent(path),
+    readLoadedNewsFile: (path) =>
+      toNewsFileContentByPath(path, {
+        newsCategories: news.categories,
+        techBlog: techBlog.techBlog,
+        geekNews: techFeed.geekNews,
+        hackerNews: techFeed.hackerNews,
+      }),
   }
 
   // 에디터의 Codex·Claude Code 버튼을 누르면 AI agent 창을 열고 그 탭을 보여준다
