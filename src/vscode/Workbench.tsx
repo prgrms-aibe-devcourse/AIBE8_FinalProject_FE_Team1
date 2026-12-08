@@ -18,6 +18,8 @@ import { useExplorerTree, type ExplorerNodeKind } from './useExplorerTree'
 import { useNewsCategories } from '../domains/news/useNewsCategories'
 import { useTechBlog } from '../domains/blog/useTechBlog'
 import { TECH_BLOG_FILE_PATH } from '../domains/blog/techBlogFile'
+import { useTechFeed } from '../domains/techfeed/useTechFeed'
+import { TECH_FEED_FILE_PATHS } from '../domains/techfeed/techFeedFiles'
 import {
   PRIVACY_POLICY_TAB_ID,
   TERMS_OF_SERVICE_TAB_ID,
@@ -46,6 +48,7 @@ const SECONDARY_SIDE_BAR_WIDTH: SizeLimits = {
 export function Workbench() {
   const news = useNewsCategories()
   const techBlog = useTechBlog()
+  const techFeed = useTechFeed()
   const layout = useWorkbenchLayout()
   const editorTabs = useEditorTabs()
   const explorerTree = useExplorerTree(news.categories)
@@ -59,9 +62,11 @@ export function Workbench() {
   const [platform] = useState(detectPlatform)
   // 서비스 소개·후원 창(메뉴 Run)이 열려 있는지
   const [isServiceIntroOpen, setIsServiceIntroOpen] = useState(false)
-  // 지금 보고 있는 탭이 뉴스 파일(카테고리 파일·기술 블로그 파일)인지. 이때만 Z 키로 내용을 볼 수 있다
+  // 지금 보고 있는 탭이 뉴스 파일(카테고리 파일·기술 블로그 파일·테크 피드 파일)인지. 이때만 Z 키로 내용을 볼 수 있다
   const isNewsFileActive =
     editorTabs.activeTabId === TECH_BLOG_FILE_PATH ||
+    (editorTabs.activeTabId !== undefined &&
+      TECH_FEED_FILE_PATHS.includes(editorTabs.activeTabId)) ||
     (editorTabs.activeTabId !== undefined &&
       findNewsCategory(news.categories, editorTabs.activeTabId) !== undefined)
   // Z 키 모드: 누르고 있기(hold, 기본) / 켜고 끄기(toggle, 보스키). 상태바에서 바꾼다
@@ -208,6 +213,9 @@ export function Workbench() {
               onLoadMoreNews={news.loadMore}
               techBlog={techBlog.techBlog}
               onLoadMoreTechBlog={techBlog.loadMore}
+              geekNews={techFeed.geekNews}
+              hackerNews={techFeed.hackerNews}
+              onLoadMoreGeekNews={techFeed.loadMoreGeekNews}
             />
             {layout.isPanelVisible && (
               <>
@@ -259,7 +267,9 @@ export function Workbench() {
         <StatusBar
           activeTabId={editorTabs.activeTabId}
           cursorPosition={cursorPosition}
-          hasNewsLoadError={news.hasLoadError || techBlog.hasLoadError}
+          hasNewsLoadError={
+            news.hasLoadError || techBlog.hasLoadError || techFeed.hasLoadError
+          }
           revealMode={revealMode}
           onToggleRevealMode={() =>
             setRevealMode(revealMode === 'hold' ? 'toggle' : 'hold')
