@@ -1,6 +1,11 @@
 import { useState } from 'react'
 import type { NewsCategory } from '../domains/news/useNewsCategories'
-import { searchNewsLines, type NewsLineMatch } from '../domains/news/searchNews'
+import {
+  findPathCategories,
+  parseNewsSearchQuery,
+  searchNewsLines,
+  type NewsLineMatch,
+} from '../domains/news/searchNews'
 import { FileIcon } from './FileIcon'
 import styles from './SearchView.module.css'
 
@@ -29,9 +34,14 @@ export function SearchView({
 }: SearchViewProps) {
   // [React] useState: 접어 둔 파일 경로들. 파일 줄을 누르면 접고 펼친다
   const [collapsedPaths, setCollapsedPaths] = useState<Set<string>>(new Set())
-  const keyword = input.trim()
+  // Command Palette와 같은 규칙: 'news/ai:엔비디아'면 그 파일에서만, '엔비디아'면 모든 뉴스 파일에서
+  const { path, keyword } = parseNewsSearchQuery(input)
+  const searchCategories =
+    path === undefined
+      ? newsCategories
+      : findPathCategories(newsCategories, path)
   const fileMatchesList = groupByFile(
-    searchNewsLines(newsCategories, keyword, Number.POSITIVE_INFINITY),
+    searchNewsLines(searchCategories, keyword, Number.POSITIVE_INFINITY),
   )
   const matchCount = fileMatchesList.reduce(
     (count, fileMatches) => count + fileMatches.matches.length,
@@ -56,7 +66,7 @@ export function SearchView({
             className={styles.input}
             value={input}
             onChange={(event) => onInputChange(event.target.value)}
-            placeholder="Search"
+            placeholder="Search (news/ai:keyword)"
             autoFocus
           />
           <i className="codicon codicon-case-sensitive" title="Match Case" />

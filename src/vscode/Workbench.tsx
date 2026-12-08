@@ -267,6 +267,7 @@ export function Workbench() {
           <CommandPalette
             newsCategories={news.categories}
             onOpenFile={openFileFromPalette}
+            onOpenFileKeepingPalette={editorTabs.openTab}
             onSelectMatch={revealSearchMatch}
             onClose={layout.closeCommandPalette}
           />

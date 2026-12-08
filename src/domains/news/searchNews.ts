@@ -13,6 +13,58 @@ export type NewsLineMatch = {
 
 const MAX_MATCH_COUNT = 50
 
+// 검색 경로의 앞부분. 탐색기 경로 src/news/ai.tsx → 검색 경로 news/ai
+const SEARCH_PATH_PREFIX = 'news/'
+
+// Command Palette 입력을 나눈 결과 (와이어프레임 P-04)
+// - 엔비디아          → keyword만: 모든 뉴스 파일에서 찾는다
+// - news/ai          → path만: 경로가 맞는 파일 후보를 보여 준다
+// - news/ai:엔비디아  → path + keyword: 그 파일 안에서만 찾는다
+export type NewsSearchQuery = {
+  // '/'가 들어 있으면 경로로 본다. 없으면 undefined
+  path: string | undefined
+  keyword: string
+}
+
+export function parseNewsSearchQuery(input: string): NewsSearchQuery {
+  const trimmedInput = input.trim()
+  if (!trimmedInput.includes('/')) {
+    return { path: undefined, keyword: trimmedInput }
+  }
+  // 처음 나온 ':' 앞은 경로, 뒤는 키워드. ':'가 없으면 키워드는 빈 글자
+  const colonIndex = trimmedInput.indexOf(':')
+  if (colonIndex === -1) {
+    return { path: trimmedInput.toLowerCase(), keyword: '' }
+  }
+  return {
+    path: trimmedInput.slice(0, colonIndex).toLowerCase(),
+    keyword: trimmedInput.slice(colonIndex + 1).trim(),
+  }
+}
+
+// 카테고리의 검색 경로 (예: news/ai). 확장자는 폴더 구조 테마마다 달라질 수 있어 뺀다
+export function toNewsSearchPath(category: NewsCategory): string {
+  return SEARCH_PATH_PREFIX + category.fileName.replace(/\.[^.]+$/, '')
+}
+
+// 입력한 경로로 시작하는 파일 후보 (news/a → news/ai)
+export function findPathCandidates(
+  categories: NewsCategory[],
+  path: string,
+): NewsCategory[] {
+  return categories.filter((category) =>
+    toNewsSearchPath(category).startsWith(path),
+  )
+}
+
+// 경로가 딱 맞는 파일 (news/ai:엔비디아의 news/ai). 없으면 빈 배열이라 결과도 없다
+export function findPathCategories(
+  categories: NewsCategory[],
+  path: string,
+): NewsCategory[] {
+  return categories.filter((category) => toNewsSearchPath(category) === path)
+}
+
 // 에디터에 보이는 내용과 똑같은 텍스트에서 찾아야 줄 번호가 맞는다.
 // maxCount: Command Palette는 50줄까지, 사이드바 Search는 전부 보여 준다
 export function searchNewsLines(
