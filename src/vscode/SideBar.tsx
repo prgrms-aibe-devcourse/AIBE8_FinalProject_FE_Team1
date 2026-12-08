@@ -8,6 +8,7 @@ type SideBarProps = {
   width: number
   activeView: SideBarView
   explorer: ReactNode
+  search: ReactNode
 }
 
 const VIEW_TITLES: Record<SideBarView, string> = {
@@ -19,12 +20,11 @@ const VIEW_TITLES: Record<SideBarView, string> = {
   containers: 'Containers',
 }
 
-// 탐색기 외의 화면은 VSCode 모양만 보여준다
+// 탐색기·검색 외의 화면은 VSCode 모양만 보여준다
 const PLACEHOLDER_CONTENTS: Record<
-  Exclude<SideBarView, 'explorer'>,
+  Exclude<SideBarView, 'explorer' | 'search'>,
   PlaceholderViewContent
 > = {
-  search: { inputPlaceholder: 'Search' },
   'source-control': {
     message: 'The folder currently open doesn’t have a git repository.',
     buttonLabel: 'Initialize Repository',
@@ -37,7 +37,7 @@ const PLACEHOLDER_CONTENTS: Record<
   containers: { message: 'No containers are running.' },
 }
 
-export function SideBar({ width, activeView, explorer }: SideBarProps) {
+export function SideBar({ width, activeView, explorer, search }: SideBarProps) {
   return (
     // [React] style={{ ... }}: CSS 값을 코드에서 바로 넣는다. 크기가 바뀔 때마다 다시 그려진다
     <aside className={styles.sideBar} style={{ width }}>
@@ -45,9 +45,9 @@ export function SideBar({ width, activeView, explorer }: SideBarProps) {
         <span>{VIEW_TITLES[activeView]}</span>
         <i className="codicon codicon-ellipsis" />
       </div>
-      {activeView === 'explorer' ? (
-        explorer
-      ) : (
+      {activeView === 'explorer' && explorer}
+      {activeView === 'search' && search}
+      {activeView !== 'explorer' && activeView !== 'search' && (
         <PlaceholderView content={PLACEHOLDER_CONTENTS[activeView]} />
       )}
     </aside>
