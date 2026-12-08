@@ -20,7 +20,10 @@ import { useNewsCategories } from '../domains/news/useNewsCategories'
 import { useTechBlog } from '../domains/blog/useTechBlog'
 import { TECH_BLOG_FILE_PATH } from '../domains/blog/techBlogFile'
 import { useTechFeed } from '../domains/techfeed/useTechFeed'
-import { TECH_FEED_FILE_PATHS } from '../domains/techfeed/techFeedFiles'
+import {
+  GEEKNEWS_FILE_PATH,
+  TECH_FEED_FILE_PATHS,
+} from '../domains/techfeed/techFeedFiles'
 import {
   PRIVACY_POLICY_TAB_ID,
   TERMS_OF_SERVICE_TAB_ID,
@@ -31,6 +34,12 @@ import { findNewsCategory } from '../domains/news/newsFiles'
 import { useWorkbenchLayout } from './useWorkbenchLayout'
 import type { CursorPosition, SearchReveal } from './NewsEditor'
 import { moveFileContents, restoreFileContent } from './editorModels'
+import type { TerminalFileSystem } from './fileCommands'
+import {
+  toNewsFileContentByPath,
+  type NewsFileSources,
+} from './newsFileContent'
+import { findProjectFile } from './workspaceFiles'
 import type { NewsLineMatch } from '../domains/news/searchNews'
 import styles from './Workbench.module.css'
 
@@ -80,6 +89,41 @@ export function Workbench() {
   const sideBarWidth = useResizableSize(SIDE_BAR_WIDTH)
   const panelHeight = useResizableSize(PANEL_HEIGHT)
   const secondarySideBarWidth = useResizableSize(SECONDARY_SIDE_BAR_WIDTH)
+
+  // 터미널 cat용 뉴스 재료. 터미널은 스크롤로 더 불러올 수 없어서, 그 파일의 남은 기사를 끝까지 받아 둔다
+  const loadAllNewsFileSources = async (
+    path: string,
+  ): Promise<NewsFileSources> => {
+    const newsCategory = findNewsCategory(news.categories, path)
+    const loadedCategory =
+      newsCategory && (await news.loadAll(newsCategory.category))
+    return {
+      newsCategories: news.categories.map((category) =>
+        category.category === loadedCategory?.category
+          ? loadedCategory
+          : category,
+      ),
+      techBlog:
+        path === TECH_BLOG_FILE_PATH
+          ? await techBlog.loadAll()
+          : techBlog.techBlog,
+      geekNews:
+        path === GEEKNEWS_FILE_PATH
+          ? await techFeed.loadAllGeekNews()
+          : techFeed.geekNews,
+      hackerNews: techFeed.hackerNews,
+    }
+  }
+
+  // 터미널 cd·ls·cat이 보는 폴더 구조. 탐색기와 같은 목록, 파일 내용은 에디터와 같은 내용.
+  // 뉴스 파일은 Z 없이 바로 뉴스 배열을 보여 준다 (12/8 결정)
+  const terminalFileSystem: TerminalFileSystem = {
+    getChildren: explorerTree.getChildren,
+    readFile: async (path) =>
+      toNewsFileContentByPath(path, await loadAllNewsFileSources(path)) ??
+      findProjectFile(path)?.content ??
+      dirtyFiles.getSavedContent(path),
+  }
 
   // 에디터의 Codex·Claude Code 버튼을 누르면 AI agent 창을 열고 그 탭을 보여준다
   const openAgent = (tab: AgentTab) => {
@@ -240,6 +284,7 @@ export function Workbench() {
                 <Panel
                   height={panelHeight.size}
                   newsCategories={news.categories}
+                  fileSystem={terminalFileSystem}
                   onClose={layout.togglePanel}
                 />
               </>

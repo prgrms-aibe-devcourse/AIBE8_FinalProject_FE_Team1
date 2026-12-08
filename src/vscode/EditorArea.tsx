@@ -1,14 +1,10 @@
 import type { NewsCategory } from '../domains/news/useNewsCategories'
 import { findNewsCategory } from '../domains/news/newsFiles'
 import { findPolicyDocument } from '../domains/policy/policyDocuments'
-import {
-  REALTIME_NEWS_VARIABLE_NAME,
-  toNewsFileContent,
-} from '../domains/news/toNewsFileContent'
+import { REALTIME_NEWS_VARIABLE_NAME } from '../domains/news/toNewsFileContent'
 import {
   TECH_BLOG_FILE_PATH,
   TECH_BLOG_VARIABLE_NAME,
-  toTechBlogFileContent,
   type TechBlog,
 } from '../domains/blog/techBlogFile'
 import {
@@ -16,12 +12,11 @@ import {
   GEEKNEWS_VARIABLE_NAME,
   HACKER_NEWS_FILE_PATH,
   HACKER_NEWS_TOP_VARIABLE_NAME,
-  toGeekNewsFileContent,
-  toHackerNewsFileContent,
   type GeekNews,
 } from '../domains/techfeed/techFeedFiles'
 import type { HackerNewsItems } from '../api/techFeed'
 import { toDisguiseCode } from './disguiseCode'
+import { toNewsFileContentByPath } from './newsFileContent'
 import { FileIcon } from './FileIcon'
 import { getFileType } from './fileTypes'
 import {
@@ -193,17 +188,15 @@ function FileEditor({
     if (isNewsFile && !isShowingNews) {
       return toDisguiseCode(fileName)
     }
-    if (newsCategory) {
-      return toNewsFileContent(newsCategory)
-    }
-    if (isTechBlogFile) {
-      return toTechBlogFileContent(techBlog)
-    }
-    if (isGeekNewsFile) {
-      return toGeekNewsFileContent(geekNews)
-    }
-    if (isHackerNewsFile) {
-      return toHackerNewsFileContent(hackerNews)
+    // 뉴스 배열은 터미널 cat과 같은 함수로 만든다 (newsFileContent.ts)
+    const newsContent = toNewsFileContentByPath(path, {
+      newsCategories,
+      techBlog,
+      geekNews,
+      hackerNews,
+    })
+    if (newsContent !== undefined) {
+      return newsContent
     }
     if (policyDocument) {
       return policyDocument.content

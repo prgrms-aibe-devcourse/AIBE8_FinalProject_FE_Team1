@@ -3,12 +3,14 @@ import type { NewsCategory } from '../domains/news/useNewsCategories'
 import { IconButton } from './IconButton'
 import { NewsTerminal } from './NewsTerminal'
 import { useShortcutFormatter } from './usePlatform'
+import type { TerminalFileSystem } from './fileCommands'
 import styles from './Panel.module.css'
 
 type PanelProps = {
   // 터미널 패널 높이(px). Workbench가 경계선을 끈 만큼 바꿔서 넘겨준다
   height: number
   newsCategories: NewsCategory[]
+  fileSystem: TerminalFileSystem
   onClose: () => void
 }
 
@@ -36,7 +38,12 @@ const PANEL_TABS: { tab: PanelTab; label: string; emptyMessage: string }[] = [
 ]
 
 // 다른 탭을 보고 와도 터미널 내용이 남도록, 터미널은 숨기기만 하고 계속 띄워 둔다
-export function Panel({ height, newsCategories, onClose }: PanelProps) {
+export function Panel({
+  height,
+  newsCategories,
+  fileSystem,
+  onClose,
+}: PanelProps) {
   const [activeTab, setActiveTab] = useState<PanelTab>('terminal')
   // 단축키를 지금 OS 모양(⌘J / Ctrl+J)으로 바꿔 주는 함수
   const shortcut = useShortcutFormatter()
@@ -91,7 +98,10 @@ export function Panel({ height, newsCategories, onClose }: PanelProps) {
 
       <div className={styles.body}>
         <div className={styles.terminal} hidden={activeTab !== 'terminal'}>
-          <NewsTerminal newsCategories={newsCategories} />
+          <NewsTerminal
+            newsCategories={newsCategories}
+            fileSystem={fileSystem}
+          />
         </div>
         {activeTab !== 'terminal' && (
           <p className={styles.emptyMessage}>{activeTabInfo?.emptyMessage}</p>

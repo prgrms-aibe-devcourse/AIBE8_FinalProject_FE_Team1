@@ -58,7 +58,18 @@ export function useTechBlog() {
     }
   }
 
-  return { techBlog, hasLoadError, loadMore }
+  // 남은 글을 끝까지 불러오고, 다 불러온 글을 돌려준다 (터미널 cat이 찍기 전에 쓴다)
+  const loadAll = async (): Promise<TechBlog> => {
+    let loaded = techBlog
+    while (loaded.nextCursor !== undefined) {
+      loaded = appendPage(loaded, await getTechBlogArticles(loaded.nextCursor))
+    }
+    const loadedTechBlog = loaded
+    setTechBlog(loadedTechBlog)
+    return loadedTechBlog
+  }
+
+  return { techBlog, hasLoadError, loadMore, loadAll }
 }
 
 // 받은 페이지를 글 목록 뒤에 붙이고 다음 커서를 정한다
