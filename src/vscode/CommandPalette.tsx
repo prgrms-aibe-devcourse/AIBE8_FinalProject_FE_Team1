@@ -115,7 +115,7 @@ export function CommandPalette({
               <FileIcon fileName={match.fileName} />
               <span className={styles.lineText}>{match.lineText}</span>
               <span className={styles.description}>
-                {match.fileName} · Ln {match.lineNumber}
+                {match.path} · Ln {match.lineNumber}
               </span>
             </Command.Item>
           ))}
