@@ -65,10 +65,12 @@ export function findPathCategories(
   return categories.filter((category) => toNewsSearchPath(category) === path)
 }
 
-// 에디터에 보이는 내용과 똑같은 텍스트에서 찾아야 줄 번호가 맞는다
+// 에디터에 보이는 내용과 똑같은 텍스트에서 찾아야 줄 번호가 맞는다.
+// maxCount: Command Palette는 50줄까지, 사이드바 Search는 전부 보여 준다
 export function searchNewsLines(
   categories: NewsCategory[],
   keyword: string,
+  maxCount = MAX_MATCH_COUNT,
 ): NewsLineMatch[] {
   const lowerKeyword = keyword.trim().toLowerCase()
   if (lowerKeyword === '') {
@@ -88,5 +90,5 @@ export function searchNewsLines(
         })),
     )
     .filter((match) => match.column > 0)
-    .slice(0, MAX_MATCH_COUNT)
+    .slice(0, maxCount)
 }

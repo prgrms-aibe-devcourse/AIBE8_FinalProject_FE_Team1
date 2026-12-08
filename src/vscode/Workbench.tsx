@@ -10,6 +10,7 @@ import { Sash } from './Sash'
 import { ServiceIntroDialog } from './ServiceIntroDialog'
 import { SecondarySideBar, type AgentTab } from './SecondarySideBar'
 import { SideBar } from './SideBar'
+import { SearchView } from './SearchView'
 import { StatusBar } from './StatusBar'
 import { TitleBar } from './TitleBar'
 import { useDirtyFiles } from './useDirtyFiles'
@@ -56,6 +57,8 @@ export function Workbench() {
   const [cursorPosition, setCursorPosition] = useState(START_CURSOR_POSITION)
   const [agentTab, setAgentTab] = useState<AgentTab>('codex')
   const [searchReveal, setSearchReveal] = useState<SearchReveal>()
+  // 사이드바 Search 검색어. 다른 사이드바 화면으로 바꿨다 돌아와도 남아 있다
+  const [searchViewInput, setSearchViewInput] = useState('')
   // 접속한 OS(Mac / Windows). 화면 모양과 단축키 표기가 이 값을 따른다.
   // [React] useState(함수): 함수를 넘기면 처음 그릴 때 한 번만 실행해 처음 값을 정한다
   // 설정 탭(#67)의 Title Bar Style에서 바꿀 수 있게 할 예정이라 state로 둔다
@@ -182,6 +185,14 @@ export function Workbench() {
                     onCreateNode={createExplorerNode}
                     onRenameNode={renameExplorerNode}
                     onDeleteNode={deleteExplorerNode}
+                  />
+                }
+                search={
+                  <SearchView
+                    newsCategories={news.categories}
+                    input={searchViewInput}
+                    onInputChange={setSearchViewInput}
+                    onSelectMatch={revealSearchMatch}
                   />
                 }
               />
