@@ -1,5 +1,10 @@
 import { newsCommand } from '../domains/news/newsCommands'
 import {
+  FILE_COMMAND_USAGE,
+  isFileCommand,
+  runFileCommand,
+} from './fileCommands'
+import {
   failure,
   success,
   type CommandContext,
@@ -30,9 +35,26 @@ export async function runTerminalCommand(
   }
   if (name === 'help') {
     return success([
+      ...FILE_COMMAND_USAGE,
       ...TERMINAL_COMMANDS.flatMap((command) => command.usage),
       ...BUILT_IN_USAGE,
     ])
+  }
+  // cd·ls·cat은 탐색기와 같은 폴더 구조를 쓰는 기본 명령어다 (와이어프레임 P-05a)
+  // cat은 남은 기사를 서버에서 더 받으므로, 실패해도 터미널이 멈추지 않게 실패 결과로 보여준다
+  if (isFileCommand(name)) {
+    try {
+      return await runFileCommand(
+        name,
+        args,
+        context.currentDirectory,
+        context.fileSystem,
+      )
+    } catch {
+      return failure(
+        `${name}: 파일을 불러오지 못했습니다. 잠시 후 다시 시도하세요.`,
+      )
+    }
   }
 
   const command = TERMINAL_COMMANDS.find((command) => command.name === name)

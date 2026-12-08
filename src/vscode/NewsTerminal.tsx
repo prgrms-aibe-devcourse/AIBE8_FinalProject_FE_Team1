@@ -3,12 +3,21 @@ import { FitAddon } from '@xterm/addon-fit'
 import { Terminal, type IDecoration, type IMarker } from '@xterm/xterm'
 import '@xterm/xterm/css/xterm.css'
 import type { NewsCategory } from '../domains/news/useNewsCategories'
+import type { TerminalFileSystem } from './fileCommands'
 import type { CommandContext } from './terminalCommand'
 import { runTerminalCommand } from './terminalCommandRegistry'
+import { getNodeName, ROOT_PATH } from './useExplorerTree'
 import { WORKSPACE_NAME } from './workspaceFiles'
 import styles from './NewsTerminal.module.css'
 
-const PROMPT = `dev@readme ${WORKSPACE_NAME} % `
+// zsh 프롬프트처럼 지금 폴더 이름만 보여 준다: 'dev@readme readme % ' → cd src/news → 'dev@readme news % '
+function toPrompt(currentDirectory: string): string {
+  const folderName =
+    currentDirectory === ROOT_PATH
+      ? WORKSPACE_NAME
+      : getNodeName(currentDirectory)
+  return `dev@readme ${folderName} % `
+}
 const WELCOME_MESSAGE = '\x1b[2mType "help" to see news commands.\x1b[0m'
 
 // 입력한 명령은 VSCode 터미널처럼 굵게 보인다
@@ -46,18 +55,24 @@ type CommandState = 'incomplete' | 'success' | 'error'
 
 type NewsTerminalProps = {
   newsCategories: NewsCategory[]
+  fileSystem: TerminalFileSystem
 }
 
 // xterm.js는 이 컴포넌트에서만 쓴다 (CLEAN_CODE.md 6. 외부 코드와의 경계).
 // 진짜 쉘 대신 runNewsCommand가 입력한 줄을 해석한다
-export function NewsTerminal({ newsCategories }: NewsTerminalProps) {
+export function NewsTerminal({
+  newsCategories,
+  fileSystem,
+}: NewsTerminalProps) {
   const containerRef = useRef<HTMLDivElement>(null)
-  // 터미널은 처음 한 번만 만들기 때문에, 명령을 실행할 때 최신 뉴스를 ref에서 읽는다
+  // 터미널은 처음 한 번만 만들기 때문에, 명령을 실행할 때 최신 뉴스·폴더 구조를 ref에서 읽는다
   const newsCategoriesRef = useRef(newsCategories)
+  const fileSystemRef = useRef(fileSystem)
 
   useEffect(() => {
     newsCategoriesRef.current = newsCategories
-  }, [newsCategories])
+    fileSystemRef.current = fileSystem
+  }, [newsCategories, fileSystem])
 
   useEffect(() => {
     const container = containerRef.current
@@ -80,8 +95,10 @@ export function NewsTerminal({ newsCategories }: NewsTerminalProps) {
     resizeObserver.observe(container)
 
     terminal.writeln(WELCOME_MESSAGE)
-    const lineEditor = createLineEditor(terminal, () => ({
+    const lineEditor = createLineEditor(terminal, (currentDirectory) => ({
       newsCategories: newsCategoriesRef.current,
+      currentDirectory,
+      fileSystem: fileSystemRef.current,
     }))
     lineEditor.writePrompt()
     const dataListener = terminal.onData(lineEditor.handleInput)
@@ -99,9 +116,11 @@ export function NewsTerminal({ newsCategories }: NewsTerminalProps) {
 // 한 줄 입력(글자 쓰기, 지우기, 이전 명령 불러오기)과 명령 결과 표시를 처리한다
 function createLineEditor(
   terminal: Terminal,
-  getCommandContext: () => CommandContext,
+  getCommandContext: (currentDirectory: string) => CommandContext,
 ) {
   let currentLine = ''
+  // 지금 폴더. cd로 바뀌고 프롬프트에 이름이 보인다
+  let currentDirectory = ROOT_PATH
   const history: string[] = []
   let historyIndex = 0
   let promptMarker: IMarker | undefined
@@ -124,7 +143,7 @@ function createLineEditor(
 
   const writePrompt = () => {
     isBusy = true
-    terminal.write(PROMPT, () => {
+    terminal.write(toPrompt(currentDirectory), () => {
       promptMarker = terminal.registerMarker(0)
       pendingDecoration = addDecoration(terminal, promptMarker, 'incomplete')
       isBusy = false
@@ -158,7 +177,13 @@ function createLineEditor(
     }
     historyIndex = history.length
 
-    const result = await runTerminalCommand(currentLine, getCommandContext())
+    const result = await runTerminalCommand(
+      currentLine,
+      getCommandContext(currentDirectory),
+    )
+    if (result.nextDirectory !== undefined) {
+      currentDirectory = result.nextDirectory
+    }
     // 빈 줄은 VSCode처럼 결과 표시를 하지 않는다
     finishPrompt(isEmptyLine ? undefined : result.isError ? 'error' : 'success')
     if (result.shouldClear) {

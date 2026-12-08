@@ -75,7 +75,24 @@ export function useTechFeed() {
     }
   }
 
-  return { geekNews, hackerNews, hasLoadError, loadMoreGeekNews }
+  // GeekNews 남은 글을 끝까지 불러오고, 다 불러온 글을 돌려준다 (터미널 cat이 찍기 전에 쓴다)
+  const loadAllGeekNews = async (): Promise<GeekNews> => {
+    let loaded = geekNews
+    while (loaded.nextCursor !== undefined) {
+      loaded = appendPage(loaded, await getGeekNewsArticles(loaded.nextCursor))
+    }
+    const loadedGeekNews = loaded
+    setGeekNews(loadedGeekNews)
+    return loadedGeekNews
+  }
+
+  return {
+    geekNews,
+    hackerNews,
+    hasLoadError,
+    loadMoreGeekNews,
+    loadAllGeekNews,
+  }
 }
 
 // 받은 페이지를 글 목록 뒤에 붙이고 다음 커서를 정한다

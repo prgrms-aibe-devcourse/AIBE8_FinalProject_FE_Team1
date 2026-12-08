@@ -100,7 +100,34 @@ export function useNewsCategories() {
     }
   }
 
-  return { categories, hasLoadError, loadMore }
+  // 카테고리 하나의 남은 기사를 끝까지 불러오고, 다 불러온 카테고리를 돌려준다.
+  // 터미널 cat은 스크롤로 더 불러올 수 없어서 찍기 전에 이걸로 끝까지 받는다
+  const loadAll = async (
+    category: string,
+  ): Promise<NewsCategory | undefined> => {
+    let target = categories.find((item) => item.category === category)
+    if (target === undefined) {
+      return undefined
+    }
+    while (target.nextPage !== undefined) {
+      const nextPage: NextPage = target.nextPage
+      const page = await getNewsArticles(
+        category,
+        nextPage.block,
+        nextPage.cursor,
+      )
+      target = appendPage(target, nextPage, page)
+    }
+    const loadedCategory = target
+    setCategories((previous) =>
+      previous.map((item) =>
+        item.category === category ? loadedCategory : item,
+      ),
+    )
+    return loadedCategory
+  }
+
+  return { categories, hasLoadError, loadMore, loadAll }
 }
 
 // 받은 페이지를 그 블록 목록 뒤에 붙이고 다음에 불러올 곳을 정한다
