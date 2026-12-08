@@ -247,19 +247,24 @@ global/   ← 공통 (예외, 보안, 설정)
 ```txt
 src/
   api/          서버 요청. client.ts(axios 인스턴스) + 도메인별 파일(news.ts, member.ts)
-  vscode/       VSCode 모양 화면 틀. 레이아웃, 탐색기, 탭, 에디터, 터미널, 상태바, 아이콘
-  domains/
-    member/     회원 (가입, 로그인, 개인 설정)
-    news/       뉴스 (목록, 기사 → 코드 변환, 검색, 터미널 news 명령, 북마크·구독)
-    chat/       채팅·친구 (AI agent 창)
-    community/  커뮤니티
-    salary/     월급 현황
-    admin/      관리자
+  vscode/       VSCode 부품 — 화면 컴포넌트(.tsx) 전부. 레이아웃, 탐색기, 탭, 에디터, 터미널, 상태바, Quick Pick, 모달 틀, 아이콘
+  domains/      부품에 채울 내용 — 데이터 받아 오기(훅), 파일 내용 만들기, 탐색기 파일 경로, 터미널 명령어
+    news/       뉴스 카테고리 파일, 키워드 검색·구독, keywords.ts, 터미널 news 명령
+    blog/       기술 블로그
+    techfeed/   테크 피드 (GeekNews·Hacker News)
+    job/        채용공고
+    member/     로그인·회원가입, 마이페이지, 설정 저장
+    chat/       전체 채팅, 1:1 채팅, 친구 (AI agent 창)
+    community/  자유게시판, 신고
+    game/       미니게임
+    admin/      게시글·회원 관리
+    policy/     이용약관, 개인정보처리방침
   styles/       VSCode 색 변수 (theme.css)
 ```
 
 - 도메인 담당자는 **자기 `domains/<도메인>/` 폴더**와 `api/<도메인>.ts`를 맡는다. 폴더마다 `README.md`에 맡는 기능과 화면 위치가 있다.
-- `vscode/`는 모든 도메인이 같이 쓰는 화면이다. 고칠 때는 PR에 이유를 적고 팀장 리뷰를 받는다.
+- `vscode/`는 모든 도메인이 같이 쓰는 화면 컴포넌트다. 고칠 때는 PR에 이유를 적고 팀장 리뷰를 받는다.
+- `domains/`에는 화면 컴포넌트를 두지 않는다. 서버 API가 아직 없으면 `api/<도메인>.ts` 함수 안에서만 더미를 돌려주고, 도메인 코드는 처음부터 `api/` 함수를 부르는 모양으로 쓴다.
 - `vscode/`는 도메인 코드를 가져다 화면에 놓을 수 있지만, 도메인끼리는 서로 import하지 않는다. 다른 도메인의 데이터가 필요하면 `api/`로 받는다.
 - 도메인이 `vscode/`에서 가져다 쓰는 것은 터미널 명령어 모양(`vscode/terminalCommand.ts`)뿐이다. 터미널 명령어 추가법은 docs/FRONTEND.md.
 

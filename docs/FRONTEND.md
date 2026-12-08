@@ -1,7 +1,7 @@
 # 프론트엔드 구조
 
-VSCode처럼 **보이기만** 하는 뉴스 화면이다. 화면 틀(`vscode/`)은 팀장이 만들어 두었고,
-각 도메인 담당자는 자기 기능을 `domains/<도메인>/`과 `api/<도메인>.ts`에 만든다.
+VSCode처럼 **보이기만** 하는 뉴스 화면이다. 화면 컴포넌트(`vscode/`)는 팀장이 만들고,
+각 도메인 담당자는 그 화면에 채울 내용을 `domains/<도메인>/`과 `api/<도메인>.ts`에 만든다.
 
 ## 실행
 
@@ -32,30 +32,34 @@ CI 결과를 기다리지 않고 미리 확인하고 싶으면 저장소 맨 위
 ```txt
 src/
   api/          서버와 이야기하는 곳 (우편실)
-  vscode/       VSCode 모양 화면 틀 (건물 뼈대·복도) ← 팀장
-  domains/      기능별 코드 (팀별 사무실) ← 각 담당자
+  vscode/       VSCode 부품 — 화면 컴포넌트 전부 (건물 뼈대·가구) ← 팀장
+  domains/      부품에 채울 내용 (가구에 넣을 물건) ← 각 담당자
   styles/       VSCode 색 변수 (theme.css)
 ```
 
 | 폴더 | 무엇을 두나 | 누가 고치나 |
 | --- | --- | --- |
 | `api/client.ts` | axios 인스턴스. 서버 주소(`VITE_API_BASE_URL`), 나중에 로그인 토큰·401 처리 | 팀장 |
-| `api/<도메인>.ts` | 그 도메인의 서버 요청 함수 (`getNewsCategories()` 같은) | 도메인 담당자 |
-| `vscode/` | 탐색기, 탭, 에디터, 터미널, 패널, 상태바, Command Palette, 아이콘 | 팀장 (고칠 때는 PR에 이유 + 팀장 리뷰) |
-| `domains/<도메인>/` | 그 도메인의 화면 코드, 훅, 데이터 변환 함수 | 도메인 담당자 |
+| `api/<도메인>.ts` | 그 도메인의 서버 요청 함수 (`getNewsCategories()` 같은). 서버 API가 아직 없으면 여기서만 더미를 돌려준다 | 도메인 담당자 |
+| `vscode/` | 화면 컴포넌트(`.tsx`) 전부: 탐색기, 탭, 에디터, 터미널, 패널, 상태바, Command Palette, Quick Pick, 모달 틀, 아이콘 | 팀장 (고칠 때는 PR에 이유 + 팀장 리뷰) |
+| `domains/<도메인>/` | 데이터 받아 오기(훅), 에디터에 보일 파일 내용 만들기, 탐색기 파일 경로, 터미널 명령어 | 도메인 담당자 |
 
 ## 도메인 폴더
 
-폴더마다 `README.md`에 맡는 기능과 화면 위치가 적혀 있다. 담당은 4차 회의에서 정한다.
+폴더마다 `README.md`에 맡는 기능과 화면 위치가 적혀 있다.
 
-| 폴더 | 도메인 | VSCode 화면에서 보이는 곳 |
-| --- | --- | --- |
-| `domains/member/` | 회원 (가입, 로그인, 개인 설정) | 왼쪽 아래 Accounts |
-| `domains/news/` | 뉴스 (목록, 기사 → 코드, 검색, 터미널 명령, 북마크·구독) | 탐색기, 에디터, 터미널, Command Palette |
-| `domains/chat/` | 채팅·친구 | 오른쪽 AI agent 창 (Codex = 전체 채팅, Claude Code = 1:1) |
-| `domains/community/` | 커뮤니티 | 미정 |
-| `domains/salary/` | 월급 현황 | 상태바, Extensions 패널 |
-| `domains/admin/` | 관리자 | 미정 |
+| 폴더 | 도메인 | VSCode 화면에서 보이는 곳 | 담당 |
+| --- | --- | --- | --- |
+| `domains/news/` | 뉴스 카테고리 파일, 키워드 검색·구독, `keywords.ts`, 터미널 `news` 명령어 | 탐색기 `src/news/`, 에디터, 터미널, Command Palette | 태민 (검색·터미널은 영서) |
+| `domains/blog/` | 기술 블로그 | 탐색기 `src/tech-blog/techBlog.tsx` | 현정 |
+| `domains/techfeed/` | 테크 피드 (GeekNews·Hacker News) | 탐색기 `src/community/` | 지웅 |
+| `domains/job/` | 채용공고 | 탐색기 `src/jobs/` | 지웅 |
+| `domains/member/` | 로그인·회원가입, 마이페이지, 설정 저장 | 화면 위쪽 선택창(Quick Pick), 왼쪽 아래 계정 메뉴 | 영서 |
+| `domains/chat/` | 전체 채팅, 1:1 채팅, 친구 | 오른쪽 AI agent 창 (Codex = 전체 채팅, Claude = 1:1) | 영서 |
+| `domains/community/` | 자유게시판, 신고 | GitHub Pull Requests 확장처럼: Extensions 패널에서 설치 → 사이드바 PR 목록(글 목록), 에디터 탭 PR 페이지(본문·댓글) | 영서 |
+| `domains/game/` | 미니게임 | Extensions 패널에서 설치 → 에디터 탭 | 영서 |
+| `domains/admin/` | 게시글·회원 관리 | 미정 | 영서 |
+| `domains/policy/` | 이용약관, 개인정보처리방침 | 메뉴 Help | 영서 |
 
 뉴스 수집(네이버 API, 스케줄러, 중복 기사 묶기)은 백엔드에만 있는 도메인이라 프론트 폴더가 없다.
 
@@ -63,7 +67,7 @@ src/
 
 1. **서버 요청은 `api/`에서만.** 컴포넌트에서 `fetch`나 `axios`를 직접 쓰지 않고, `api/client.ts`의 `apiClient`를 쓴다.
 2. **도메인끼리는 서로 import하지 않는다.** 채팅 코드가 뉴스 코드를 가져다 쓰면, 뉴스를 고쳤을 때 채팅이 깨진다. 다른 도메인 데이터가 필요하면 `api/`로 받는다.
-3. **`vscode/`는 도메인 코드를 화면에 놓기만 한다.** 도메인 화면을 붙일 자리가 필요하면 팀장에게 말하거나, PR에 이유를 적는다.
+3. **화면 컴포넌트는 `vscode/`, 내용은 `domains/`.** 도메인 코드는 데이터를 받아 오고 화면에 보일 내용을 만든다. 새 부품(컴포넌트)이 필요하면 팀장에게 말하거나, PR에 이유를 적는다.
 
 ## 데이터가 화면까지 오는 길 (뉴스 예시)
 
@@ -77,7 +81,9 @@ domains/news/useNewsCategories.ts   화면이 열릴 때 한 번 받아 온다 (
 vscode/Workbench.tsx     받은 뉴스를 탐색기·에디터·시작 화면·Command Palette·터미널에 나눠 준다
 ```
 
-새 도메인도 같은 순서로 만든다: `api/<도메인>.ts`에 요청 함수 → `domains/<도메인>/`에 훅·화면 → 화면 틀에 붙이기.
+새 도메인도 같은 순서로 만든다: `api/<도메인>.ts`에 요청 함수(서버 API가 없으면 더미) → `domains/<도메인>/`에 훅·파일 내용 → `vscode/` 부품에 붙이기.
+
+도메인 코드는 처음부터 `api/` 함수를 불러 실제로 받아 오는 모양으로 쓴다. 백엔드 API가 생기면 `api/<도메인>.ts` 함수 안만 `apiClient` 호출로 바꾸고, `domains/`·`vscode/`는 고치지 않는다.
 
 ## `vscode/` 파일 안내
 
@@ -117,7 +123,7 @@ vscode/Workbench.tsx     받은 뉴스를 탐색기·에디터·시작 화면·C
 | AI agent 창 채팅 (지금은 화면에만 쌓임) | chat |
 | 터미널 `news bookmark` (지금은 "로그인한 뒤 쓸 수 있습니다") | news + member |
 | Accounts, Manage(톱니바퀴) 아이콘 | member |
-| 사이드바 Search, Extensions | news(검색), salary(기능 켜고 끄기) |
+| 사이드바 Search, Extensions | news(검색), 모양만 유지(Extensions) |
 | 사이드바 Source Control, Run and Debug, Containers | 모양만 유지 |
 | Welcome의 New File / Open / Clone, 패널의 Problems·Output 등 | 모양만 유지 |
 
@@ -127,25 +133,25 @@ vscode/Workbench.tsx     받은 뉴스를 탐색기·에디터·시작 화면·C
 견본은 `domains/news/newsCommands.ts`의 `newsCommand`다.
 
 ```ts
-// domains/salary/salaryCommands.ts (예시)
+// domains/job/jobCommands.ts (예시)
 import { failure, success, type TerminalCommand } from '../../vscode/terminalCommand'
 
-export const salaryCommand: TerminalCommand = {
-  name: 'salary',                          // 'salary today'의 첫 단어
-  usage: ['salary today         오늘 찬 월급'], // help에 자동으로 나온다
-  run: async ([subcommand = '']) => {      // 'salary today' → ['today']
-    if (subcommand !== 'today') {
-      return failure('usage: salary today')
+export const jobCommand: TerminalCommand = {
+  name: 'job',                             // 'job count'의 첫 단어
+  usage: ['job count            오늘 새 채용공고 수'], // help에 자동으로 나온다
+  run: async ([subcommand = '']) => {      // 'job count' → ['count']
+    if (subcommand !== 'count') {
+      return failure('usage: job count')
     }
-    const salary = await getTodaySalary()  // api/salary.ts
-    return success([`오늘 찬 월급: ${salary.amount}원`])
+    const count = await getTodayJobCount() // api/job.ts
+    return success([`오늘 새 채용공고: ${count}건`])
   },
 }
 ```
 
 ```ts
 // vscode/terminalCommandRegistry.ts
-const TERMINAL_COMMANDS: TerminalCommand[] = [newsCommand, salaryCommand] // 한 줄 추가
+const TERMINAL_COMMANDS: TerminalCommand[] = [newsCommand, jobCommand] // 한 줄 추가
 ```
 
 - 결과는 `success(줄 목록)` 또는 `failure(메시지)`로 돌려준다. 실패면 프롬프트 앞에 빨간 ⊗가 붙는다.

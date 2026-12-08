@@ -40,5 +40,5 @@
 
 ## 구조
 - 저장소 맨 위가 웹 화면 프로젝트다 (React + TypeScript + Vite)
-  - src/api/: 서버 요청, vscode/: VSCode 모양 화면 틀, domains/{도메인}: 도메인 화면 — 자세한 내용은 docs/FRONTEND.md
+  - src/api/: 서버 요청(API가 없으면 여기서만 더미), vscode/: 화면 컴포넌트 전부, domains/{도메인}: 부품에 채울 내용(데이터 받아 오기·파일 내용·파일 경로·터미널 명령어) — 자세한 내용은 docs/FRONTEND.md
 - 백엔드는 별도 저장소(AIBE8_FinalProject_BE_Team1)에 있다. API 경로·응답 모양은 백엔드 저장소와 노션 API 명세서를 따른다.
