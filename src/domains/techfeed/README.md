@@ -9,4 +9,4 @@
 
 ## VSCode 화면에서 보이는 곳
 
-- 탐색기 `src/community/`, 에디터 (뉴스 파일처럼 위장 코드 + Z 키)
+- 탐색기 `src/techfeed/ko/geeknews.ts`, `src/techfeed/en/hackernews.ts`, 에디터 (뉴스 파일처럼 위장 코드 + Z 키)

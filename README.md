@@ -56,7 +56,7 @@ API 서버 설명은 [백엔드 저장소](https://github.com/prgrms-aibe-devcou
 | --- | --- |
 | `src/news/` | 뉴스 카테고리 9개: AI(`ai.tsx`), 개발/기술(`dev.tsx`), 보안(`security.tsx`), 빅테크/산업(`bigtech.tsx`), 스타트업/투자(`startup.tsx`), 경제(`economy.tsx`), 주식(`stock.tsx`), 기업인발언(`ceo.tsx`), 기타(`etc.tsx`) |
 | `src/tech-blog/techBlog.tsx` | 기술 블로그 9곳의 글을 최신순으로, 원문은 새 탭으로 |
-| `src/community/` | 테크 피드: GeekNews, Hacker News |
+| `src/techfeed/` | 테크 피드: `ko/geeknews.ts`(GeekNews, 최근 7일), `en/hackernews.ts`(Hacker News 인기글 10 · 최신글 30) |
 | `src/jobs/` | 직군별 채용공고 폴더 (신입/경력 파일) |
 
 같은 사건을 다룬 기사는 대표 기사 하나만 보이고, 기사마다 언론사와 원문 링크를 표시합니다.
