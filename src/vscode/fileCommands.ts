@@ -13,6 +13,8 @@ export type TerminalFileSystem = {
   // 파일 내용. 뉴스 파일은 끝까지 불러온 뉴스 배열, 나머지는 에디터에 열리는 내용.
   // 뉴스는 남은 기사를 서버에서 더 받아야 해서 Promise로 돌려준다
   readFile: (filePath: string) => Promise<string>
+  // 뉴스 파일이면 지금까지 불러온 뉴스 배열, 아니면 undefined. grep·head가 쓴다 (서버에 더 묻지 않음)
+  readLoadedNewsFile: (filePath: string) => string | undefined
 }
 
 // 한글은 터미널에서 두 칸을 차지해서, 설명이 'news ls' 줄과 같은 칸에서 시작하도록 띄어쓰기를 맞췄다
@@ -20,20 +22,32 @@ export const FILE_COMMAND_USAGE = [
   'ls [폴더]            폴더 목록',
   'cd <폴더>            폴더 이동 (cd .. 위로, cd 처음 폴더로)',
   'cat <파일>           파일 내용 보기',
+  'head <파일>          기사 제목만 10개',
+  'grep <키워드> [경로] 지금 폴더 아래 기사 제목·요약에서 찾기',
 ]
+
+// head가 보여 주는 기사 수 (진짜 head와 같은 기본값)
+const HEAD_COUNT = 10
 
 const BLUE_BOLD = '\x1b[1;34m'
 const GREEN = '\x1b[32m'
 const ORANGE = '\x1b[38;2;206;145;120m'
 const LIGHT_BLUE = '\x1b[38;2;156;220;254m'
 const KEYWORD_BLUE = '\x1b[38;2;86;156;214m'
+const MAGENTA = '\x1b[35m'
+const YELLOW = '\x1b[33m'
+const RED_BOLD = '\x1b[1;31m'
+const DIM = '\x1b[2m'
 const RESET = '\x1b[0m'
+
+// 뉴스 배열에서 기사 제목·요약 줄. 그룹 1은 'title'/'content', 그룹 2는 따옴표 안의 값
+const ARTICLE_TEXT_LINE = /^\s*(title|content): "((?:[^"\\]|\\.)*)"/
 
 // cd·ls·cat 결과. cd는 이동한 폴더(nextDirectory)를 같이 돌려준다
 export type FileCommandResult = CommandResult & { nextDirectory?: string }
 
 export function isFileCommand(name: string): boolean {
-  return name === 'cd' || name === 'ls' || name === 'cat'
+  return ['cd', 'ls', 'cat', 'head', 'grep'].includes(name)
 }
 
 // 'cd src/news'처럼 들어온 명령을 지금 폴더(currentDirectory) 기준으로 실행한다
@@ -49,6 +63,12 @@ export async function runFileCommand(
   }
   if (name === 'ls') {
     return listDirectory(target, currentDirectory, fileSystem)
+  }
+  if (name === 'head') {
+    return showHead(target, currentDirectory, fileSystem)
+  }
+  if (name === 'grep') {
+    return searchArticles(args, currentDirectory, fileSystem)
   }
   return showFile(target, currentDirectory, fileSystem)
 }
@@ -109,6 +129,140 @@ async function showFile(
   }
   const content = await fileSystem.readFile(path)
   return success(content.split('\n').map(colorizeLine))
+}
+
+// head <파일>: 뉴스 파일이면 기사 제목만 최신 10개, 아니면 진짜 head처럼 앞 10줄 (12/8 결정)
+async function showHead(
+  target: string,
+  currentDirectory: string,
+  fileSystem: TerminalFileSystem,
+): Promise<CommandResult> {
+  if (target === '') {
+    return failure('usage: head <파일>')
+  }
+  const path = resolvePath(currentDirectory, target)
+  const kind = findKind(path, fileSystem)
+  if (kind === undefined) {
+    return failure(`head: No such file or directory: ${target}`)
+  }
+  if (kind === 'folder') {
+    return failure(`head: Is a directory: ${target}`)
+  }
+  const newsContent = fileSystem.readLoadedNewsFile(path)
+  if (newsContent === undefined) {
+    const content = await fileSystem.readFile(path)
+    return success(content.split('\n').slice(0, HEAD_COUNT).map(colorizeLine))
+  }
+  const titles = findArticleTexts(newsContent)
+    .filter((text) => text.field === 'title')
+    .slice(0, HEAD_COUNT)
+  if (titles.length === 0) {
+    return success([`${DIM}// 아직 기사가 없습니다${RESET}`])
+  }
+  return success(
+    titles.map(
+      (title, index) =>
+        `${YELLOW}${String(index + 1).padStart(3)}${RESET}  ${title.text}`,
+    ),
+  )
+}
+
+// grep <키워드> [경로]: 지금 폴더(또는 경로) 아래 뉴스 파일에서 제목·요약에 키워드가 든 줄을 찾는다.
+// 화면에 받아 둔 기사에서 찾는다. 서버에서 기간 전체를 찾는 건 news grep (서비스 정책 「터미널 명령어」)
+function searchArticles(
+  args: string[],
+  currentDirectory: string,
+  fileSystem: TerminalFileSystem,
+): CommandResult {
+  // 마지막 단어가 있는 파일·폴더면 경로로 본다. 'grep 엔비디아 ai.tsx' → 키워드 '엔비디아', 경로 'ai.tsx'
+  const lastArg = args.at(-1) ?? ''
+  const hasPath =
+    args.length >= 2 &&
+    findKind(resolvePath(currentDirectory, lastArg), fileSystem) !== undefined
+  const keyword = (hasPath ? args.slice(0, -1) : args).join(' ')
+  if (keyword === '') {
+    return failure('usage: grep <키워드> [경로]')
+  }
+  const searchRoot = hasPath
+    ? resolvePath(currentDirectory, lastArg)
+    : currentDirectory
+
+  const lowerKeyword = keyword.toLowerCase()
+  const lines = collectFilePaths(searchRoot, fileSystem).flatMap((path) => {
+    const newsContent = fileSystem.readLoadedNewsFile(path)
+    if (newsContent === undefined) {
+      return []
+    }
+    return findArticleTexts(newsContent)
+      .filter((text) => text.text.toLowerCase().includes(lowerKeyword))
+      .map(
+        (text) =>
+          `${MAGENTA}${toRelativePath(currentDirectory, path)}${RESET}:${GREEN}${text.lineNumber}${RESET}  ${highlight(text.text, keyword)}`,
+      )
+  })
+  if (lines.length === 0) {
+    return failure(`grep: '${keyword}'가 들어간 기사가 없습니다`)
+  }
+  return success(lines)
+}
+
+type ArticleText = {
+  field: 'title' | 'content'
+  text: string
+  lineNumber: number
+}
+
+// 뉴스 배열 글에서 기사 제목·요약 줄만 뽑는다. 줄 번호는 에디터와 같다
+function findArticleTexts(content: string): ArticleText[] {
+  return content.split('\n').flatMap((line, index) => {
+    const match = ARTICLE_TEXT_LINE.exec(line)
+    if (match === null) {
+      return []
+    }
+    return [
+      {
+        field: match[1] as ArticleText['field'],
+        text: JSON.parse(`"${match[2]}"`) as string,
+        lineNumber: index + 1,
+      },
+    ]
+  })
+}
+
+// 폴더 안의 모든 파일 경로 (하위 폴더까지). 파일 경로를 주면 그 파일 하나
+function collectFilePaths(
+  path: string,
+  fileSystem: TerminalFileSystem,
+): string[] {
+  if (findKind(path, fileSystem) === 'file') {
+    return [path]
+  }
+  return fileSystem
+    .getChildren(path)
+    .flatMap((node) =>
+      node.kind === 'file'
+        ? [node.path]
+        : collectFilePaths(node.path, fileSystem),
+    )
+}
+
+// 'src/news/ai.tsx'를 지금 폴더 'src' 기준으로 → 'news/ai.tsx'
+function toRelativePath(currentDirectory: string, path: string): string {
+  if (currentDirectory === ROOT_PATH) {
+    return path
+  }
+  return path.startsWith(`${currentDirectory}/`)
+    ? path.slice(currentDirectory.length + 1)
+    : path
+}
+
+// 줄 안의 키워드를 진짜 grep처럼 빨간 굵은 글씨로 (대소문자 구분 없이)
+function highlight(text: string, keyword: string): string {
+  const escapedKeyword = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return text.replace(
+    new RegExp(escapedKeyword, 'gi'),
+    (match) => `${RED_BOLD}${match}${RESET}`,
+  )
 }
 
 // 지금 폴더 기준으로 경로를 푼다. 'src/news', '../src', '/src/news'(맨 위부터), '.', '~' 를 알아본다
