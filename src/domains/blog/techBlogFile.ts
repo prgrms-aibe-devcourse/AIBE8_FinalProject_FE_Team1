@@ -1,5 +1,4 @@
 import type { TechBlogArticle } from '../../api/techBlog'
-import { toArticleBlock } from '../news/toNewsFileContent'
 
 // 기술 블로그 파일은 탐색기의 src/tech-blog 폴더 안에 하나만 있다 (요구사항 BLOG-01)
 export const TECH_BLOG_FILE_PATH = 'src/tech-blog/techBlog.tsx'
@@ -37,7 +36,21 @@ function toArticleLines(techBlog: TechBlog): string[] {
   }
   return [
     `const ${TECH_BLOG_VARIABLE_NAME} = [`,
-    ...techBlog.articles.map(toArticleBlock),
+    ...techBlog.articles.map(toTechBlogArticleBlock),
     ']',
   ]
+}
+
+// 글 하나를 { title, content, link, source, date } 블록으로 바꾼다. 뉴스 파일과 같은 모양이다.
+// JSON.stringify로 감싸면 따옴표가 들어간 제목도 깨지지 않는 문자열이 된다
+function toTechBlogArticleBlock(article: TechBlogArticle): string {
+  return [
+    '  {',
+    `    title: ${JSON.stringify(article.title)},`,
+    `    content: ${JSON.stringify(article.content)},`,
+    `    link: ${JSON.stringify(article.link)},`,
+    `    source: ${JSON.stringify(article.source)},`,
+    `    date: ${JSON.stringify(article.date)},`,
+    '  },',
+  ].join('\n')
 }
