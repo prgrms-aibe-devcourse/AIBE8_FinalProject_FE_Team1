@@ -16,16 +16,24 @@ export type ContextMenuItem =
   | 'separator'
 
 type ContextMenuProps = {
-  // 메뉴 왼쪽 위 모서리의 화면 위치(px)
+  // 메뉴 왼쪽 위 모서리의 화면 위치(px). opensUpward면 y는 메뉴 아래쪽 끝 위치다
   x: number
   y: number
+  // 화면 아래쪽 버튼(톱니바퀴)의 메뉴처럼 위로 열 때 true. 하위 메뉴도 아래쪽 끝을 맞춘다
+  opensUpward?: boolean
   items: ContextMenuItem[]
   onClose: () => void
 }
 
 // 브라우저 기본 우클릭 메뉴 대신 보여주는 VSCode 모양 메뉴.
 // 탐색기 우클릭 메뉴와 타이틀바 메뉴(File·Edit… / ☰)가 같이 쓴다
-export function ContextMenu({ x, y, items, onClose }: ContextMenuProps) {
+export function ContextMenu({
+  x,
+  y,
+  opensUpward = false,
+  items,
+  onClose,
+}: ContextMenuProps) {
   // [React] useEffect: 메뉴가 화면에 나타난 뒤 실행된다.
   // 메뉴 밖을 누르거나, 창을 떠나거나, Esc를 누르면 메뉴를 닫도록 브라우저 이벤트를 등록한다
   useEffect(() => {
@@ -48,7 +56,19 @@ export function ContextMenu({ x, y, items, onClose }: ContextMenuProps) {
 
   return (
     // [React] style={{ left, top }}: 메뉴를 x, y 위치에 띄운다
-    <ul className={styles.contextMenu} style={{ left: x, top: y }} role="menu">
+    <ul
+      className={
+        opensUpward
+          ? `${styles.contextMenu} ${styles.upward}`
+          : styles.contextMenu
+      }
+      style={
+        opensUpward
+          ? { left: x, bottom: window.innerHeight - y }
+          : { left: x, top: y }
+      }
+      role="menu"
+    >
       <MenuItems items={items} />
     </ul>
   )
