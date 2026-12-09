@@ -1,7 +1,8 @@
 // 화면을 어느 OS의 VSCode처럼 보여줄지
 // - mac: 타이틀바 왼쪽에 신호등 + ☰ 메뉴, 단축키는 ⇧⌘P 모양
 // - windows: 타이틀바에 File·Edit… 메뉴바, 오른쪽에 _ □ X, 단축키는 Ctrl+Shift+P 모양
-export type Platform = 'mac' | 'windows'
+export const PLATFORMS = ['mac', 'windows'] as const
+export type Platform = (typeof PLATFORMS)[number]
 
 // 브라우저가 알려주는 OS 이름으로 정한다. Mac(iPad 포함)이 아니면 모두 Windows 모양으로 보여준다
 export function detectPlatform(): Platform {

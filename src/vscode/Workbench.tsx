@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { detectPlatform } from './platform'
+import { detectPlatform, PLATFORMS } from './platform'
 import { PlatformContext } from './usePlatform'
 import { ActivityBar } from './ActivityBar'
 import { CommandPalette } from './CommandPalette'
 import { EditorArea } from './EditorArea'
+import { MAX_FONT_SIZE, MIN_FONT_SIZE } from './SettingsPage'
 import { ExplorerView } from './ExplorerView'
 import { Panel } from './Panel'
 import { Sash } from './Sash'
@@ -29,7 +30,8 @@ import {
   TERMS_OF_SERVICE_TAB_ID,
 } from '../domains/policy/policyDocuments'
 import { useResizableSize, type SizeLimits } from './useResizableSize'
-import { useRevealKey, type RevealMode } from './useRevealKey'
+import { REVEAL_MODES, useRevealKey, type RevealMode } from './useRevealKey'
+import { isNumber, isOneOf, useStoredState } from './useStoredState'
 import { findNewsCategory } from '../domains/news/newsFiles'
 import { useWorkbenchLayout } from './useWorkbenchLayout'
 import type { CursorPosition, SearchReveal } from './NewsEditor'
@@ -47,10 +49,26 @@ const START_CURSOR_POSITION: CursorPosition = { lineNumber: 1, column: 1 }
 // 에디터 처음 글자 크기 (설정 탭 Font Size)
 const DEFAULT_FONT_SIZE = 16
 
+// 저장된 글자 크기가 설정 탭에서 고를 수 있는 범위인지
+function isFontSize(value: unknown): value is number {
+  return isNumber(value) && value >= MIN_FONT_SIZE && value <= MAX_FONT_SIZE
+}
+
 // 경계선을 끌어 바꿀 수 있는 패널 크기(px). 처음 크기는 VSCode 기본 화면과 비슷하게 맞췄다
-const SIDE_BAR_WIDTH: SizeLimits = { initial: 300, min: 170, max: 600 }
-const PANEL_HEIGHT: SizeLimits = { initial: 240, min: 100, max: 600 }
+const SIDE_BAR_WIDTH: SizeLimits = {
+  storageKey: 'sideBarWidth',
+  initial: 300,
+  min: 170,
+  max: 600,
+}
+const PANEL_HEIGHT: SizeLimits = {
+  storageKey: 'panelHeight',
+  initial: 240,
+  min: 100,
+  max: 600,
+}
 const SECONDARY_SIDE_BAR_WIDTH: SizeLimits = {
+  storageKey: 'secondarySideBarWidth',
   initial: 380,
   min: 220,
   max: 700,
@@ -73,9 +91,18 @@ export function Workbench() {
   // 접속한 OS(Mac / Windows). 화면 모양과 단축키 표기가 이 값을 따른다.
   // [React] useState(함수): 함수를 넘기면 처음 그릴 때 한 번만 실행해 처음 값을 정한다
   // 설정 탭의 Title Bar Style에서 바꿀 수 있다
-  const [platform, setPlatform] = useState(detectPlatform)
+  // 설정은 새로고침해도 남도록 브라우저에 저장한다 (useStoredState.ts)
+  const [platform, setPlatform] = useStoredState(
+    'platform',
+    detectPlatform,
+    isOneOf(PLATFORMS),
+  )
   // 에디터 글자 크기. 설정 탭의 Font Size에서 바꾼다
-  const [fontSize, setFontSize] = useState(DEFAULT_FONT_SIZE)
+  const [fontSize, setFontSize] = useStoredState(
+    'fontSize',
+    DEFAULT_FONT_SIZE,
+    isFontSize,
+  )
   // 서비스 소개·후원 창(메뉴 Run)이 열려 있는지
   const [isServiceIntroOpen, setIsServiceIntroOpen] = useState(false)
   // 지금 보고 있는 탭이 뉴스 파일(카테고리 파일·기술 블로그 파일·테크 피드 파일)인지. 이때만 Z 키로 내용을 볼 수 있다
@@ -86,7 +113,11 @@ export function Workbench() {
     (editorTabs.activeTabId !== undefined &&
       findNewsCategory(news.categories, editorTabs.activeTabId) !== undefined)
   // Z 키 모드: 누르고 있기(hold, 기본) / 켜고 끄기(toggle, 보스키). 상태바에서 바꾼다
-  const [revealMode, setRevealMode] = useState<RevealMode>('hold')
+  const [revealMode, setRevealMode] = useStoredState<RevealMode>(
+    'revealMode',
+    'hold',
+    isOneOf(REVEAL_MODES),
+  )
   // 지금 뉴스 파일에서 위장 코드 대신 뉴스를 보여줘야 하면 true (useRevealKey.ts)
   const isNewsRevealed = useRevealKey(isNewsFileActive, revealMode)
   // 사이드바 너비, 터미널 높이, AI agent 창 너비. 경계선(Sash)을 끌면 바뀐다

@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react'
 // - hold(누르고 있기, 기본): Z를 누르고 있는 동안만 뉴스, 떼면 바로 위장 코드
 // - toggle(켜고 끄기, 보스키): Z를 한 번 누르면 뉴스가 보이는 상태로, 다시 누르면 위장 코드로.
 //   켜 둔 상태는 다른 파일로 옮겨도 그대로라, 검색으로 이동해도 뉴스가 바로 보인다
-export type RevealMode = 'hold' | 'toggle'
+export const REVEAL_MODES = ['hold', 'toggle'] as const
+export type RevealMode = (typeof REVEAL_MODES)[number]
 
 // 뉴스 파일에서 지금 뉴스를 보여줘야 하는지 알려 주는 훅.
 // isEnabled: 지금 보고 있는 탭이 뉴스 파일일 때만 true. 다른 파일에서는 Z가 평소처럼 글자로 입력된다
