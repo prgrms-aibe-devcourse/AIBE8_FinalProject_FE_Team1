@@ -4,7 +4,12 @@ import {
   ROOT_PATH,
   type ExplorerNode,
 } from './useExplorerTree'
-import { failure, success, type CommandResult } from './terminalCommand'
+import {
+  failure,
+  success,
+  type CommandResult,
+  type CommandUsage,
+} from './terminalCommand'
 
 // 터미널이 탐색기와 같은 폴더 구조를 보는 창구 (와이어프레임 P-05a, 요구사항 UI-17)
 export type TerminalFileSystem = {
@@ -17,13 +22,28 @@ export type TerminalFileSystem = {
   readLoadedNewsFile: (filePath: string) => string | undefined
 }
 
-// 한글은 터미널에서 두 칸을 차지해서, 설명이 'news ls' 줄과 같은 칸에서 시작하도록 띄어쓰기를 맞췄다
-export const FILE_COMMAND_USAGE = [
-  'ls [폴더]            폴더 목록',
-  'cd <폴더>            폴더 이동 (cd .. 위로, cd 처음 폴더로)',
-  'cat <파일>           파일 내용 보기',
-  'head <파일>          기사 제목만 10개',
-  'grep <키워드> [경로] 지금 폴더 아래 기사 제목·요약에서 찾기',
+export const FILE_COMMAND_USAGE: CommandUsage[] = [
+  { syntax: 'ls [폴더]', description: '폴더 목록', example: 'ls src/news' },
+  {
+    syntax: 'cd <폴더>',
+    description: '폴더 이동 (cd .. 위로, cd 처음 폴더로)',
+    example: 'cd src/news',
+  },
+  {
+    syntax: 'cat <파일>',
+    description: '파일 내용 보기',
+    example: 'cat ai.tsx',
+  },
+  {
+    syntax: 'head <파일>',
+    description: '기사 제목만 10개',
+    example: 'head ai.tsx',
+  },
+  {
+    syntax: 'grep <키워드> [경로]',
+    description: '지금 폴더 아래 기사 제목·요약에서 찾기',
+    example: 'grep 출시 src/news',
+  },
 ]
 
 // head가 보여 주는 기사 수 (진짜 head와 같은 기본값)
