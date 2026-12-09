@@ -6,6 +6,7 @@ import { CommandPalette } from './CommandPalette'
 import { EditorArea, type SettingsOpenRequest } from './EditorArea'
 import type { SettingSection } from './SettingsPage'
 import { COLOR_THEMES, DEFAULT_COLOR_THEME } from './colorThemes'
+import { useColorTheme } from './useColorTheme'
 import { MAX_FONT_SIZE, MIN_FONT_SIZE } from './SettingsPage'
 import { ExplorerView } from './ExplorerView'
 import { Panel } from './Panel'
@@ -106,9 +107,8 @@ export function Workbench() {
     DEFAULT_COLOR_THEME,
     isOneOf(COLOR_THEMES),
   )
-  useEffect(() => {
-    document.documentElement.dataset.colorTheme = colorTheme
-  }, [colorTheme])
+  // 화면 색을 바꾸고 터미널 색을 돌려준다 (useColorTheme.ts)
+  const terminalColors = useColorTheme(colorTheme)
   const [fontSize, setFontSize] = useStoredState(
     'fontSize',
     DEFAULT_FONT_SIZE,
@@ -382,7 +382,7 @@ export function Workbench() {
                   height={panelHeight.size}
                   newsCategories={news.categories}
                   fileSystem={terminalFileSystem}
-                  colorTheme={colorTheme}
+                  terminalColors={terminalColors}
                   onClose={layout.togglePanel}
                 />
               </>

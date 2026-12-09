@@ -4,7 +4,7 @@ import { IconButton } from './IconButton'
 import { NewsTerminal } from './NewsTerminal'
 import { useShortcutFormatter } from './usePlatform'
 import type { TerminalFileSystem } from './fileCommands'
-import type { ColorTheme } from './colorThemes'
+import type { TerminalColors } from './colorThemes'
 import styles from './Panel.module.css'
 
 type PanelProps = {
@@ -12,7 +12,8 @@ type PanelProps = {
   height: number
   newsCategories: NewsCategory[]
   fileSystem: TerminalFileSystem
-  colorTheme: ColorTheme
+  // 색 테마의 터미널 색. 테마 파일을 받기 전에는 undefined (터미널 기본 색)
+  terminalColors: TerminalColors | undefined
   onClose: () => void
 }
 
@@ -44,7 +45,7 @@ export function Panel({
   height,
   newsCategories,
   fileSystem,
-  colorTheme,
+  terminalColors,
   onClose,
 }: PanelProps) {
   const [activeTab, setActiveTab] = useState<PanelTab>('terminal')
@@ -104,7 +105,7 @@ export function Panel({
           <NewsTerminal
             newsCategories={newsCategories}
             fileSystem={fileSystem}
-            colorTheme={colorTheme}
+            terminalColors={terminalColors}
           />
         </div>
         {activeTab !== 'terminal' && (

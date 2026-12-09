@@ -8,7 +8,11 @@ import HtmlWorker from 'monaco-editor/languages/features/html/html.worker?worker
 import JsonWorker from 'monaco-editor/languages/features/json/json.worker?worker'
 import TypeScriptWorker from 'monaco-editor/languages/features/typescript/ts.worker?worker'
 import { createHighlighter, type ThemeRegistration } from 'shiki'
-import { toEditorThemeName, type ColorTheme } from './colorThemes'
+import {
+  EXTRA_COLOR_THEMES,
+  toEditorThemeName,
+  type ColorTheme,
+} from './colorThemes'
 import { bundledThemes } from 'shiki/themes'
 import styles from './NewsEditor.module.css'
 
@@ -130,12 +134,21 @@ async function setupEditor() {
 }
 
 // VSCode 기본 테마는 코드 색을 Dark+ / Light+에서 가져오고 화면 색만 다르다.
-// 그래서 Dark+ / Light+에 각 테마의 에디터 색을 덮어써서 테마 3개를 만든다 (#68)
+// 그래서 Dark+ / Light+에 각 테마의 에디터 색을 덮어써서 기본 테마 3개를 만든다 (#68)
 async function createThemes(): Promise<ThemeRegistration[]> {
   const darkPlus = (await bundledThemes['dark-plus']()).default
   const lightPlus = (await bundledThemes['light-plus']()).default
 
+  // 추가 색 테마(#69)는 테마 파일 그대로 쓰고 이름만 바꾼다
+  const extraThemes = await Promise.all(
+    EXTRA_COLOR_THEMES.map(async (colorTheme) => ({
+      ...(await bundledThemes[colorTheme]()).default,
+      name: toEditorThemeName(colorTheme),
+    })),
+  )
+
   return [
+    ...extraThemes,
     {
       ...darkPlus,
       name: toEditorThemeName('dark-modern'),

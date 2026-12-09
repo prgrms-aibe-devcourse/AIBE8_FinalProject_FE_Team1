@@ -8,7 +8,7 @@ import { getTextWidth, type CommandContext } from './terminalCommand'
 import { runTerminalCommand } from './terminalCommandRegistry'
 import { getNodeName, ROOT_PATH } from './useExplorerTree'
 import { WORKSPACE_NAME } from './workspaceFiles'
-import { TERMINAL_COLORS, type ColorTheme } from './colorThemes'
+import type { TerminalColors } from './colorThemes'
 import styles from './NewsTerminal.module.css'
 
 // zsh 프롬프트처럼 지금 폴더 이름만 보여 준다: 'dev@readme readme % ' → cd src/news → 'dev@readme news % '
@@ -53,7 +53,7 @@ type CommandState = 'incomplete' | 'success' | 'error'
 type NewsTerminalProps = {
   newsCategories: NewsCategory[]
   fileSystem: TerminalFileSystem
-  colorTheme: ColorTheme
+  terminalColors: TerminalColors | undefined
 }
 
 // xterm.js는 이 컴포넌트에서만 쓴다 (CLEAN_CODE.md 6. 외부 코드와의 경계).
@@ -61,7 +61,7 @@ type NewsTerminalProps = {
 export function NewsTerminal({
   newsCategories,
   fileSystem,
-  colorTheme,
+  terminalColors,
 }: NewsTerminalProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const terminalRef = useRef<Terminal>(undefined)
@@ -128,10 +128,10 @@ export function NewsTerminal({
 
   // 색 테마를 바꾸면 터미널 색도 바꾼다. 터미널을 처음 만들 때도 여기서 색이 정해진다
   useEffect(() => {
-    if (terminalRef.current !== undefined) {
-      terminalRef.current.options.theme = TERMINAL_COLORS[colorTheme]
+    if (terminalRef.current !== undefined && terminalColors !== undefined) {
+      terminalRef.current.options.theme = terminalColors
     }
-  }, [colorTheme])
+  }, [terminalColors])
 
   return <div ref={containerRef} className={styles.terminal} />
 }
