@@ -1,10 +1,17 @@
 import { useState, type ReactNode } from 'react'
+import {
+  COLOR_THEME_LABELS,
+  COLOR_THEMES,
+  type ColorTheme,
+} from './colorThemes'
 import type { Platform } from './platform'
 import type { RevealMode } from './useRevealKey'
 import styles from './SettingsPage.module.css'
 
 // 설정 탭에서 바꿀 수 있는 값과 바꾸는 함수. 값은 Workbench가 가지고 있다
 export type SettingsValues = {
+  colorTheme: ColorTheme
+  onColorThemeChange: (colorTheme: ColorTheme) => void
   fontSize: number
   onFontSizeChange: (fontSize: number) => void
   platform: Platform
@@ -18,7 +25,7 @@ export type SettingsValues = {
 export const MIN_FONT_SIZE = 10
 export const MAX_FONT_SIZE = 30
 
-type SettingSection = 'Commonly Used' | 'Window' | 'Editor'
+type SettingSection = 'Commonly Used' | 'Appearance' | 'Window' | 'Editor'
 
 type SettingItem = {
   // 이 설정이 보이는 목차. VSCode처럼 자주 쓰는 설정은 Commonly Used에도 보인다
@@ -28,7 +35,12 @@ type SettingItem = {
   control: ReactNode
 }
 
-const SECTIONS: SettingSection[] = ['Commonly Used', 'Window', 'Editor']
+const SECTIONS: SettingSection[] = [
+  'Commonly Used',
+  'Appearance',
+  'Window',
+  'Editor',
+]
 
 // VSCode Settings 탭 모양 (와이어프레임 P-09a). 왼쪽 목차, 위쪽 검색, 오른쪽 설정 목록
 export function SettingsPage(settings: SettingsValues) {
@@ -105,6 +117,27 @@ function getSettingItems(settings: SettingsValues): SettingItem[] {
       />
     ),
   }
+  const colorTheme: SettingItem = {
+    sections: ['Commonly Used', 'Appearance'],
+    title: 'Color Theme',
+    description:
+      'Specifies the color theme used in the workbench. (화면·에디터·터미널 색)',
+    control: (
+      <select
+        className={styles.select}
+        value={settings.colorTheme}
+        onChange={(event) =>
+          settings.onColorThemeChange(event.target.value as ColorTheme)
+        }
+      >
+        {COLOR_THEMES.map((theme) => (
+          <option key={theme} value={theme}>
+            {COLOR_THEME_LABELS[theme]}
+          </option>
+        ))}
+      </select>
+    ),
+  }
   const revealMode: SettingItem = {
     sections: ['Commonly Used'],
     title: 'Reveal Key Mode',
@@ -155,7 +188,7 @@ function getSettingItems(settings: SettingsValues): SettingItem[] {
       </button>
     ),
   }
-  return [fontSize, revealMode, titleBarStyle, resetLayout]
+  return [colorTheme, fontSize, revealMode, titleBarStyle, resetLayout]
 }
 
 type FontSizeInputProps = {

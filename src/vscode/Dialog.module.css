@@ -15,9 +15,9 @@
   gap: 16px;
   width: min(540px, calc(100vw - 32px));
   padding: 20px 24px 16px 20px;
-  border: 1px solid #454545;
+  border: 1px solid var(--vscode-menu-border);
   border-radius: 6px;
-  background: #1f1f1f;
+  background: var(--vscode-editorWidget-background);
   box-shadow: 0 4px 16px rgb(0 0 0 / 50%);
 }
 
@@ -77,21 +77,21 @@
 }
 
 .button {
-  border: 1px solid #454545;
-  background: #313131;
+  border: 1px solid var(--vscode-menu-border);
+  background: var(--vscode-button-secondaryBackground);
   color: var(--vscode-foreground);
 }
 
 .button:hover {
-  background: #3c3c3c;
+  background: var(--vscode-button-secondaryHoverBackground);
 }
 
 .primaryButton {
-  border: 1px solid #0078d4;
-  background: #0078d4;
-  color: #ffffff;
+  border: 1px solid var(--vscode-button-background);
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
 }
 
 .primaryButton:hover {
-  background: #026ec1;
+  background: var(--vscode-button-hoverBackground);
 }

@@ -8,6 +8,7 @@ import HtmlWorker from 'monaco-editor/languages/features/html/html.worker?worker
 import JsonWorker from 'monaco-editor/languages/features/json/json.worker?worker'
 import TypeScriptWorker from 'monaco-editor/languages/features/typescript/ts.worker?worker'
 import { createHighlighter, type ThemeRegistration } from 'shiki'
+import { toEditorThemeName, type ColorTheme } from './colorThemes'
 import { bundledThemes } from 'shiki/themes'
 import styles from './NewsEditor.module.css'
 
@@ -30,8 +31,9 @@ type NewsEditorProps = {
   languageId: string
   content: string
   isReadOnly: boolean
-  // 설정 탭의 Font Size
+  // 설정 탭의 Font Size·Color Theme
   fontSize: number
+  colorTheme: ColorTheme
   searchReveal: SearchReveal | undefined
   onCursorChange: (position: CursorPosition) => void
   onContentChange: (path: string, content: string) => void
@@ -44,7 +46,6 @@ type NewsEditorProps = {
 // 마지막 줄에서 이 줄 수 안쪽이 화면에 보이면 "끝에 닿았다"고 본다. 딱 끝에 닿기 전에 미리 불러오기 위해서다
 const SCROLL_END_THRESHOLD_LINES = 10
 
-const THEME_NAME = 'readme-dark-modern'
 const FONT_FAMILY = 'Menlo, Monaco, "Courier New", monospace'
 const HIGHLIGHT_LANGUAGES = [
   'javascript',
@@ -116,9 +117,9 @@ const editorReady = setupEditor()
 
 // Monaco 기본 색칠 규칙은 VSCode와 달라서, VSCode와 같은 TextMate 문법·테마를 쓰는 Shiki로 색을 칠한다
 async function setupEditor() {
-  const theme = await createTheme()
+  const themes = await createThemes()
   const highlighter = await createHighlighter({
-    themes: [theme],
+    themes,
     langs: HIGHLIGHT_LANGUAGES,
   })
   EXTRA_MONACO_LANGUAGES.forEach((id) => {
@@ -128,26 +129,62 @@ async function setupEditor() {
   shikiToMonaco(highlighter, monaco)
 }
 
-// Dark Modern은 Dark+와 코드 색이 같고 화면 색만 다르므로, Dark+에 Dark Modern 에디터 색을 덮어쓴다
-async function createTheme(): Promise<ThemeRegistration> {
+// VSCode 기본 테마는 코드 색을 Dark+ / Light+에서 가져오고 화면 색만 다르다.
+// 그래서 Dark+ / Light+에 각 테마의 에디터 색을 덮어써서 테마 3개를 만든다 (#68)
+async function createThemes(): Promise<ThemeRegistration[]> {
   const darkPlus = (await bundledThemes['dark-plus']()).default
+  const lightPlus = (await bundledThemes['light-plus']()).default
 
-  return {
-    ...darkPlus,
-    name: THEME_NAME,
-    colors: {
-      ...darkPlus.colors,
-      'editor.background': '#1F1F1F',
-      'editor.foreground': '#CCCCCC',
-      'editorLineNumber.foreground': '#6E7681',
-      'editorLineNumber.activeForeground': '#CCCCCC',
-      'editorIndentGuide.background1': '#404040',
-      'editorIndentGuide.activeBackground1': '#707070',
-      'editorBracketHighlight.foreground1': '#FFD700',
-      'editorBracketHighlight.foreground2': '#DA70D6',
-      'editorBracketHighlight.foreground3': '#179FFF',
+  return [
+    {
+      ...darkPlus,
+      name: toEditorThemeName('dark-modern'),
+      colors: {
+        ...darkPlus.colors,
+        'editor.background': '#1F1F1F',
+        'editor.foreground': '#CCCCCC',
+        'editorLineNumber.foreground': '#6E7681',
+        'editorLineNumber.activeForeground': '#CCCCCC',
+        'editorIndentGuide.background1': '#404040',
+        'editorIndentGuide.activeBackground1': '#707070',
+        'editorBracketHighlight.foreground1': '#FFD700',
+        'editorBracketHighlight.foreground2': '#DA70D6',
+        'editorBracketHighlight.foreground3': '#179FFF',
+      },
     },
-  }
+    {
+      ...lightPlus,
+      name: toEditorThemeName('light-modern'),
+      colors: {
+        ...lightPlus.colors,
+        'editor.background': '#FFFFFF',
+        'editor.foreground': '#3B3B3B',
+        'editorLineNumber.foreground': '#6E7681',
+        'editorLineNumber.activeForeground': '#171184',
+        'editorIndentGuide.background1': '#D3D3D3',
+        'editorIndentGuide.activeBackground1': '#939393',
+        'editorBracketHighlight.foreground1': '#0431FA',
+        'editorBracketHighlight.foreground2': '#319331',
+        'editorBracketHighlight.foreground3': '#7B3814',
+      },
+    },
+    {
+      ...darkPlus,
+      name: toEditorThemeName('dark-high-contrast'),
+      colors: {
+        ...darkPlus.colors,
+        'editor.background': '#000000',
+        'editor.foreground': '#FFFFFF',
+        'editorLineNumber.foreground': '#FFFFFF',
+        'editorLineNumber.activeForeground': '#F38518',
+        'editorIndentGuide.background1': '#7C7C7C',
+        'editorIndentGuide.activeBackground1': '#FFFFFF',
+        'editorBracketHighlight.foreground1': '#FFD700',
+        'editorBracketHighlight.foreground2': '#DA70D6',
+        'editorBracketHighlight.foreground3': '#87CEFA',
+      },
+    },
+  ]
 }
 
 function useEditorReady() {
@@ -179,6 +216,7 @@ export function NewsEditor({
   content,
   isReadOnly,
   fontSize,
+  colorTheme,
   searchReveal,
   onCursorChange,
   onContentChange,
@@ -302,7 +340,7 @@ export function NewsEditor({
 
   return (
     <Editor
-      theme={THEME_NAME}
+      theme={toEditorThemeName(colorTheme)}
       path={path}
       defaultLanguage={languageId}
       defaultValue={content}

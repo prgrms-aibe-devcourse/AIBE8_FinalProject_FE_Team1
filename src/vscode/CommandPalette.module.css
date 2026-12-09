@@ -48,7 +48,7 @@
 
 .item[data-selected='true'] {
   background: var(--vscode-quickInputList-focusBackground);
-  color: #ffffff;
+  color: var(--vscode-quickInputList-focusForeground);
 }
 
 .lineText {
@@ -65,7 +65,7 @@
 }
 
 .item[data-selected='true'] .description {
-  color: #ffffff;
+  color: var(--vscode-quickInputList-focusForeground);
 }
 
 .empty {

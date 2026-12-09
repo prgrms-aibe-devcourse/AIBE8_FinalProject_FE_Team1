@@ -27,6 +27,7 @@ import {
 import type { AgentTab } from './SecondarySideBar'
 import { EditorTabs } from './EditorTabs'
 import { SettingsPage, type SettingsValues } from './SettingsPage'
+import type { ColorTheme } from './colorThemes'
 import { isFileTab, SETTINGS_TAB_ID, WELCOME_TAB_ID } from './useEditorTabs'
 import { useShortcutFormatter } from './usePlatform'
 import { WelcomePage } from './WelcomePage'
@@ -114,6 +115,7 @@ export function EditorArea({
           hackerNews={hackerNews}
           onLoadMoreGeekNews={onLoadMoreGeekNews}
           fontSize={settings.fontSize}
+          colorTheme={settings.colorTheme}
           searchReveal={searchReveal}
           onCursorChange={onCursorChange}
           onContentChange={onContentChange}
@@ -136,6 +138,7 @@ type FileEditorProps = {
   hackerNews: HackerNewsItems
   onLoadMoreGeekNews: () => void
   fontSize: number
+  colorTheme: ColorTheme
   searchReveal: SearchReveal | undefined
   onCursorChange: (position: CursorPosition) => void
   onContentChange: (path: string, content: string) => void
@@ -159,6 +162,7 @@ function FileEditor({
   hackerNews,
   onLoadMoreGeekNews,
   fontSize,
+  colorTheme,
   searchReveal,
   onCursorChange,
   onContentChange,
@@ -266,6 +270,7 @@ function FileEditor({
           languageId={getFileType(fileName).languageId}
           content={toFileContent()}
           fontSize={fontSize}
+          colorTheme={colorTheme}
           isReadOnly={
             isNewsFile ||
             policyDocument !== undefined ||
