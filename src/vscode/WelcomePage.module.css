@@ -46,3 +46,50 @@
 .path {
   color: var(--vscode-descriptionForeground);
 }
+
+.guide {
+  margin-top: 40px;
+}
+
+.guideItems {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 48px;
+}
+
+.guideItem {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 6px;
+  background: var(--vscode-sideBar-background);
+}
+
+.guideIcon {
+  color: var(--vscode-textLink-foreground);
+}
+
+.guideTitle {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.guideDescription {
+  margin: 0 0 8px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.example {
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--vscode-input-background);
+  font-family: var(--vscode-editor-font-family);
+  font-size: 12px;
+}
