@@ -15,8 +15,8 @@ type ActivityBarProps = {
   onOpenSettings: (section?: 'Appearance') => void
 }
 
-// 톱니바퀴(Manage) 메뉴의 위치. 버튼 오른쪽에 붙여 아래쪽 끝을 버튼에 맞춘다
-type ManageMenuPosition = { x: number; y: number }
+// 열린 아래쪽 메뉴(계정·톱니바퀴)와 위치. 버튼 오른쪽에 붙여 아래쪽 끝을 버튼에 맞춘다
+type BottomMenu = { name: 'accounts' | 'manage'; x: number; y: number }
 
 type ViewItem = {
   view: SideBarView
@@ -68,7 +68,22 @@ export function ActivityBar({
   onOpenCommandPalette,
   onOpenSettings,
 }: ActivityBarProps) {
-  const [manageMenu, setManageMenu] = useState<ManageMenuPosition>()
+  const [openMenu, setOpenMenu] = useState<BottomMenu>()
+
+  // 같은 버튼을 다시 누르면 닫고, 아니면 그 버튼의 메뉴를 연다
+  const toggleMenu = (
+    name: BottomMenu['name'],
+    event: MouseEvent<HTMLButtonElement>,
+  ) => {
+    // 이 클릭이 메뉴의 '밖을 누르면 닫기'로 이어지지 않게 막는다
+    event.stopPropagation()
+    if (openMenu?.name === name) {
+      setOpenMenu(undefined)
+      return
+    }
+    const buttonRect = event.currentTarget.getBoundingClientRect()
+    setOpenMenu({ name, x: buttonRect.right, y: buttonRect.bottom })
+  }
   // 단축키를 지금 OS 모양(⇧⌘E / Ctrl+Shift+E)으로 바꿔 주는 함수
   const shortcut = useShortcutFormatter()
   // VSCode의 DirtyFilesIndicator처럼 저장 안 한 파일이 있을 때만 탐색기에 숫자를 띄운다
@@ -113,36 +128,35 @@ export function ActivityBar({
         {renderViewItem(CONTAINERS_ITEM)}
       </div>
       <div className={styles.items}>
-        <ActivityItem label="Accounts" isActive={false}>
+        <ActivityItem
+          label="Accounts"
+          isActive={openMenu?.name === 'accounts'}
+          onClick={(event) => toggleMenu('accounts', event)}
+        >
           <i className="codicon codicon-account" />
         </ActivityItem>
         <ActivityItem
           label="Manage"
-          isActive={manageMenu !== undefined}
-          onClick={(event) => {
-            // 이 클릭이 메뉴의 '밖을 누르면 닫기'로 이어지지 않게 막는다
-            event.stopPropagation()
-            if (manageMenu !== undefined) {
-              setManageMenu(undefined)
-              return
-            }
-            const buttonRect = event.currentTarget.getBoundingClientRect()
-            setManageMenu({ x: buttonRect.right, y: buttonRect.bottom })
-          }}
+          isActive={openMenu?.name === 'manage'}
+          onClick={(event) => toggleMenu('manage', event)}
         >
           <i className="codicon codicon-settings-gear" />
         </ActivityItem>
       </div>
-      {manageMenu && (
+      {openMenu && (
         <ContextMenu
-          x={manageMenu.x}
-          y={manageMenu.y}
+          x={openMenu.x}
+          y={openMenu.y}
           opensUpward
-          items={getManageMenuItems(shortcut, {
-            onOpenCommandPalette,
-            onOpenSettings,
-          })}
-          onClose={() => setManageMenu(undefined)}
+          items={
+            openMenu.name === 'accounts'
+              ? ACCOUNTS_MENU_ITEMS
+              : getManageMenuItems(shortcut, {
+                  onOpenCommandPalette,
+                  onOpenSettings,
+                })
+          }
+          onClose={() => setOpenMenu(undefined)}
         />
       )}
     </nav>
@@ -179,6 +193,14 @@ function ActivityItem({
     </button>
   )
 }
+
+// 계정 메뉴 (와이어프레임 P-08a 비로그인). 로그인 선택창(#73)이 생기면 각 항목에 연결한다
+const ACCOUNTS_MENU_ITEMS: ContextMenuItem[] = [
+  { label: 'Sign in with Email' },
+  { label: 'Sign in with Google' },
+  'separator',
+  { label: 'Sign Up' },
+]
 
 // 톱니바퀴 메뉴 (와이어프레임 P-06 비로그인). Themes는 메뉴에서 바로 바꾸지 않고 설정 탭의 Appearance로 보낸다.
 // Sign In·Sign Up은 로그인 선택창(#73)이 생기면 연결한다
