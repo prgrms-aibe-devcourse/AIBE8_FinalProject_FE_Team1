@@ -3,9 +3,9 @@
   min-width: 220px;
   margin: 0;
   padding: 4px;
-  border: 1px solid #454545;
+  border: 1px solid var(--vscode-menu-border);
   border-radius: 5px;
-  background: #1f1f1f;
+  background: var(--vscode-menu-background);
   box-shadow: 0 2px 8px rgb(0 0 0 / 36%);
   list-style: none;
 }
@@ -56,27 +56,27 @@
 
 .shortcut {
   padding-right: 16px;
-  color: #9d9d9d;
+  color: var(--vscode-descriptionForeground);
 }
 
 .item:hover:not(:disabled),
 .submenuParent:hover > .item {
-  background: #0078d4;
-  color: #ffffff;
+  background: var(--vscode-menu-selectionBackground);
+  color: var(--vscode-menu-selectionForeground);
 }
 
 .item:hover:not(:disabled) .shortcut,
 .submenuParent:hover > .item .shortcut {
-  color: #ffffff;
+  color: var(--vscode-menu-selectionForeground);
 }
 
 .item:disabled {
-  color: #6e6e6e;
+  color: var(--vscode-disabledForeground);
   cursor: default;
 }
 
 .separator {
   height: 1px;
   margin: 4px 0;
-  background: #454545;
+  background: var(--vscode-menu-separatorBackground);
 }

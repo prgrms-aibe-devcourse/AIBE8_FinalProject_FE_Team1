@@ -8,6 +8,7 @@ import { getTextWidth, type CommandContext } from './terminalCommand'
 import { runTerminalCommand } from './terminalCommandRegistry'
 import { getNodeName, ROOT_PATH } from './useExplorerTree'
 import { WORKSPACE_NAME } from './workspaceFiles'
+import { TERMINAL_COLORS, type ColorTheme } from './colorThemes'
 import styles from './NewsTerminal.module.css'
 
 // zsh 프롬프트처럼 지금 폴더 이름만 보여 준다: 'dev@readme readme % ' → cd src/news → 'dev@readme news % '
@@ -45,12 +46,6 @@ const TERMINAL_OPTIONS = {
   cursorBlink: true,
   // 명령 결과 표시에 쓰는 데코레이션 기능이 아직 실험 단계라 켜야 한다
   allowProposedApi: true,
-  theme: {
-    background: '#181818',
-    foreground: '#cccccc',
-    cursor: '#cccccc',
-    selectionBackground: '#264f78',
-  },
 }
 
 type CommandState = 'incomplete' | 'success' | 'error'
@@ -58,6 +53,7 @@ type CommandState = 'incomplete' | 'success' | 'error'
 type NewsTerminalProps = {
   newsCategories: NewsCategory[]
   fileSystem: TerminalFileSystem
+  colorTheme: ColorTheme
 }
 
 // xterm.js는 이 컴포넌트에서만 쓴다 (CLEAN_CODE.md 6. 외부 코드와의 경계).
@@ -65,8 +61,10 @@ type NewsTerminalProps = {
 export function NewsTerminal({
   newsCategories,
   fileSystem,
+  colorTheme,
 }: NewsTerminalProps) {
   const containerRef = useRef<HTMLDivElement>(null)
+  const terminalRef = useRef<Terminal>(undefined)
   // 터미널은 처음 한 번만 만들기 때문에, 명령을 실행할 때 최신 뉴스·폴더 구조를 ref에서 읽는다
   const newsCategoriesRef = useRef(newsCategories)
   const fileSystemRef = useRef(fileSystem)
@@ -83,6 +81,7 @@ export function NewsTerminal({
     }
 
     const terminal = new Terminal(TERMINAL_OPTIONS)
+    terminalRef.current = terminal
     const fitAddon = new FitAddon()
     terminal.loadAddon(fitAddon)
     terminal.open(container)
@@ -126,6 +125,13 @@ export function NewsTerminal({
       terminal.dispose()
     }
   }, [])
+
+  // 색 테마를 바꾸면 터미널 색도 바꾼다. 터미널을 처음 만들 때도 여기서 색이 정해진다
+  useEffect(() => {
+    if (terminalRef.current !== undefined) {
+      terminalRef.current.options.theme = TERMINAL_COLORS[colorTheme]
+    }
+  }, [colorTheme])
 
   return <div ref={containerRef} className={styles.terminal} />
 }

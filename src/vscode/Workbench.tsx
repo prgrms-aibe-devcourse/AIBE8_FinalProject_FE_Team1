@@ -4,6 +4,7 @@ import { PlatformContext } from './usePlatform'
 import { ActivityBar } from './ActivityBar'
 import { CommandPalette } from './CommandPalette'
 import { EditorArea } from './EditorArea'
+import { COLOR_THEMES, DEFAULT_COLOR_THEME } from './colorThemes'
 import { MAX_FONT_SIZE, MIN_FONT_SIZE } from './SettingsPage'
 import { ExplorerView } from './ExplorerView'
 import { Panel } from './Panel'
@@ -98,6 +99,15 @@ export function Workbench() {
     isOneOf(PLATFORMS),
   )
   // 에디터 글자 크기. 설정 탭의 Font Size에서 바꾼다
+  // 색 테마. <html data-color-theme>로 화면 색(theme.css)을 바꾸고, 에디터·터미널에도 넘긴다
+  const [colorTheme, setColorTheme] = useStoredState(
+    'colorTheme',
+    DEFAULT_COLOR_THEME,
+    isOneOf(COLOR_THEMES),
+  )
+  useEffect(() => {
+    document.documentElement.dataset.colorTheme = colorTheme
+  }, [colorTheme])
   const [fontSize, setFontSize] = useStoredState(
     'fontSize',
     DEFAULT_FONT_SIZE,
@@ -336,6 +346,8 @@ export function Workbench() {
               hackerNews={techFeed.hackerNews}
               onLoadMoreGeekNews={techFeed.loadMoreGeekNews}
               settings={{
+                colorTheme,
+                onColorThemeChange: setColorTheme,
                 fontSize,
                 onFontSizeChange: setFontSize,
                 platform,
@@ -358,6 +370,7 @@ export function Workbench() {
                   height={panelHeight.size}
                   newsCategories={news.categories}
                   fileSystem={terminalFileSystem}
+                  colorTheme={colorTheme}
                   onClose={layout.togglePanel}
                 />
               </>

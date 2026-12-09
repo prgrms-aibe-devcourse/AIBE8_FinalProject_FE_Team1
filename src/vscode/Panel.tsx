@@ -4,6 +4,7 @@ import { IconButton } from './IconButton'
 import { NewsTerminal } from './NewsTerminal'
 import { useShortcutFormatter } from './usePlatform'
 import type { TerminalFileSystem } from './fileCommands'
+import type { ColorTheme } from './colorThemes'
 import styles from './Panel.module.css'
 
 type PanelProps = {
@@ -11,6 +12,7 @@ type PanelProps = {
   height: number
   newsCategories: NewsCategory[]
   fileSystem: TerminalFileSystem
+  colorTheme: ColorTheme
   onClose: () => void
 }
 
@@ -42,6 +44,7 @@ export function Panel({
   height,
   newsCategories,
   fileSystem,
+  colorTheme,
   onClose,
 }: PanelProps) {
   const [activeTab, setActiveTab] = useState<PanelTab>('terminal')
@@ -101,6 +104,7 @@ export function Panel({
           <NewsTerminal
             newsCategories={newsCategories}
             fileSystem={fileSystem}
+            colorTheme={colorTheme}
           />
         </div>
         {activeTab !== 'terminal' && (

@@ -1,7 +1,8 @@
 /*
  * VSCode 기본 테마(Dark Modern) 색상.
  * 변수 이름은 VSCode 테마 파일의 색상 키를 따른다 (activityBar.background → --vscode-activityBar-background).
- * 색상 테마를 추가할 때는 이 값들만 바꾼다.
+ * 색상 테마는 <html data-color-theme="..."> 아래 블록에서 같은 변수를 덮어쓴다 (#68).
+ * 에디터(Monaco) 색은 NewsEditor.tsx, 터미널(xterm) 색은 NewsTerminal.tsx의 테마 값을 쓴다.
  */
 :root {
   --vscode-foreground: #cccccc;
@@ -62,9 +63,163 @@
   --vscode-widget-border: #313131;
   --vscode-quickInput-background: #222222;
   --vscode-quickInputList-focusBackground: #04395e;
+  --vscode-quickInputList-focusForeground: #ffffff;
+  --vscode-button-secondaryBackground: #313131;
+  --vscode-button-secondaryHoverBackground: #3c3c3c;
+  --vscode-editorWidget-background: #1f1f1f;
+  --vscode-menu-background: #1f1f1f;
+  --vscode-menu-border: #454545;
+  --vscode-menu-selectionBackground: #0078d4;
+  --vscode-menu-selectionForeground: #ffffff;
+  --vscode-menu-separatorBackground: #454545;
+  --vscode-disabledForeground: #6e6e6e;
 
   --vscode-font-family:
     -apple-system, BlinkMacSystemFont, 'Segoe WPC', 'Segoe UI', 'Ubuntu',
     'Droid Sans', sans-serif;
   --vscode-editor-font-family: Menlo, Monaco, 'Courier New', monospace;
+}
+
+/* Light Modern (VSCode 기본 밝은 테마) */
+:root[data-color-theme='light-modern'] {
+  --vscode-foreground: #3b3b3b;
+  --vscode-descriptionForeground: #6f6f6f;
+  --vscode-focusBorder: #005fb8;
+  --vscode-sash-hoverBorder: #005fb8;
+  --vscode-icon-foreground: #3b3b3b;
+  --vscode-textLink-foreground: #005fb8;
+
+  --vscode-titleBar-activeBackground: #f8f8f8;
+  --vscode-titleBar-activeForeground: #1e1e1e;
+  --vscode-titleBar-border: #e5e5e5;
+  --vscode-commandCenter-background: #ededed;
+  --vscode-commandCenter-border: #cccccc;
+
+  --vscode-activityBar-background: #f8f8f8;
+  --vscode-activityBar-border: #e5e5e5;
+  --vscode-activityBar-foreground: #1f1f1f;
+  --vscode-activityBar-inactiveForeground: #616161;
+  --vscode-activityBar-activeBorder: #005fb8;
+  --vscode-activityBarBadge-background: #005fb8;
+  --vscode-activityBarBadge-foreground: #ffffff;
+
+  --vscode-sideBar-background: #f8f8f8;
+  --vscode-sideBar-border: #e5e5e5;
+  --vscode-sideBarSectionHeader-border: #e5e5e5;
+  --vscode-list-hoverBackground: #f2f2f2;
+  --vscode-list-activeSelectionBackground: #e4e6f1;
+
+  --vscode-editor-background: #ffffff;
+  --vscode-editorGroupHeader-tabsBackground: #f8f8f8;
+  --vscode-editorGroupHeader-tabsBorder: #e5e5e5;
+  --vscode-tab-activeBackground: #ffffff;
+  --vscode-tab-activeForeground: #3b3b3b;
+  --vscode-tab-activeBorderTop: #005fb8;
+  --vscode-tab-inactiveBackground: #f8f8f8;
+  --vscode-tab-inactiveForeground: #868686;
+  --vscode-tab-border: #e5e5e5;
+
+  --vscode-panel-background: #f8f8f8;
+  --vscode-panel-border: #e5e5e5;
+  --vscode-panelTitle-activeBorder: #005fb8;
+  --vscode-panelTitle-activeForeground: #3b3b3b;
+  --vscode-panelTitle-inactiveForeground: #3b3b3b;
+
+  --vscode-statusBar-background: #f8f8f8;
+  --vscode-statusBar-border: #e5e5e5;
+  --vscode-statusBar-foreground: #3b3b3b;
+  --vscode-statusBarItem-hoverBackground: #1f1f1f11;
+
+  --vscode-input-background: #ffffff;
+  --vscode-input-border: #cecece;
+  --vscode-input-placeholderForeground: #767676;
+  --vscode-button-background: #005fb8;
+  --vscode-button-hoverBackground: #0258a8;
+  --vscode-button-foreground: #ffffff;
+  --vscode-toolbar-hoverBackground: #b8b8b850;
+  --vscode-widget-border: #e5e5e5;
+  --vscode-quickInput-background: #f8f8f8;
+  --vscode-quickInputList-focusBackground: #e8e8e8;
+  --vscode-quickInputList-focusForeground: #000000;
+  --vscode-button-secondaryBackground: #e5e5e5;
+  --vscode-button-secondaryHoverBackground: #cccccc;
+  --vscode-editorWidget-background: #f8f8f8;
+  --vscode-menu-background: #ffffff;
+  --vscode-menu-border: #cecece;
+  --vscode-menu-selectionBackground: #005fb8;
+  --vscode-menu-selectionForeground: #ffffff;
+  --vscode-menu-separatorBackground: #e5e5e5;
+  --vscode-disabledForeground: #8b8b8b;
+}
+
+/* Dark High Contrast: 검은 바탕에 밝은 테두리(#6fc3df), 강조는 주황(#f38518) */
+:root[data-color-theme='dark-high-contrast'] {
+  --vscode-foreground: #ffffff;
+  --vscode-descriptionForeground: #ffffffb3;
+  --vscode-focusBorder: #f38518;
+  --vscode-sash-hoverBorder: #f38518;
+  --vscode-icon-foreground: #ffffff;
+  --vscode-textLink-foreground: #21a6ff;
+
+  --vscode-titleBar-activeBackground: #000000;
+  --vscode-titleBar-activeForeground: #ffffff;
+  --vscode-titleBar-border: #6fc3df;
+  --vscode-commandCenter-background: #000000;
+  --vscode-commandCenter-border: #6fc3df;
+
+  --vscode-activityBar-background: #000000;
+  --vscode-activityBar-border: #6fc3df;
+  --vscode-activityBar-foreground: #ffffff;
+  --vscode-activityBar-inactiveForeground: #ffffff;
+  --vscode-activityBar-activeBorder: #f38518;
+  --vscode-activityBarBadge-background: #000000;
+  --vscode-activityBarBadge-foreground: #ffffff;
+
+  --vscode-sideBar-background: #000000;
+  --vscode-sideBar-border: #6fc3df;
+  --vscode-sideBarSectionHeader-border: #6fc3df;
+  --vscode-list-hoverBackground: #000000;
+  --vscode-list-activeSelectionBackground: #000000;
+
+  --vscode-editor-background: #000000;
+  --vscode-editorGroupHeader-tabsBackground: #000000;
+  --vscode-editorGroupHeader-tabsBorder: #6fc3df;
+  --vscode-tab-activeBackground: #000000;
+  --vscode-tab-activeForeground: #ffffff;
+  --vscode-tab-activeBorderTop: #f38518;
+  --vscode-tab-inactiveBackground: #000000;
+  --vscode-tab-inactiveForeground: #ffffff;
+  --vscode-tab-border: #6fc3df;
+
+  --vscode-panel-background: #000000;
+  --vscode-panel-border: #6fc3df;
+  --vscode-panelTitle-activeBorder: #f38518;
+  --vscode-panelTitle-activeForeground: #ffffff;
+  --vscode-panelTitle-inactiveForeground: #ffffff;
+
+  --vscode-statusBar-background: #000000;
+  --vscode-statusBar-border: #6fc3df;
+  --vscode-statusBar-foreground: #ffffff;
+  --vscode-statusBarItem-hoverBackground: #ffffff1f;
+
+  --vscode-input-background: #000000;
+  --vscode-input-border: #6fc3df;
+  --vscode-input-placeholderForeground: #ffffffb3;
+  --vscode-button-background: #000000;
+  --vscode-button-hoverBackground: #1f1f1f;
+  --vscode-button-foreground: #ffffff;
+  --vscode-toolbar-hoverBackground: #ffffff1f;
+  --vscode-widget-border: #6fc3df;
+  --vscode-quickInput-background: #000000;
+  --vscode-quickInputList-focusBackground: #000000;
+  --vscode-quickInputList-focusForeground: #ffffff;
+  --vscode-button-secondaryBackground: #000000;
+  --vscode-button-secondaryHoverBackground: #1f1f1f;
+  --vscode-editorWidget-background: #0c141f;
+  --vscode-menu-background: #000000;
+  --vscode-menu-border: #6fc3df;
+  --vscode-menu-selectionBackground: #000000;
+  --vscode-menu-selectionForeground: #f38518;
+  --vscode-menu-separatorBackground: #6fc3df;
+  --vscode-disabledForeground: #a5a5a5;
 }
