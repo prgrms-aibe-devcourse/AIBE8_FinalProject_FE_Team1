@@ -30,9 +30,14 @@ const BACKSPACE = '\u007f'
 const CTRL_C = '\u0003'
 const ARROW_UP = '\x1b[A'
 const ARROW_DOWN = '\x1b[B'
+const ARROW_RIGHT = '\x1b[C'
+const ARROW_LEFT = '\x1b[D'
+// Home/End는 키보드 설정에 따라 두 가지 값으로 온다. Ctrl+A/E는 zsh와 같은 줄 처음·끝
+const LINE_START_KEYS = ['\x1b[H', '\x1bOH', '\u0001']
+const LINE_END_KEYS = ['\x1b[F', '\x1bOF', '\u0005']
 const ESCAPE_PREFIX = '\x1b'
 
-// 한글 등 넓은 글자는 터미널에서 두 칸을 차지해서, 지울 때도 두 칸을 지운다
+// 한글 등 넓은 글자는 터미널에서 두 칸을 차지해서, 커서 이동·지우기도 두 칸씩 한다
 const WIDE_CHARACTER = /[ᄀ-ᇿ⺀-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦]/
 
 // VSCode 기본 터미널 설정과 같은 값
@@ -101,6 +106,21 @@ export function NewsTerminal({
       fileSystem: fileSystemRef.current,
     }))
     lineEditor.writePrompt()
+    // macOS의 ⌘←/⌘→는 xterm.js가 아무 값도 보내지 않아서 Home/End로 바꿔 준다
+    terminal.attachCustomKeyEventHandler((event) => {
+      if (event.type !== 'keydown' || !event.metaKey) {
+        return true
+      }
+      if (event.key === 'ArrowLeft') {
+        lineEditor.handleInput(LINE_START_KEYS[0])
+        return false
+      }
+      if (event.key === 'ArrowRight') {
+        lineEditor.handleInput(LINE_END_KEYS[0])
+        return false
+      }
+      return true
+    })
     const dataListener = terminal.onData(lineEditor.handleInput)
 
     return () => {
@@ -113,12 +133,14 @@ export function NewsTerminal({
   return <div ref={containerRef} className={styles.terminal} />
 }
 
-// 한 줄 입력(글자 쓰기, 지우기, 이전 명령 불러오기)과 명령 결과 표시를 처리한다
+// 한 줄 입력(글자 쓰기, 지우기, 커서 이동, 이전 명령 불러오기)과 명령 결과 표시를 처리한다
 function createLineEditor(
   terminal: Terminal,
   getCommandContext: (currentDirectory: string) => CommandContext,
 ) {
   let currentLine = ''
+  // 커서가 currentLine의 몇 번째 글자 앞에 있는지 (한글도 한 글자로 센다)
+  let cursorIndex = 0
   // 지금 폴더. cd로 바뀌고 프롬프트에 이름이 보인다
   let currentDirectory = ROOT_PATH
   const history: string[] = []
@@ -155,17 +177,70 @@ function createLineEditor(
     terminal.write(`${BOLD}${text}${NORMAL_WEIGHT}`)
   }
 
-  const eraseCharacter = (character: string) => {
-    const width = WIDE_CHARACTER.test(character) ? 2 : 1
-    terminal.write('\b \b'.repeat(width))
+  const moveCursorLeft = (width: number) => {
+    if (width > 0) {
+      terminal.write(`\x1b[${width}D`)
+    }
+  }
+
+  const moveCursorRight = (width: number) => {
+    if (width > 0) {
+      terminal.write(`\x1b[${width}C`)
+    }
+  }
+
+  // 커서 뒤 글자를 다시 쓰고 커서를 제자리로 돌린다.
+  // 지운 글자가 있으면 그 폭만큼 빈칸으로 덮어 남은 글자를 지운다
+  const redrawAfterCursor = (erasedWidth: number) => {
+    const rest = [...currentLine].slice(cursorIndex).join('')
+    writeInput(rest + ' '.repeat(erasedWidth))
+    moveCursorLeft(getTextWidth(rest) + erasedWidth)
+  }
+
+  const moveCursorTo = (nextIndex: number) => {
+    const characters = [...currentLine]
+    if (nextIndex < cursorIndex) {
+      moveCursorLeft(
+        getTextWidth(characters.slice(nextIndex, cursorIndex).join('')),
+      )
+    } else {
+      moveCursorRight(
+        getTextWidth(characters.slice(cursorIndex, nextIndex).join('')),
+      )
+    }
+    cursorIndex = nextIndex
   }
 
   const replaceLine = (line: string) => {
-    for (const character of [...currentLine].reverse()) {
-      eraseCharacter(character)
-    }
+    const previousWidth = getTextWidth(currentLine)
+    moveCursorTo(0)
     currentLine = line
-    writeInput(line)
+    redrawAfterCursor(Math.max(previousWidth - getTextWidth(line), 0))
+    moveCursorTo([...line].length)
+  }
+
+  const insertText = (text: string) => {
+    const characters = [...currentLine]
+    currentLine =
+      characters.slice(0, cursorIndex).join('') +
+      text +
+      characters.slice(cursorIndex).join('')
+    writeInput(text)
+    cursorIndex += [...text].length
+    redrawAfterCursor(0)
+  }
+
+  const eraseBeforeCursor = () => {
+    if (cursorIndex === 0) {
+      return
+    }
+    const characters = [...currentLine]
+    const [erased] = characters.splice(cursorIndex - 1, 1)
+    const erasedWidth = getTextWidth(erased)
+    moveCursorLeft(erasedWidth)
+    currentLine = characters.join('')
+    cursorIndex -= 1
+    redrawAfterCursor(erasedWidth)
   }
 
   const runCurrentLine = async () => {
@@ -191,6 +266,7 @@ function createLineEditor(
     }
     result.lines.forEach((line) => terminal.writeln(line))
     currentLine = ''
+    cursorIndex = 0
     writePrompt()
   }
 
@@ -200,23 +276,38 @@ function createLineEditor(
       return
     }
     if (data === ENTER) {
+      // 커서가 중간에 있어도 결과는 줄 끝 다음부터 찍는다
+      moveCursorTo([...currentLine].length)
       void runCurrentLine()
       return
     }
     if (data === BACKSPACE) {
-      const characters = [...currentLine]
-      const lastCharacter = characters.pop()
-      if (lastCharacter !== undefined) {
-        eraseCharacter(lastCharacter)
-        currentLine = characters.join('')
-      }
+      eraseBeforeCursor()
       return
     }
     if (data === CTRL_C) {
+      moveCursorTo([...currentLine].length)
       terminal.write('^C\r\n')
       finishPrompt(undefined)
       currentLine = ''
+      cursorIndex = 0
       writePrompt()
+      return
+    }
+    if (data === ARROW_LEFT && cursorIndex > 0) {
+      moveCursorTo(cursorIndex - 1)
+      return
+    }
+    if (data === ARROW_RIGHT && cursorIndex < [...currentLine].length) {
+      moveCursorTo(cursorIndex + 1)
+      return
+    }
+    if (LINE_START_KEYS.includes(data)) {
+      moveCursorTo(0)
+      return
+    }
+    if (LINE_END_KEYS.includes(data)) {
+      moveCursorTo([...currentLine].length)
       return
     }
     if (data === ARROW_UP && historyIndex > 0) {
@@ -233,11 +324,18 @@ function createLineEditor(
     if (data.startsWith(ESCAPE_PREFIX) || data < ' ') {
       return
     }
-    currentLine += data
-    writeInput(data)
+    insertText(data)
   }
 
   return { writePrompt, handleInput }
+}
+
+// 터미널에서 글자들이 차지하는 칸 수. 한글 등 넓은 글자는 두 칸이다
+function getTextWidth(text: string): number {
+  return [...text].reduce(
+    (width, character) => width + (WIDE_CHARACTER.test(character) ? 2 : 1),
+    0,
+  )
 }
 
 // VSCode처럼 프롬프트 줄 왼쪽 여백에 명령 상태 아이콘을 그린다
