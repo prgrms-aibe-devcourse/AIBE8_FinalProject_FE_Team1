@@ -1,7 +1,7 @@
 import { getFileType } from './fileTypes'
 import type { CursorPosition } from './NewsEditor'
 import type { RevealMode } from './useRevealKey'
-import { WELCOME_TAB_ID } from './useEditorTabs'
+import { isFileTab } from './useEditorTabs'
 import styles from './StatusBar.module.css'
 
 type StatusBarProps = {
@@ -38,7 +38,7 @@ export function StatusBar({
   revealMode,
   onToggleRevealMode,
 }: StatusBarProps) {
-  const isFileOpen = activeTabId !== undefined && activeTabId !== WELCOME_TAB_ID
+  const isFileOpen = isFileTab(activeTabId)
 
   return (
     <footer className={styles.statusBar}>

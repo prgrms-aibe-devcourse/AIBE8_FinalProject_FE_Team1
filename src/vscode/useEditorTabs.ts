@@ -3,6 +3,15 @@ import { isInside } from './useExplorerTree'
 
 // 탭 id는 파일 경로다. 파일 이름에는 '/'를 쓸 수 없으므로 이 값은 어떤 경로와도 겹치지 않는다
 export const WELCOME_TAB_ID = 'welcome://'
+// 설정 탭 (와이어프레임 P-09). VSCode처럼 설정은 창이 아니라 에디터 탭으로 연다
+export const SETTINGS_TAB_ID = 'settings://'
+
+// 파일 내용을 에디터로 보여 주는 탭인지 (Welcome·설정 탭이 아니면 파일이다)
+export function isFileTab(tabId: string | undefined): tabId is string {
+  return (
+    tabId !== undefined && tabId !== WELCOME_TAB_ID && tabId !== SETTINGS_TAB_ID
+  )
+}
 
 // 에디터에 열린 탭 목록과 지금 보고 있는 탭
 export function useEditorTabs() {

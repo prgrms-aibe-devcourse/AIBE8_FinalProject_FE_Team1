@@ -25,6 +25,12 @@ export function useWorkbenchLayout() {
   const showSecondarySideBar = () => setIsSecondarySideBarVisible(true)
   const openCommandPalette = () => setIsCommandPaletteOpen(true)
   const closeCommandPalette = () => setIsCommandPaletteOpen(false)
+  // 설정 탭 Reset Layout: 닫은 사이드바·패널·보조 사이드바를 다시 연다
+  const showAllParts = () => {
+    setIsSideBarVisible(true)
+    setIsPanelVisible(true)
+    setIsSecondarySideBarVisible(true)
+  }
 
   // VSCode처럼 이미 보고 있는 아이콘을 다시 누르면 사이드바를 닫는다
   const selectView = (view: SideBarView) => {
@@ -87,5 +93,6 @@ export function useWorkbenchLayout() {
     isCommandPaletteOpen,
     openCommandPalette,
     closeCommandPalette,
+    showAllParts,
   }
 }

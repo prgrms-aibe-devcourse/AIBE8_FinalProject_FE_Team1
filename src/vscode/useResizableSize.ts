@@ -19,5 +19,8 @@ export function useResizableSize({ initial, min, max }: SizeLimits) {
     setSize(Math.min(max, Math.max(min, newSize)))
   }
 
-  return { size, resize }
+  // 설정 탭 Reset Layout: 처음 크기로 되돌린다
+  const reset = () => setSize(initial)
+
+  return { size, resize, reset }
 }

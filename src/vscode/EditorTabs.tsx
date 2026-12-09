@@ -5,7 +5,7 @@ import { IconButton } from './IconButton'
 import { FileIcon } from './FileIcon'
 import { getNodeName } from './useExplorerTree'
 import type { AgentTab } from './SecondarySideBar'
-import { WELCOME_TAB_ID } from './useEditorTabs'
+import { SETTINGS_TAB_ID, WELCOME_TAB_ID } from './useEditorTabs'
 import { useShortcutFormatter } from './usePlatform'
 import styles from './EditorTabs.module.css'
 
@@ -87,6 +87,14 @@ export function EditorTabs({
 }
 
 function TabLabel({ tabId }: { tabId: string }) {
+  if (tabId === SETTINGS_TAB_ID) {
+    return (
+      <span className={styles.label}>
+        <i className="codicon codicon-settings" />
+        Settings
+      </span>
+    )
+  }
   if (tabId === WELCOME_TAB_ID) {
     return (
       <span className={styles.welcomeLabel}>
