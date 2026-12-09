@@ -3,7 +3,8 @@ import { detectPlatform, PLATFORMS } from './platform'
 import { PlatformContext } from './usePlatform'
 import { ActivityBar } from './ActivityBar'
 import { CommandPalette } from './CommandPalette'
-import { EditorArea } from './EditorArea'
+import { EditorArea, type SettingsOpenRequest } from './EditorArea'
+import type { SettingSection } from './SettingsPage'
 import { COLOR_THEMES, DEFAULT_COLOR_THEME } from './colorThemes'
 import { MAX_FONT_SIZE, MIN_FONT_SIZE } from './SettingsPage'
 import { ExplorerView } from './ExplorerView'
@@ -134,6 +135,14 @@ export function Workbench() {
   const sideBarWidth = useResizableSize(SIDE_BAR_WIDTH)
   const panelHeight = useResizableSize(PANEL_HEIGHT)
   const secondarySideBarWidth = useResizableSize(SECONDARY_SIDE_BAR_WIDTH)
+
+  // 설정 탭을 열 때 보여 줄 목차 (톱니바퀴 메뉴 Themes → Appearance)
+  const [settingsOpenRequest, setSettingsOpenRequest] =
+    useState<SettingsOpenRequest>({ section: 'Commonly Used', id: 0 })
+  const openSettings = (section: SettingSection = 'Commonly Used') => {
+    setSettingsOpenRequest(({ id }) => ({ section, id: id + 1 }))
+    editorTabs.openTab(SETTINGS_TAB_ID)
+  }
 
   // ⌘,(윈도우는 Ctrl+,)로 설정 탭을 연다
   // [React] 의존성 배열에 openTab을 넣어, openTab이 바뀔 때마다(다시 그릴 때마다) 최신 함수로 다시 등록한다
@@ -286,6 +295,8 @@ export function Workbench() {
             onSelectView={layout.selectView}
             dirtyFileCount={dirtyFiles.dirtyPaths.size}
             onOpenClaudeCode={() => openAgent('claude-code')}
+            onOpenCommandPalette={layout.openCommandPalette}
+            onOpenSettings={openSettings}
           />
           {/* [React] 조건 && <컴포넌트>: 조건이 true일 때만 그린다. 사이드바를 닫으면 경계선도 같이 사라진다 */}
           {/* [React] <>...</>(Fragment): 감싸는 태그 없이 여러 요소를 한 번에 돌려줄 때 쓴다 */}
@@ -345,6 +356,7 @@ export function Workbench() {
               geekNews={techFeed.geekNews}
               hackerNews={techFeed.hackerNews}
               onLoadMoreGeekNews={techFeed.loadMoreGeekNews}
+              settingsOpenRequest={settingsOpenRequest}
               settings={{
                 colorTheme,
                 onColorThemeChange: setColorTheme,

@@ -25,7 +25,8 @@ export type SettingsValues = {
 export const MIN_FONT_SIZE = 10
 export const MAX_FONT_SIZE = 30
 
-type SettingSection = 'Commonly Used' | 'Appearance' | 'Window' | 'Editor'
+export type SettingSection =
+  'Commonly Used' | 'Appearance' | 'Window' | 'Editor'
 
 type SettingItem = {
   // 이 설정이 보이는 목차. VSCode처럼 자주 쓰는 설정은 Commonly Used에도 보인다
@@ -43,10 +44,13 @@ const SECTIONS: SettingSection[] = [
 ]
 
 // VSCode Settings 탭 모양 (와이어프레임 P-09a). 왼쪽 목차, 위쪽 검색, 오른쪽 설정 목록
-export function SettingsPage(settings: SettingsValues) {
+// initialSection: 처음 보여 줄 목차 (톱니바퀴 메뉴 Themes → Appearance)
+export function SettingsPage({
+  initialSection,
+  ...settings
+}: SettingsValues & { initialSection: SettingSection }) {
   const [query, setQuery] = useState('')
-  const [selectedSection, setSelectedSection] =
-    useState<SettingSection>('Commonly Used')
+  const [selectedSection, setSelectedSection] = useState(initialSection)
 
   const keyword = query.trim().toLowerCase()
   // 검색어가 있으면 모든 목차에서 제목·설명으로 찾고, 없으면 고른 목차만 보여 준다

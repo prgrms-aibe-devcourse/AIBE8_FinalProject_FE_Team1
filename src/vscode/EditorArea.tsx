@@ -26,7 +26,11 @@ import {
 } from './NewsEditor'
 import type { AgentTab } from './SecondarySideBar'
 import { EditorTabs } from './EditorTabs'
-import { SettingsPage, type SettingsValues } from './SettingsPage'
+import {
+  SettingsPage,
+  type SettingSection,
+  type SettingsValues,
+} from './SettingsPage'
 import type { ColorTheme } from './colorThemes'
 import { isFileTab, SETTINGS_TAB_ID, WELCOME_TAB_ID } from './useEditorTabs'
 import { useShortcutFormatter } from './usePlatform'
@@ -63,7 +67,11 @@ type EditorAreaProps = {
   onLoadMoreGeekNews: () => void
   // 설정 탭에서 보고 바꾸는 값. 에디터 글자 크기도 여기서 읽는다
   settings: SettingsValues
+  // 설정 탭을 열 때 보여 줄 목차. id가 바뀌면 설정 탭을 그 목차로 새로 그린다
+  settingsOpenRequest: SettingsOpenRequest
 }
+
+export type SettingsOpenRequest = { section: SettingSection; id: number }
 
 export function EditorArea({
   newsCategories,
@@ -87,6 +95,7 @@ export function EditorArea({
   hackerNews,
   onLoadMoreGeekNews,
   settings,
+  settingsOpenRequest,
 }: EditorAreaProps) {
   return (
     <section className={styles.editorArea}>
@@ -102,7 +111,14 @@ export function EditorArea({
       {activeTabId === WELCOME_TAB_ID && (
         <WelcomePage newsCategories={newsCategories} onOpenFile={onOpenFile} />
       )}
-      {activeTabId === SETTINGS_TAB_ID && <SettingsPage {...settings} />}
+      {activeTabId === SETTINGS_TAB_ID && (
+        // [React] key가 바뀌면 컴포넌트를 처음부터 다시 그려서, 고른 목차가 처음 값으로 들어간다
+        <SettingsPage
+          key={settingsOpenRequest.id}
+          initialSection={settingsOpenRequest.section}
+          {...settings}
+        />
+      )}
       {isFileTab(activeTabId) && (
         <FileEditor
           newsCategories={newsCategories}

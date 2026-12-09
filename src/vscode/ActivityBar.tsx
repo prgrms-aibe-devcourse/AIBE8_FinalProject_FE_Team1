@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useState, type MouseEvent, type ReactNode } from 'react'
+import { ContextMenu, type ContextMenuItem } from './ContextMenu'
 import { ClaudeCodeIcon } from './icons/ClaudeCodeIcon'
 import { useShortcutFormatter } from './usePlatform'
 import type { SideBarView } from './useWorkbenchLayout'
@@ -9,7 +10,13 @@ type ActivityBarProps = {
   onSelectView: (view: SideBarView) => void
   dirtyFileCount: number
   onOpenClaudeCode: () => void
+  onOpenCommandPalette: () => void
+  // 설정 탭 열기. section을 주면 그 목차를 보여 준다 (Themes 하위 메뉴)
+  onOpenSettings: (section?: 'Appearance') => void
 }
+
+// 톱니바퀴(Manage) 메뉴의 위치. 버튼 오른쪽에 붙여 아래쪽 끝을 버튼에 맞춘다
+type ManageMenuPosition = { x: number; y: number }
 
 type ViewItem = {
   view: SideBarView
@@ -58,7 +65,10 @@ export function ActivityBar({
   onSelectView,
   dirtyFileCount,
   onOpenClaudeCode,
+  onOpenCommandPalette,
+  onOpenSettings,
 }: ActivityBarProps) {
+  const [manageMenu, setManageMenu] = useState<ManageMenuPosition>()
   // 단축키를 지금 OS 모양(⇧⌘E / Ctrl+Shift+E)으로 바꿔 주는 함수
   const shortcut = useShortcutFormatter()
   // VSCode의 DirtyFilesIndicator처럼 저장 안 한 파일이 있을 때만 탐색기에 숫자를 띄운다
@@ -106,10 +116,35 @@ export function ActivityBar({
         <ActivityItem label="Accounts" isActive={false}>
           <i className="codicon codicon-account" />
         </ActivityItem>
-        <ActivityItem label="Manage" isActive={false}>
+        <ActivityItem
+          label="Manage"
+          isActive={manageMenu !== undefined}
+          onClick={(event) => {
+            // 이 클릭이 메뉴의 '밖을 누르면 닫기'로 이어지지 않게 막는다
+            event.stopPropagation()
+            if (manageMenu !== undefined) {
+              setManageMenu(undefined)
+              return
+            }
+            const buttonRect = event.currentTarget.getBoundingClientRect()
+            setManageMenu({ x: buttonRect.right, y: buttonRect.bottom })
+          }}
+        >
           <i className="codicon codicon-settings-gear" />
         </ActivityItem>
       </div>
+      {manageMenu && (
+        <ContextMenu
+          x={manageMenu.x}
+          y={manageMenu.y}
+          opensUpward
+          items={getManageMenuItems(shortcut, {
+            onOpenCommandPalette,
+            onOpenSettings,
+          })}
+          onClose={() => setManageMenu(undefined)}
+        />
+      )}
     </nav>
   )
 }
@@ -118,7 +153,7 @@ type ActivityItemProps = {
   label: string
   isActive: boolean
   badgeCount?: number
-  onClick?: () => void
+  onClick?: (event: MouseEvent<HTMLButtonElement>) => void
   children: ReactNode
 }
 
@@ -143,4 +178,41 @@ function ActivityItem({
       )}
     </button>
   )
+}
+
+// 톱니바퀴 메뉴 (와이어프레임 P-06 비로그인). Themes는 메뉴에서 바로 바꾸지 않고 설정 탭의 Appearance로 보낸다.
+// Sign In·Sign Up은 로그인 선택창(#73)이 생기면 연결한다
+function getManageMenuItems(
+  shortcut: (keys: string) => string,
+  actions: Pick<ActivityBarProps, 'onOpenCommandPalette' | 'onOpenSettings'>,
+): ContextMenuItem[] {
+  const openAppearance = () => actions.onOpenSettings('Appearance')
+  return [
+    {
+      label: 'Command Palette...',
+      shortcut: shortcut('Cmd+Shift+P'),
+      onSelect: actions.onOpenCommandPalette,
+    },
+    'separator',
+    {
+      label: 'Settings',
+      shortcut: shortcut('Cmd+,'),
+      onSelect: () => actions.onOpenSettings(),
+    },
+    {
+      label: 'Themes',
+      submenu: [
+        {
+          label: 'Color Theme',
+          shortcut: shortcut('Cmd+K Cmd+T'),
+          onSelect: openAppearance,
+        },
+        { label: 'Folder Structure Theme', onSelect: openAppearance },
+        { label: 'File Icon Theme', onSelect: openAppearance },
+      ],
+    },
+    'separator',
+    { label: 'Sign In' },
+    { label: 'Sign Up' },
+  ]
 }
