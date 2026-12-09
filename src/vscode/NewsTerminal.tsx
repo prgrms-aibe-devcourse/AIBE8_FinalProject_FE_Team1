@@ -4,7 +4,7 @@ import { Terminal, type IDecoration, type IMarker } from '@xterm/xterm'
 import '@xterm/xterm/css/xterm.css'
 import type { NewsCategory } from '../domains/news/useNewsCategories'
 import type { TerminalFileSystem } from './fileCommands'
-import type { CommandContext } from './terminalCommand'
+import { getTextWidth, type CommandContext } from './terminalCommand'
 import { runTerminalCommand } from './terminalCommandRegistry'
 import { getNodeName, ROOT_PATH } from './useExplorerTree'
 import { WORKSPACE_NAME } from './workspaceFiles'
@@ -18,7 +18,7 @@ function toPrompt(currentDirectory: string): string {
       : getNodeName(currentDirectory)
   return `dev@readme ${folderName} % `
 }
-const WELCOME_MESSAGE = '\x1b[2mType "help" to see news commands.\x1b[0m'
+const WELCOME_MESSAGE = '\x1b[2mType "help" to see commands.\x1b[0m'
 
 // 입력한 명령은 VSCode 터미널처럼 굵게 보인다
 const BOLD = '\x1b[1m'
@@ -36,9 +36,6 @@ const ARROW_LEFT = '\x1b[D'
 const LINE_START_KEYS = ['\x1b[H', '\x1bOH', '\u0001']
 const LINE_END_KEYS = ['\x1b[F', '\x1bOF', '\u0005']
 const ESCAPE_PREFIX = '\x1b'
-
-// 한글 등 넓은 글자는 터미널에서 두 칸을 차지해서, 커서 이동·지우기도 두 칸씩 한다
-const WIDE_CHARACTER = /[ᄀ-ᇿ⺀-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦]/
 
 // VSCode 기본 터미널 설정과 같은 값
 const TERMINAL_OPTIONS = {
@@ -328,14 +325,6 @@ function createLineEditor(
   }
 
   return { writePrompt, handleInput }
-}
-
-// 터미널에서 글자들이 차지하는 칸 수. 한글 등 넓은 글자는 두 칸이다
-function getTextWidth(text: string): number {
-  return [...text].reduce(
-    (width, character) => width + (WIDE_CHARACTER.test(character) ? 2 : 1),
-    0,
-  )
 }
 
 // VSCode처럼 프롬프트 줄 왼쪽 여백에 명령 상태 아이콘을 그린다

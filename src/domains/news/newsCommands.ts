@@ -4,8 +4,10 @@ import {
   failure,
   success,
   type CommandResult,
+  type CommandUsage,
   type TerminalCommand,
 } from '../../vscode/terminalCommand'
+import { getCommandHelp } from '../../vscode/terminalHelp'
 
 type NumberedArticle = {
   number: number
@@ -18,17 +20,34 @@ const CYAN = '\x1b[36m'
 const DIM = '\x1b[2m'
 const RESET = '\x1b[0m'
 
-const NEWS_USAGE = [
-  'news ls              카테고리 목록',
-  'news ls <카테고리>    카테고리의 기사 목록',
-  'news cat <번호>       기사 보기',
-  'news grep <키워드>    제목·내용에서 키워드 검색',
-  'news bookmark <번호>  북마크',
+const NEWS_USAGE: CommandUsage[] = [
+  { syntax: 'news ls', description: '카테고리 목록', example: 'news ls' },
+  {
+    syntax: 'news ls <카테고리>',
+    description: '카테고리의 기사 목록',
+    example: 'news ls 사회',
+  },
+  {
+    syntax: 'news cat <번호>',
+    description: '기사 보기',
+    example: 'news cat 3',
+  },
+  {
+    syntax: 'news grep <키워드>',
+    description: '제목·내용에서 키워드 검색',
+    example: 'news grep 반도체',
+  },
+  {
+    syntax: 'news bookmark <번호>',
+    description: '북마크',
+    example: 'news bookmark 3',
+  },
 ]
 
 // 터미널의 news 명령어. 다른 도메인 명령어도 이 모양을 따라 만든다
 export const newsCommand: TerminalCommand = {
   name: 'news',
+  groupName: '뉴스',
   usage: NEWS_USAGE,
   run: async ([subcommand = '', ...rest], { newsCategories }) =>
     runNewsSubcommand(newsCategories, subcommand, rest.join(' ')),
@@ -53,7 +72,8 @@ function runNewsSubcommand(
   if (subcommand === 'bookmark') {
     return bookmarkArticle(categories, argument)
   }
-  return success(NEWS_USAGE)
+  // 하위 명령이 없거나 모르는 명령이면 'help news'와 같은 사용법을 보여 준다
+  return success(getCommandHelp([{ name: '뉴스', usage: NEWS_USAGE }], 'news'))
 }
 
 function listCategories(categories: NewsCategory[]): CommandResult {
