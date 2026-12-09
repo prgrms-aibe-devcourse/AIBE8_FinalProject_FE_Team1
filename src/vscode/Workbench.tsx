@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { detectPlatform } from './platform'
 import { PlatformContext } from './usePlatform'
 import { ActivityBar } from './ActivityBar'
@@ -14,7 +14,7 @@ import { SearchView } from './SearchView'
 import { StatusBar } from './StatusBar'
 import { TitleBar } from './TitleBar'
 import { useDirtyFiles } from './useDirtyFiles'
-import { useEditorTabs, WELCOME_TAB_ID } from './useEditorTabs'
+import { SETTINGS_TAB_ID, useEditorTabs, WELCOME_TAB_ID } from './useEditorTabs'
 import { useExplorerTree, type ExplorerNodeKind } from './useExplorerTree'
 import { useNewsCategories } from '../domains/news/useNewsCategories'
 import { useTechBlog } from '../domains/blog/useTechBlog'
@@ -44,6 +44,8 @@ import type { NewsLineMatch } from '../domains/news/searchNews'
 import styles from './Workbench.module.css'
 
 const START_CURSOR_POSITION: CursorPosition = { lineNumber: 1, column: 1 }
+// 에디터 처음 글자 크기 (설정 탭 Font Size)
+const DEFAULT_FONT_SIZE = 16
 
 // 경계선을 끌어 바꿀 수 있는 패널 크기(px). 처음 크기는 VSCode 기본 화면과 비슷하게 맞췄다
 const SIDE_BAR_WIDTH: SizeLimits = { initial: 300, min: 170, max: 600 }
@@ -70,8 +72,10 @@ export function Workbench() {
   const [searchViewInput, setSearchViewInput] = useState('')
   // 접속한 OS(Mac / Windows). 화면 모양과 단축키 표기가 이 값을 따른다.
   // [React] useState(함수): 함수를 넘기면 처음 그릴 때 한 번만 실행해 처음 값을 정한다
-  // 설정 탭(#67)의 Title Bar Style에서 바꿀 수 있게 할 예정이라 state로 둔다
-  const [platform] = useState(detectPlatform)
+  // 설정 탭의 Title Bar Style에서 바꿀 수 있다
+  const [platform, setPlatform] = useState(detectPlatform)
+  // 에디터 글자 크기. 설정 탭의 Font Size에서 바꾼다
+  const [fontSize, setFontSize] = useState(DEFAULT_FONT_SIZE)
   // 서비스 소개·후원 창(메뉴 Run)이 열려 있는지
   const [isServiceIntroOpen, setIsServiceIntroOpen] = useState(false)
   // 지금 보고 있는 탭이 뉴스 파일(카테고리 파일·기술 블로그 파일·테크 피드 파일)인지. 이때만 Z 키로 내용을 볼 수 있다
@@ -89,6 +93,28 @@ export function Workbench() {
   const sideBarWidth = useResizableSize(SIDE_BAR_WIDTH)
   const panelHeight = useResizableSize(PANEL_HEIGHT)
   const secondarySideBarWidth = useResizableSize(SECONDARY_SIDE_BAR_WIDTH)
+
+  // ⌘,(윈도우는 Ctrl+,)로 설정 탭을 연다
+  // [React] 의존성 배열에 openTab을 넣어, openTab이 바뀔 때마다(다시 그릴 때마다) 최신 함수로 다시 등록한다
+  const { openTab } = editorTabs
+  useEffect(() => {
+    const openSettingsByShortcut = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.code === 'Comma') {
+        event.preventDefault()
+        openTab(SETTINGS_TAB_ID)
+      }
+    }
+    window.addEventListener('keydown', openSettingsByShortcut)
+    return () => window.removeEventListener('keydown', openSettingsByShortcut)
+  }, [openTab])
+
+  // 설정 탭 Reset Layout: 끌어서 바꾼 크기를 처음으로, 닫은 영역은 다시 연다
+  const resetLayout = () => {
+    sideBarWidth.reset()
+    panelHeight.reset()
+    secondarySideBarWidth.reset()
+    layout.showAllParts()
+  }
 
   // 터미널 cat용 뉴스 재료. 터미널은 스크롤로 더 불러올 수 없어서, 그 파일의 남은 기사를 끝까지 받아 둔다
   const loadAllNewsFileSources = async (
@@ -278,6 +304,15 @@ export function Workbench() {
               geekNews={techFeed.geekNews}
               hackerNews={techFeed.hackerNews}
               onLoadMoreGeekNews={techFeed.loadMoreGeekNews}
+              settings={{
+                fontSize,
+                onFontSizeChange: setFontSize,
+                platform,
+                onPlatformChange: setPlatform,
+                revealMode,
+                onRevealModeChange: setRevealMode,
+                onResetLayout: resetLayout,
+              }}
             />
             {layout.isPanelVisible && (
               <>

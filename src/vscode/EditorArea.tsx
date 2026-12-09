@@ -26,7 +26,8 @@ import {
 } from './NewsEditor'
 import type { AgentTab } from './SecondarySideBar'
 import { EditorTabs } from './EditorTabs'
-import { WELCOME_TAB_ID } from './useEditorTabs'
+import { SettingsPage, type SettingsValues } from './SettingsPage'
+import { isFileTab, SETTINGS_TAB_ID, WELCOME_TAB_ID } from './useEditorTabs'
 import { useShortcutFormatter } from './usePlatform'
 import { WelcomePage } from './WelcomePage'
 import { findProjectFile } from './workspaceFiles'
@@ -59,6 +60,8 @@ type EditorAreaProps = {
   hackerNews: HackerNewsItems
   // GeekNews를 끝까지 스크롤하면 다음 20개를 불러온다 (HN은 개수가 정해져 있어 더 불러오지 않는다)
   onLoadMoreGeekNews: () => void
+  // 설정 탭에서 보고 바꾸는 값. 에디터 글자 크기도 여기서 읽는다
+  settings: SettingsValues
 }
 
 export function EditorArea({
@@ -82,9 +85,8 @@ export function EditorArea({
   geekNews,
   hackerNews,
   onLoadMoreGeekNews,
+  settings,
 }: EditorAreaProps) {
-  const isFileOpen = activeTabId !== undefined && activeTabId !== WELCOME_TAB_ID
-
   return (
     <section className={styles.editorArea}>
       <EditorTabs
@@ -99,7 +101,8 @@ export function EditorArea({
       {activeTabId === WELCOME_TAB_ID && (
         <WelcomePage newsCategories={newsCategories} onOpenFile={onOpenFile} />
       )}
-      {isFileOpen && (
+      {activeTabId === SETTINGS_TAB_ID && <SettingsPage {...settings} />}
+      {isFileTab(activeTabId) && (
         <FileEditor
           newsCategories={newsCategories}
           path={activeTabId}
@@ -110,6 +113,7 @@ export function EditorArea({
           geekNews={geekNews}
           hackerNews={hackerNews}
           onLoadMoreGeekNews={onLoadMoreGeekNews}
+          fontSize={settings.fontSize}
           searchReveal={searchReveal}
           onCursorChange={onCursorChange}
           onContentChange={onContentChange}
@@ -131,6 +135,7 @@ type FileEditorProps = {
   geekNews: GeekNews
   hackerNews: HackerNewsItems
   onLoadMoreGeekNews: () => void
+  fontSize: number
   searchReveal: SearchReveal | undefined
   onCursorChange: (position: CursorPosition) => void
   onContentChange: (path: string, content: string) => void
@@ -153,6 +158,7 @@ function FileEditor({
   geekNews,
   hackerNews,
   onLoadMoreGeekNews,
+  fontSize,
   searchReveal,
   onCursorChange,
   onContentChange,
@@ -259,6 +265,7 @@ function FileEditor({
           path={modelPath}
           languageId={getFileType(fileName).languageId}
           content={toFileContent()}
+          fontSize={fontSize}
           isReadOnly={
             isNewsFile ||
             policyDocument !== undefined ||

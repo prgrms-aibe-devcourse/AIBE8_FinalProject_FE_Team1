@@ -30,6 +30,8 @@ type NewsEditorProps = {
   languageId: string
   content: string
   isReadOnly: boolean
+  // 설정 탭의 Font Size
+  fontSize: number
   searchReveal: SearchReveal | undefined
   onCursorChange: (position: CursorPosition) => void
   onContentChange: (path: string, content: string) => void
@@ -161,8 +163,6 @@ function useEditorReady() {
 const EDITOR_OPTIONS: monaco.editor.IStandaloneEditorConstructionOptions = {
   automaticLayout: true,
   fontFamily: FONT_FAMILY,
-  fontSize: 16,
-  lineHeight: 24,
   minimap: { enabled: true },
   // VSCode 기본값: 괄호를 짝마다 다른 색으로, 들여쓰기 안내선 표시
   bracketPairColorization: { enabled: true },
@@ -178,6 +178,7 @@ export function NewsEditor({
   languageId,
   content,
   isReadOnly,
+  fontSize,
   searchReveal,
   onCursorChange,
   onContentChange,
@@ -312,6 +313,9 @@ export function NewsEditor({
         ...EDITOR_OPTIONS,
         readOnly: isReadOnly,
         domReadOnly: isReadOnly,
+        fontSize,
+        // 줄 높이는 VSCode처럼 글자 크기의 1.5배
+        lineHeight: Math.round(fontSize * 1.5),
       }}
       // 탭을 모두 닫아 에디터가 사라져도 파일 내용(모델)을 지우지 않는다
       keepCurrentModel
