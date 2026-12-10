@@ -35,3 +35,45 @@ export async function getMyInfo(): Promise<Member> {
   const response = await apiClient.get<Member>('/api/members/me')
   return response.data
 }
+
+// 중복 확인 응답. available이 false면 이미 쓰는 값이다
+type AvailabilityResponse = {
+  available: boolean
+}
+
+// GET /api/public/auth/check-email?email= (USER-01). 가입할 수 있는 이메일인지.
+// 형식이 틀리면 서버가 400과 이유("올바른 이메일 형식으로 입력해 주세요.")를 돌려준다
+export async function checkEmailAvailable(email: string): Promise<boolean> {
+  const response = await apiClient.get<AvailabilityResponse>(
+    '/api/public/auth/check-email',
+    { params: { email } },
+  )
+  return response.data.available
+}
+
+// GET /api/public/auth/check-nickname?nickname= (USER-01). 쓸 수 있는 닉네임인지
+export async function checkNicknameAvailable(
+  nickname: string,
+): Promise<boolean> {
+  const response = await apiClient.get<AvailabilityResponse>(
+    '/api/public/auth/check-nickname',
+    { params: { nickname } },
+  )
+  return response.data.available
+}
+
+// 회원가입에 보내는 값 (백엔드 SignupRequest)
+export type SignupRequest = {
+  email: string
+  password: string
+  nickname: string
+}
+
+// POST /api/public/auth/signup (USER-01). 가입만 하고 로그인은 하지 않는다 (가입 뒤 다시 로그인)
+export async function signup(request: SignupRequest): Promise<Member> {
+  const response = await apiClient.post<Member>(
+    '/api/public/auth/signup',
+    request,
+  )
+  return response.data
+}

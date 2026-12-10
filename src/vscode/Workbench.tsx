@@ -24,6 +24,7 @@ import { useExplorerTree, type ExplorerNodeKind } from './useExplorerTree'
 import { useNewsCategories } from '../domains/news/useNewsCategories'
 import { useAuth } from '../domains/member/useAuth'
 import { useSignInFlow } from '../domains/member/useSignInFlow'
+import { useSignUpFlow } from '../domains/member/useSignUpFlow'
 import { useTechBlog } from '../domains/blog/useTechBlog'
 import { TECH_BLOG_FILE_PATH } from '../domains/blog/techBlogFile'
 import { useTechFeed } from '../domains/techfeed/useTechFeed'
@@ -92,7 +93,16 @@ export function Workbench() {
   // 로그인 상태(비로그인 / 로그인 + 내 정보)와 로그인·로그아웃 함수
   const auth = useAuth()
   // 로그인 선택창 (화면 위쪽 Quick Pick). step이 있을 때만 화면에 보인다
-  const signInFlow = useSignInFlow({ signIn: auth.signIn })
+  const signInFlow = useSignInFlow({
+    signIn: auth.signIn,
+    onSignUp: () => signUpFlow.open(),
+  })
+  // 회원가입 선택창. 가입이 끝나면 로그인 선택창(비밀번호 단계)으로 넘긴다
+  const signUpFlow = useSignUpFlow({
+    onOpenTermsOfService: () => editorTabs.openTab(TERMS_OF_SERVICE_TAB_ID),
+    onOpenPrivacyPolicy: () => editorTabs.openTab(PRIVACY_POLICY_TAB_ID),
+    onSignedUp: (email) => signInFlow.openAfterSignUp(email),
+  })
   const [cursorPosition, setCursorPosition] = useState(START_CURSOR_POSITION)
   const [agentTab, setAgentTab] = useState<AgentTab>('codex')
   const [searchReveal, setSearchReveal] = useState<SearchReveal>()
@@ -305,6 +315,7 @@ export function Workbench() {
             onOpenCommandPalette={layout.openCommandPalette}
             onOpenSettings={openSettings}
             onSignIn={signInFlow.open}
+            onSignUp={signUpFlow.open}
             isSignedIn={auth.authState.status === 'signedIn'}
             accountName={
               auth.authState.status === 'signedIn'
@@ -430,11 +441,19 @@ export function Workbench() {
             onClose={layout.closeCommandPalette}
           />
         )}
+        {/* 로그인·회원가입 선택창. 한 번에 하나만 열린다 */}
         {signInFlow.step && (
           <QuickInput
             step={signInFlow.step}
             isBusy={signInFlow.isBusy}
             onClose={signInFlow.close}
+          />
+        )}
+        {signUpFlow.step && (
+          <QuickInput
+            step={signUpFlow.step}
+            isBusy={signUpFlow.isBusy}
+            onClose={signUpFlow.close}
           />
         )}
         {/* [React] isServiceIntroOpen이 true일 때만 서비스 소개 창을 그린다 */}

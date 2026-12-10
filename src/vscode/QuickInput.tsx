@@ -11,9 +11,20 @@ export type QuickPickItem = {
   onSelect: () => void
 }
 
+// 체크 단계의 항목 한 줄 (예: 이용약관 동의)
+// - isRequired: 꼭 체크해야 OK를 누를 수 있다
+// - action: 줄 오른쪽 글자 버튼 (예: '열어 보기' → 약관 탭)
+export type QuickCheckItem = {
+  id: string
+  label: string
+  isRequired?: boolean
+  action?: { label: string; onClick: () => void }
+}
+
 // 선택창 한 단계. 모든 단계가 위쪽 제목 줄(← 뒤로, 제목, 1/2)을 같이 쓴다
 // - pick: 항목 고르기 (입력창에 글자를 치면 항목이 걸러진다)
 // - input: 글자 입력. Enter를 누르면 onAccept에 입력값을 넘긴다
+// - check: 체크박스 여러 개 + OK 버튼 (VSCode Quick Pick의 여러 개 고르기 모양)
 type QuickInputStepBase = {
   // 단계마다 다른 이름. 이름이 바뀌면 입력창을 비운다 (아래 key 설명)
   id: string
@@ -39,6 +50,12 @@ export type QuickInputStep = QuickInputStepBase &
         // 처음 입력칸에 넣어 둘 값 (← 뒤로 왔을 때 앞에서 쓴 값)
         initialValue?: string
         onAccept: (value: string) => void
+      }
+    | {
+        kind: 'check'
+        items: QuickCheckItem[]
+        // OK를 누르면 체크한 항목 id 목록을 넘긴다
+        onAccept: (checkedIds: string[]) => void
       }
   )
 
@@ -87,18 +104,27 @@ export function QuickInput({ step, isBusy = false, onClose }: QuickInputProps) {
         </div>
         {/* 요청 중일 때 보이는 얇은 진행 막대 */}
         {isBusy && <div className={styles.progressBar} />}
-        {/* [React] 조건 ? A : B: 단계 종류가 pick이면 고르기 화면, 아니면 입력 화면을 그린다 */}
+        {/* [React] 조건 && 요소를 세 번: 단계 종류(pick·input·check)에 맞는 화면 하나만 그린다 */}
         {/* [React] key가 바뀌면 React는 안의 컴포넌트를 새로 만든다.
-            단계가 바뀔 때마다 입력칸 글자·고른 줄이 처음 상태로 돌아간다 */}
-        {step.kind === 'pick' ? (
+            단계가 바뀔 때마다 입력칸 글자·고른 줄·체크가 처음 상태로 돌아간다 */}
+        {step.kind === 'pick' && (
           <PickStep
             key={step.id}
             step={step}
             isBusy={isBusy}
             onClose={onClose}
           />
-        ) : (
+        )}
+        {step.kind === 'input' && (
           <InputStep
+            key={step.id}
+            step={step}
+            isBusy={isBusy}
+            onClose={onClose}
+          />
+        )}
+        {step.kind === 'check' && (
+          <CheckStep
             key={step.id}
             step={step}
             isBusy={isBusy}
@@ -131,6 +157,11 @@ function PickStep({ step, isBusy, onClose }: PickStepProps) {
   // - Esc: 닫기 / ↑↓: 파란 줄을 위아래로 (목록 끝에서 멈춘다) / Enter: 파란 줄 항목 고르기
   // [React] setActiveIndex((index) => ...): 바로 앞 값을 받아 새 값을 만드는 방식. 빠르게 여러 번 눌러도 값이 꼬이지 않는다
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    // 한글을 조합하는 중에 누른 키(예: '테스터'의 마지막 글자를 끝내는 Enter)는 건너뛴다.
+    // 안 막으면 Enter 한 번에 조합 끝 + 다음 단계가 겹쳐 요청이 두 번 갈 수 있다
+    if (event.nativeEvent.isComposing) {
+      return
+    }
     if (event.key === 'Escape') {
       onClose()
     } else if (event.key === 'ArrowDown') {
@@ -212,6 +243,11 @@ function InputStep({ step, isBusy, onClose }: InputStepProps) {
 
   // Esc: 닫기 / Enter: 입력값을 부모에게 넘긴다 (요청 중이면 무시해서 두 번 보내지 않는다)
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    // 한글을 조합하는 중에 누른 키(예: '테스터'의 마지막 글자를 끝내는 Enter)는 건너뛴다.
+    // 안 막으면 Enter 한 번에 조합 끝 + 다음 단계가 겹쳐 요청이 두 번 갈 수 있다
+    if (event.nativeEvent.isComposing) {
+      return
+    }
     if (event.key === 'Escape') {
       onClose()
     } else if (event.key === 'Enter' && !isBusy) {
@@ -244,5 +280,97 @@ function InputStep({ step, isBusy, onClose }: InputStepProps) {
         step.prompt && <div className={styles.prompt}>{step.prompt}</div>
       )}
     </>
+  )
+}
+
+type CheckStepProps = {
+  step: Extract<QuickInputStep, { kind: 'check' }>
+  isBusy: boolean
+  onClose: () => void
+}
+
+// 체크 단계. 필수 항목을 모두 체크해야 OK 버튼이 눌린다 (와이어프레임 P-12b 약관 동의)
+function CheckStep({ step, isBusy, onClose }: CheckStepProps) {
+  // [React] useState: 체크한 항목 id 목록. 체크박스를 누를 때마다 바뀌고, OK 버튼이 켜질지 다시 계산된다
+  const [checkedIds, setCheckedIds] = useState<string[]>([])
+  // 필수 항목이 모두 체크됐는지. false면 OK 버튼이 흐리게 막힌다
+  const canAccept = step.items.every(
+    (item) => !item.isRequired || checkedIds.includes(item.id),
+  )
+
+  // 체크돼 있으면 빼고, 아니면 넣는다
+  const toggle = (id: string) => {
+    setCheckedIds((ids) =>
+      ids.includes(id)
+        ? ids.filter((checkedId) => checkedId !== id)
+        : [...ids, id],
+    )
+  }
+
+  // OK: 요청 중이 아니고 필수를 다 체크했을 때만 체크한 목록을 넘긴다
+  const accept = () => {
+    if (canAccept && !isBusy) {
+      step.onAccept(checkedIds)
+    }
+  }
+
+  return (
+    // 선택창 안 어디서든 Esc를 누르면 닫는다 (체크박스에 포커스가 있을 때도)
+    <div
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') {
+          onClose()
+        }
+      }}
+    >
+      <ul className={styles.list}>
+        {/* [React] 배열.map: 항목마다 체크박스 줄을 하나씩 만든다 */}
+        {step.items.map((item, index) => (
+          <li key={item.id} className={styles.item}>
+            {/* <label>로 감싸면 글자를 눌러도 체크박스가 눌린다 */}
+            <label className={styles.checkLabel}>
+              <input
+                type="checkbox"
+                className={styles.checkbox}
+                checked={checkedIds.includes(item.id)}
+                disabled={isBusy}
+                // 첫 번째 체크박스에 바로 포커스 → Space로 체크, Tab으로 다음 칸
+                autoFocus={index === 0}
+                onChange={() => toggle(item.id)}
+              />
+              <span>{item.label}</span>
+              {item.isRequired && (
+                <span className={styles.description}>(필수)</span>
+              )}
+            </label>
+            {/* 줄 오른쪽 글자 버튼. 있을 때만 그린다 */}
+            {item.action && (
+              <button
+                type="button"
+                className={styles.linkButton}
+                onClick={item.action.onClick}
+              >
+                {item.action.label}
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {step.errorMessage && (
+        <div className={styles.errorMessage} role="alert">
+          {step.errorMessage}
+        </div>
+      )}
+      <div className={styles.buttons}>
+        <button
+          type="button"
+          className={styles.okButton}
+          disabled={!canAccept || isBusy}
+          onClick={accept}
+        >
+          OK
+        </button>
+      </div>
+    </div>
   )
 }
