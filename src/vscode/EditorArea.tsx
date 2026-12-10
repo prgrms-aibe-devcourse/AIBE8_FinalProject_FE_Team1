@@ -79,6 +79,8 @@ type EditorAreaProps = {
   // 마이페이지 탭에 보여 줄 내 정보 (비로그인이면 undefined)와 닉네임 바꾸기
   member: Member | undefined
   onNicknameChange: (nickname: string) => Promise<void>
+  // 마이페이지 Delete Account → 회원 탈퇴
+  onWithdraw: (password: string) => Promise<void>
 }
 
 export type SettingsOpenRequest = { section: SettingSection; id: number }
@@ -108,6 +110,7 @@ export function EditorArea({
   settingsOpenRequest,
   member,
   onNicknameChange,
+  onWithdraw,
 }: EditorAreaProps) {
   return (
     <section className={styles.editorArea}>
@@ -133,7 +136,11 @@ export function EditorArea({
       )}
       {/* [React] 마이페이지 탭을 보고 있을 때만 그린다 */}
       {activeTabId === MY_PAGE_TAB_ID && (
-        <MyPage member={member} onNicknameChange={onNicknameChange} />
+        <MyPage
+          member={member}
+          onNicknameChange={onNicknameChange}
+          onWithdraw={onWithdraw}
+        />
       )}
       {isFileTab(activeTabId) && (
         <FileEditor
