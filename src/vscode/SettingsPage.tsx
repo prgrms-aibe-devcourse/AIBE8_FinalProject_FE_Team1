@@ -8,7 +8,7 @@ import type { Platform } from './platform'
 import type { RevealMode } from './useRevealKey'
 import styles from './SettingsPage.module.css'
 
-// 설정 탭에서 바꿀 수 있는 값과 바꾸는 함수. 값은 Workbench가 가지고 있다
+// 설정 모달에서 바꿀 수 있는 값과 바꾸는 함수. 값은 Workbench가 가지고 있다
 export type SettingsValues = {
   colorTheme: ColorTheme
   onColorThemeChange: (colorTheme: ColorTheme) => void
@@ -43,7 +43,7 @@ const SECTIONS: SettingSection[] = [
   'Editor',
 ]
 
-// VSCode Settings 탭 모양 (와이어프레임 P-09a). 왼쪽 목차, 위쪽 검색, 오른쪽 설정 목록
+// VSCode Settings 모양 (와이어프레임 P-09a). 모달(ModalEditor) 안에 뜬다 (#134). 왼쪽 목차, 위쪽 검색, 오른쪽 설정 목록
 // initialSection: 처음 보여 줄 목차 (톱니바퀴 메뉴 Themes → Appearance)
 export function SettingsPage({
   initialSection,

@@ -36,18 +36,6 @@ export function Dialog({
     firstButtonRef.current?.focus()
   }, [])
 
-  // Esc를 누르면 닫는다. 창이 닫히면 등록한 이벤트를 지운다
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose()
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    // [React] return 함수는 창이 화면에서 사라질 때 실행된다
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [onClose])
-
   return (
     // 뒤 화면을 어둡게 덮는 판. 판을 누르면 닫고, 창 안을 누른 것은 판까지 전달되지 않게 막는다
     <div className={styles.backdrop} onClick={onClose}>
@@ -56,7 +44,17 @@ export function Dialog({
         role="dialog"
         aria-modal="true"
         aria-label={title}
+        // tabIndex={-1}: 창 안의 글자를 눌러도 포커스가 창에 남아 Esc를 계속 받는다
+        tabIndex={-1}
         onClick={(event) => event.stopPropagation()}
+        // [React] onKeyDown: 창 안에 포커스가 있을 때 Esc를 누르면 닫는다.
+        // stopPropagation: 이 창이 설정·마이페이지 모달(ModalEditor) 위에 떠 있을 때, 모달까지 같이 닫히지 않게 여기서 멈춘다
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            event.stopPropagation()
+            onClose()
+          }
+        }}
       >
         <i
           className={`codicon codicon-${icon} ${
