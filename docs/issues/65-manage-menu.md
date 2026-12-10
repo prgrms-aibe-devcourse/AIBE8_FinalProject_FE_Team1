@@ -26,12 +26,25 @@
  → SettingsPage key가 바뀌어 Appearance 목차로 처음부터 그림
 ```
 
+## 로그인 메뉴 (두 번째 PR)
+
+- 로그인하면 맨 아래 두 줄이 Sign In·Sign Up → **Friends·Sign Out**으로 바뀐다 (와이어프레임 P-07).
+- `ActivityBar`가 `isSignedIn`·`onSignOut`을 받고, `getManageMenuItems`가 `isSignedIn`에 따라 두 줄을 고른다.
+- Sign Out → `useAuth.signOut` → `POST /api/public/auth/logout` → 비로그인 상태 (메뉴가 다시 Sign In·Sign Up).
+
+```
+사용자: 톱니바퀴 → Sign Out
+ → Workbench: auth.signOut()
+ → api/member.ts logout: POST /api/public/auth/logout (쿠키 삭제)
+ → authState = signedOut → 톱니바퀴 메뉴가 Sign In·Sign Up으로
+```
+
 ## 헷갈리기 쉬운 것
 
 - 톱니바퀴 클릭에서 `event.stopPropagation()`을 하는 이유: 메뉴는 "창 아무 곳이나 누르면 닫기"를 듣고 있어서, 여는 클릭이 그대로 올라가면 바로 닫힐 수 있다.
 
 ## 한계·다음 이슈
 
-- Sign In·Sign Up은 눌러도 메뉴만 닫힌다. 로그인 선택창(#73)이 생기면 연결한다.
-- 로그인 메뉴(Friends·Sign Out)는 로그인(#74)이 생긴 뒤 이 이슈에서 마저 한다.
+- Sign In은 로그인 선택창(#73), Sign Out은 로그아웃(#74)에 연결했다.
+- Sign Up은 회원가입(#75), Friends는 마이페이지 친구 항목(#81)이 생기면 연결한다. 지금은 눌러도 메뉴만 닫힌다.
 - Folder Structure Theme·File Icon Theme은 지금 Appearance 목차로만 간다 (#70·#71에서 설정 항목 추가).
