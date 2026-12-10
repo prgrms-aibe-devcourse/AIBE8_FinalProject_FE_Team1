@@ -42,10 +42,13 @@ export type QuickInputStep = QuickInputStepBase &
       }
   )
 
+// [React] props: 부모(Workbench)가 이 컴포넌트에 넘겨주는 값
 type QuickInputProps = {
+  // 지금 보여 줄 단계. 부모가 다른 단계를 넘기면 화면이 그 단계로 바뀐다
   step: QuickInputStep
   // 서버에 요청을 보내는 동안 true. 입력을 막고 위쪽에 진행 막대를 보여 준다
   isBusy?: boolean
+  // 선택창을 닫을 때 (Esc, 바깥 클릭)
   onClose: () => void
 }
 
@@ -84,6 +87,7 @@ export function QuickInput({ step, isBusy = false, onClose }: QuickInputProps) {
         </div>
         {/* 요청 중일 때 보이는 얇은 진행 막대 */}
         {isBusy && <div className={styles.progressBar} />}
+        {/* [React] 조건 ? A : B: 단계 종류가 pick이면 고르기 화면, 아니면 입력 화면을 그린다 */}
         {/* [React] key가 바뀌면 React는 안의 컴포넌트를 새로 만든다.
             단계가 바뀔 때마다 입력칸 글자·고른 줄이 처음 상태로 돌아간다 */}
         {step.kind === 'pick' ? (
@@ -118,31 +122,40 @@ function PickStep({ step, isBusy, onClose }: PickStepProps) {
   // [React] useState: 입력칸 글자와, 지금 파란 줄로 표시된 항목 번호
   const [filter, setFilter] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
+  // 입력칸 글자가 이름에 들어간 항목만 남긴다 (대소문자 구분 없이). 글자를 칠 때마다 다시 계산된다
   const items = step.items.filter((item) =>
     item.label.toLowerCase().includes(filter.trim().toLowerCase()),
   )
 
+  // 입력칸에서 키를 누를 때마다 실행된다
+  // - Esc: 닫기 / ↑↓: 파란 줄을 위아래로 (목록 끝에서 멈춘다) / Enter: 파란 줄 항목 고르기
+  // [React] setActiveIndex((index) => ...): 바로 앞 값을 받아 새 값을 만드는 방식. 빠르게 여러 번 눌러도 값이 꼬이지 않는다
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Escape') {
       onClose()
     } else if (event.key === 'ArrowDown') {
+      // 브라우저 기본 동작(입력칸 안 커서 이동)을 막는다
       event.preventDefault()
       setActiveIndex((index) => Math.min(index + 1, items.length - 1))
     } else if (event.key === 'ArrowUp') {
+      // 위쪽 화살표는 커서를 맨 앞으로 보내므로 막는다
       event.preventDefault()
       setActiveIndex((index) => Math.max(index - 1, 0))
     } else if (event.key === 'Enter' && !isBusy) {
+      // ?.: 걸러진 항목이 없으면(undefined) 아무것도 하지 않는다
       items[activeIndex]?.onSelect()
     }
   }
 
   return (
     <>
+      {/* [React] value + onChange: 입력칸 글자를 state(filter)와 묶는다. 글자를 치면 filter가 바뀌고 목록이 다시 그려진다 */}
       <input
         className={styles.input}
         value={filter}
         placeholder={step.placeholder}
         readOnly={isBusy}
+        // 선택창이 열리자마자 바로 칠 수 있게 입력칸에 커서를 둔다
         autoFocus
         onChange={(event) => {
           setFilter(event.target.value)
@@ -151,6 +164,7 @@ function PickStep({ step, isBusy, onClose }: PickStepProps) {
         }}
         onKeyDown={handleKeyDown}
       />
+      {/* [React] 조건 && 요소: 오류 메시지가 있을 때만 빨간 상자를 그린다 */}
       {step.errorMessage && (
         <div className={styles.errorMessage} role="alert">
           {step.errorMessage}
@@ -166,6 +180,7 @@ function PickStep({ step, isBusy, onClose }: PickStepProps) {
             className={index === activeIndex ? styles.activeItem : styles.item}
             // 마우스를 올린 줄을 파란 줄로 바꾼다 (VSCode와 같다)
             onMouseMove={() => setActiveIndex(index)}
+            // 요청 중이 아닐 때만 고른다
             onClick={() => !isBusy && item.onSelect()}
           >
             {item.icon && <i className={`codicon codicon-${item.icon}`} />}
@@ -175,6 +190,7 @@ function PickStep({ step, isBusy, onClose }: PickStepProps) {
             )}
           </li>
         ))}
+        {/* 걸러서 남은 항목이 없으면 안내 한 줄 */}
         {items.length === 0 && (
           <li className={styles.empty}>No matching results</li>
         )}
@@ -191,8 +207,10 @@ type InputStepProps = {
 
 // 글자 입력 단계. Enter를 누르면 입력값을 넘기고, 다음 단계로 갈지·오류를 띄울지는 부르는 쪽이 정한다
 function InputStep({ step, isBusy, onClose }: InputStepProps) {
+  // [React] useState: 입력칸 글자. 처음 값은 앞에서 쓴 값(← 뒤로 왔을 때) 또는 빈칸
   const [value, setValue] = useState(step.initialValue ?? '')
 
+  // Esc: 닫기 / Enter: 입력값을 부모에게 넘긴다 (요청 중이면 무시해서 두 번 보내지 않는다)
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Escape') {
       onClose()
@@ -203,6 +221,7 @@ function InputStep({ step, isBusy, onClose }: InputStepProps) {
 
   return (
     <>
+      {/* 오류가 있으면 입력칸 테두리를 빨간색(invalidInput)으로 바꾼다 */}
       <input
         className={step.errorMessage ? styles.invalidInput : styles.input}
         type={step.isPassword ? 'password' : 'text'}
@@ -216,7 +235,7 @@ function InputStep({ step, isBusy, onClose }: InputStepProps) {
         onChange={(event) => setValue(event.target.value)}
         onKeyDown={handleKeyDown}
       />
-      {/* 오류가 있으면 빨간 상자, 없으면 흐린 안내 문구 */}
+      {/* [React] 조건 ? A : B: 오류가 있으면 빨간 상자, 없으면 흐린 안내 문구(안내 문구가 있을 때만) */}
       {step.errorMessage ? (
         <div className={styles.errorMessage} role="alert">
           {step.errorMessage}

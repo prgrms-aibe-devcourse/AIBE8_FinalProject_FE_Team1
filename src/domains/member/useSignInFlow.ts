@@ -15,6 +15,7 @@ export function useSignInFlow() {
   const [email, setEmail] = useState('')
   const [errorMessage, setErrorMessage] = useState<string>()
 
+  // 다음 단계로 바꾼다. 앞 단계의 오류 메시지는 지운다. undefined를 넘기면 선택창이 닫힌다
   const goTo = (nextStage: SignInStage | undefined) => {
     setStage(nextStage)
     setErrorMessage(undefined)
@@ -28,6 +29,7 @@ export function useSignInFlow() {
 
   const close = () => goTo(undefined)
 
+  // 이메일 단계에서 Enter. 앞뒤 빈칸을 지우고, 비어 있으면 오류를 띄우고 그 단계에 머문다
   const acceptEmail = (value: string) => {
     const trimmedEmail = value.trim()
     if (trimmedEmail === '') {
@@ -45,6 +47,8 @@ export function useSignInFlow() {
     }
   }
 
+  // 지금 단계(stage)를 선택창이 그릴 수 있는 모양(QuickInputStep)으로 바꾼다.
+  // [React] 컴포넌트가 다시 그려질 때마다 실행되므로, stage·email·errorMessage가 바뀌면 화면도 따라 바뀐다
   const toStep = (): QuickInputStep | undefined => {
     switch (stage) {
       case 'choose':
@@ -91,6 +95,7 @@ export function useSignInFlow() {
           onAccept: acceptPassword,
           errorMessage,
         }
+      // 선택창이 닫힌 상태
       case undefined:
         return undefined
     }
