@@ -1,7 +1,7 @@
 import type { TechBlogArticle } from '../../api/techBlog'
 
-// 기술 블로그 파일은 탐색기의 src/tech-blog 폴더 안에 하나만 있다 (요구사항 BLOG-01)
-export const TECH_BLOG_FILE_PATH = 'src/tech-blog/techBlog.tsx'
+// 기술 블로그 파일은 탐색기의 tech-blog 폴더 안에 하나만 있다 (요구사항 BLOG-01).
+// 파일 경로는 폴더 구조 테마마다 달라서 vscode/workspaceLayout.ts가 정한다 (#137)
 
 // 기술 블로그 파일 안의 배열 이름. 에디터 위 경로 표시줄(src > tech-blog > techBlog.tsx > 기술_블로그)에도 보인다
 export const TECH_BLOG_VARIABLE_NAME = '기술_블로그'

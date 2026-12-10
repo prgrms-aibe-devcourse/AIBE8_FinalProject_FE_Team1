@@ -8,7 +8,8 @@ import {
   type ExplorerNode,
   type ExplorerNodeKind,
 } from './useExplorerTree'
-import { INITIALLY_OPEN_FOLDER_PATHS, WORKSPACE_NAME } from './workspaceFiles'
+import { WORKSPACE_NAME } from './workspaceFiles'
+import { useWorkspaceLayout } from './workspaceLayout'
 import styles from './ExplorerView.module.css'
 
 type ExplorerViewProps = {
@@ -48,9 +49,11 @@ export function ExplorerView({
   onRenameNode,
   onDeleteNode,
 }: ExplorerViewProps) {
+  // 지금 폴더 구조 테마의 파일 배치 (처음에 펼쳐 둘 폴더)
+  const layout = useWorkspaceLayout()
   const [isWorkspaceOpen, setIsWorkspaceOpen] = useState(true)
   const [openFolderPaths, setOpenFolderPaths] = useState(
-    () => new Set(INITIALLY_OPEN_FOLDER_PATHS),
+    () => new Set(layout.initiallyOpenFolderPaths),
   )
   const [selectedPath, setSelectedPath] = useState<string>()
   const [editing, setEditing] = useState<Editing>()

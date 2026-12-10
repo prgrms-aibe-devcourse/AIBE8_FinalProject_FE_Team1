@@ -1,16 +1,12 @@
 import type { NewsCategory } from '../domains/news/useNewsCategories'
-import { findNewsCategory } from '../domains/news/newsFiles'
 import { findPolicyDocument } from '../domains/policy/policyDocuments'
 import { REALTIME_NEWS_VARIABLE_NAME } from '../domains/news/toNewsFileContent'
 import {
-  TECH_BLOG_FILE_PATH,
   TECH_BLOG_VARIABLE_NAME,
   type TechBlog,
 } from '../domains/blog/techBlogFile'
 import {
-  GEEKNEWS_FILE_PATH,
   GEEKNEWS_VARIABLE_NAME,
-  HACKER_NEWS_FILE_PATH,
   HACKER_NEWS_TOP_VARIABLE_NAME,
   type GeekNews,
 } from '../domains/techfeed/techFeedFiles'
@@ -30,7 +26,7 @@ import type { ColorTheme } from './colorThemes'
 import { isFileTab, WELCOME_TAB_ID } from './useEditorTabs'
 import { useShortcutFormatter } from './usePlatform'
 import { WelcomePage } from './WelcomePage'
-import { findProjectFile } from './workspaceFiles'
+import { useWorkspaceLayout } from './workspaceLayout'
 import styles from './EditorArea.module.css'
 
 type EditorAreaProps = {
@@ -168,10 +164,12 @@ function FileEditor({
   onContentChange,
   onSave,
 }: FileEditorProps) {
-  const newsCategory = findNewsCategory(newsCategories, path)
-  const isTechBlogFile = path === TECH_BLOG_FILE_PATH
-  const isGeekNewsFile = path === GEEKNEWS_FILE_PATH
-  const isHackerNewsFile = path === HACKER_NEWS_FILE_PATH
+  // 지금 폴더 구조 테마의 파일 배치. 이 경로가 어떤 파일인지(뉴스·기술 블로그·테크 피드·프로젝트 파일) 여기서 알아낸다
+  const layout = useWorkspaceLayout()
+  const newsCategory = layout.findNewsCategory(newsCategories, path)
+  const isTechBlogFile = path === layout.techBlogFilePath
+  const isGeekNewsFile = path === layout.geekNewsFilePath
+  const isHackerNewsFile = path === layout.hackerNewsFilePath
   // 위장 코드 + Z 키로 보는 파일인지: 뉴스 카테고리 파일, 기술 블로그 파일, 테크 피드 파일
   const isNewsFile =
     newsCategory !== undefined ||
@@ -185,7 +183,7 @@ function FileEditor({
   // 이용약관·개인정보처리방침 탭이면 그 문서, 아니면 undefined
   const policyDocument = findPolicyDocument(path)
   // package.json, src/App.tsx 같은 가짜 프로젝트 파일이면 그 파일, 아니면 undefined
-  const projectFile = findProjectFile(path)
+  const projectFile = layout.findProjectFile(path)
   // 약관 탭 id('policy://이용약관.md')는 폴더 경로가 아니므로 파일 이름만 보여준다
   const pathSegments = policyDocument
     ? [policyDocument.fileName]
@@ -199,12 +197,11 @@ function FileEditor({
       return toDisguiseCode(fileName)
     }
     // 뉴스 배열은 터미널 cat과 같은 함수로 만든다 (newsFileContent.ts)
-    const newsContent = toNewsFileContentByPath(path, {
-      newsCategories,
-      techBlog,
-      geekNews,
-      hackerNews,
-    })
+    const newsContent = toNewsFileContentByPath(
+      path,
+      { newsCategories, techBlog, geekNews, hackerNews },
+      layout,
+    )
     if (newsContent !== undefined) {
       return newsContent
     }

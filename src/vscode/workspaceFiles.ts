@@ -1,6 +1,6 @@
 // 탐색기에 보이는 "가짜 React 프로젝트"의 폴더와 파일.
 // 남이 화면을 봐도 평범한 React(Vite) 프로젝트를 여는 중으로 보이게 한다 (와이어프레임 P-01 ③)
-// 뉴스 카테고리 파일은 여기가 아니라 domains/news/newsFiles.ts가 만든다
+// 뉴스·기술 블로그·테크 피드 파일의 경로는 workspaceLayout.ts가 정한다
 
 // 워크스페이스(프로젝트 폴더) 이름. 탐색기 맨 위, 타이틀바 검색창, 터미널 프롬프트에 보인다
 export const WORKSPACE_NAME = 'readme'
@@ -11,21 +11,9 @@ export type ProjectFile = {
   content: string
 }
 
-// 처음부터 있는 폴더. 뉴스(news)·기술블로그(tech-blog)·테크 피드(techfeed, 안에 언어별 ko·en)·채용공고(jobs) 폴더는 src 안에 둔다
-// tech-blog 안의 파일은 domains/blog/techBlogFile.ts가, techfeed 안의 파일은 domains/techfeed/techFeedFiles.ts가, jobs 안의 파일은 #61에서 채운다
-export const PROJECT_FOLDER_PATHS = [
-  'node_modules',
-  'public',
-  'src',
-  'src/tech-blog',
-  'src/techfeed',
-  'src/techfeed/ko',
-  'src/techfeed/en',
-  'src/jobs',
-]
-
-// 화면을 처음 열었을 때 펼쳐 둘 폴더
-export const INITIALLY_OPEN_FOLDER_PATHS = ['src', 'src/news']
+// 안에 파일이 없어도 보여 줄 폴더. 파일이 들어 있는 폴더(src, src/news, src/tech-blog …)는 탐색기가 경로로 알아서 만든다
+// jobs 안의 파일은 채용공고(#61)에서 채운다
+export const PROJECT_FOLDER_PATHS = ['node_modules', 'public', 'src/jobs']
 
 export const PROJECT_FILES: ProjectFile[] = [
   {
@@ -162,8 +150,3 @@ createRoot(document.getElementById('root')!).render(
 `,
   },
 ]
-
-// 경로로 프로젝트 파일을 찾는다. 프로젝트 파일이 아니면 undefined
-export function findProjectFile(path: string): ProjectFile | undefined {
-  return PROJECT_FILES.find((file) => file.path === path)
-}

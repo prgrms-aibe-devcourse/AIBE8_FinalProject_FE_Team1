@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Command } from 'cmdk'
 import type { NewsCategory } from '../domains/news/useNewsCategories'
-import { toNewsFilePath } from '../domains/news/newsFiles'
 import {
   findPathCandidates,
   findPathCategories,
@@ -11,6 +10,7 @@ import {
   type NewsLineMatch,
 } from '../domains/news/searchNews'
 import { FileIcon } from './FileIcon'
+import { useWorkspaceLayout } from './workspaceLayout'
 import styles from './CommandPalette.module.css'
 
 type CommandPaletteProps = {
@@ -31,6 +31,8 @@ export function CommandPalette({
   onSelectMatch,
   onClose,
 }: CommandPaletteProps) {
+  // 지금 폴더 구조 테마의 파일 배치 (파일 경로·이름을 여기서 계산한다)
+  const layout = useWorkspaceLayout()
   // [React] useState: 입력창 글자. 경로 후보를 고르면 'news/ai:'로 바꿔 넣는다
   const [input, setInput] = useState('')
   const { path, keyword } = parseNewsSearchQuery(input)
@@ -39,7 +41,11 @@ export function CommandPalette({
     path === undefined
       ? newsCategories
       : findPathCategories(newsCategories, path)
-  const matches = searchNewsLines(searchCategories, keyword)
+  const matches = searchNewsLines(
+    searchCategories,
+    keyword,
+    layout.newsFilePath,
+  )
   const isInputEmpty = input.trim() === ''
   // 경로만 입력했을 때(키워드 전) 보여 줄 파일 후보
   const pathCandidates =
@@ -49,7 +55,7 @@ export function CommandPalette({
 
   // 경로 후보를 고르면 파일을 열고, 입력창에 'news/ai:'를 남겨 바로 키워드를 이어 칠 수 있게 한다
   const selectPathCandidate = (category: NewsCategory) => {
-    onOpenFileKeepingPalette(toNewsFilePath(category))
+    onOpenFileKeepingPalette(layout.newsFilePath(category))
     setInput(`${toNewsSearchPath(category)}:`)
   }
 
@@ -84,11 +90,14 @@ export function CommandPalette({
                 key={category.fileName}
                 value={category.fileName}
                 className={styles.item}
-                onSelect={() => onOpenFile(toNewsFilePath(category))}
+                onSelect={() => onOpenFile(layout.newsFilePath(category))}
               >
-                <FileIcon fileName={category.fileName} />
-                <span>{category.fileName}</span>
-                <span className={styles.description}>src</span>
+                <FileIcon fileName={layout.newsFileName(category)} />
+                <span>{layout.newsFileName(category)}</span>
+                {/* VSCode처럼 파일이 있는 폴더 경로를 흐리게 보여 준다 */}
+                <span className={styles.description}>
+                  {layout.newsFolderPath}
+                </span>
               </Command.Item>
             ))}
 
@@ -99,7 +108,7 @@ export function CommandPalette({
               className={styles.item}
               onSelect={() => selectPathCandidate(category)}
             >
-              <FileIcon fileName={category.fileName} />
+              <FileIcon fileName={layout.newsFileName(category)} />
               <span>{toNewsSearchPath(category)}</span>
               <span className={styles.description}>{category.name}</span>
             </Command.Item>
