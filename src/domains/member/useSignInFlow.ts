@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { toErrorMessage, toErrorResponse } from '../../api/client'
 import type { QuickInputStep } from '../../vscode/QuickInput'
+import { GOOGLE_LOGIN_ERROR_MESSAGE, startGoogleLogin } from './googleLogin'
 
 // 로그인 선택창의 단계 (와이어프레임 P-11)
 // - choose: 로그인 방법 고르기 (이메일 / Google / 회원가입)
@@ -24,13 +25,16 @@ export function useSignInFlow({
   restoreAccount,
   onSignUp,
 }: SignInFlowOptions) {
-  // [React] useState: 지금 단계. undefined면 선택창이 닫혀 있다
-  const [stage, setStage] = useState<SignInStage>()
+  // [React] useState: 지금 단계. undefined면 선택창이 닫혀 있다.
+  // 구글 로그인이 실패해 돌아왔으면 처음부터 방법 고르기 단계를 열고 실패 이유를 보여 준다
+  const [stage, setStage] = useState<SignInStage | undefined>(
+    GOOGLE_LOGIN_ERROR_MESSAGE === undefined ? undefined : 'choose',
+  )
   // 이메일 단계에서 입력한 값. 비밀번호 단계에서 ← 뒤로 가면 다시 채워 준다
   const [email, setEmail] = useState('')
   // 복구 단계에서 다시 쓸 비밀번호. 복구 단계로 갈 때만 채우고, 선택창을 닫으면 지운다
   const [password, setPassword] = useState('')
-  const [errorMessage, setErrorMessage] = useState<string>()
+  const [errorMessage, setErrorMessage] = useState(GOOGLE_LOGIN_ERROR_MESSAGE)
   // 로그인 요청을 보내는 중인지. true면 선택창 입력이 막히고 진행 막대가 보인다
   const [isBusy, setIsBusy] = useState(false)
   // 비밀번호 단계에 보여 줄 안내 (회원가입 직후 "가입이 끝났습니다...")
@@ -125,8 +129,12 @@ export function useSignInFlow({
               icon: 'mail',
               onSelect: () => goTo('email'),
             },
-            // 구글 로그인(#76)이 생기면 연결한다
-            { label: 'Sign in with Google', icon: 'globe', onSelect: close },
+            // 페이지를 떠나 구글 로그인 화면으로 간다 (끝나면 /oauth2/callback 으로 돌아온다)
+            {
+              label: 'Sign in with Google',
+              icon: 'globe',
+              onSelect: startGoogleLogin,
+            },
             // 로그인 선택창을 닫고 회원가입 선택창을 연다
             {
               label: 'Sign Up',

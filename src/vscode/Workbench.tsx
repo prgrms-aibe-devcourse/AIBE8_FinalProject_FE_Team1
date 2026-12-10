@@ -32,6 +32,7 @@ import { useExplorerTree, type ExplorerNodeKind } from './useExplorerTree'
 import { useNewsCategories } from '../domains/news/useNewsCategories'
 import { useAuth } from '../domains/member/useAuth'
 import { useSignInFlow } from '../domains/member/useSignInFlow'
+import { startGoogleLogin } from '../domains/member/googleLogin'
 import { useSignUpFlow } from '../domains/member/useSignUpFlow'
 import { useTechBlog } from '../domains/blog/useTechBlog'
 import { useTechFeed } from '../domains/techfeed/useTechFeed'
@@ -394,6 +395,7 @@ export function Workbench() {
                 onOpenSettings={openSettings}
                 onSignIn={signInFlow.open}
                 onSignUp={signUpFlow.open}
+                onSignInWithGoogle={startGoogleLogin}
                 isSignedIn={member !== undefined}
                 accountName={member?.nickname}
                 onOpenMyPage={() => setOpenModal({ kind: 'myPage' })}
