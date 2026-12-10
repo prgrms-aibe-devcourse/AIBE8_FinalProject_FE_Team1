@@ -8,3 +8,9 @@
   font-weight: 700;
   text-align: center;
 }
+
+/* Material Icon Theme 아이콘 (VSCode와 같은 16px) */
+.materialIcon {
+  width: 16px;
+  height: 16px;
+}
