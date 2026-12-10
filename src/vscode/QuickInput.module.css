@@ -1,0 +1,151 @@
+/* Command Palette와 같은 자리(화면 위쪽 가운데)에 뜬다 */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+}
+
+.quickInput {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: min(600px, 90vw);
+  padding: 6px;
+  border: 1px solid var(--vscode-widget-border);
+  border-radius: 8px;
+  background: var(--vscode-quickInput-background);
+  box-shadow: 0 0 8px 2px rgb(0 0 0 / 36%);
+  transform: translateX(-50%);
+  overflow: hidden;
+}
+
+/* 제목 줄: ← 뒤로 · 제목 · 1/2 */
+.header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  margin-bottom: 6px;
+  padding: 0 4px;
+}
+
+.backButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--vscode-icon-foreground);
+  cursor: pointer;
+}
+
+.backButton:hover {
+  background: var(--vscode-toolbar-hoverBackground);
+}
+
+.title {
+  flex: 1;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stepNumber {
+  color: var(--vscode-descriptionForeground);
+}
+
+/* 요청 중 진행 막대. 선택창 위쪽 끝을 왼쪽에서 오른쪽으로 계속 지나간다 */
+.progressBar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 30%;
+  height: 2px;
+  background: var(--vscode-focusBorder);
+  animation: progress 1s linear infinite;
+}
+
+@keyframes progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+
+.input,
+.invalidInput {
+  width: 100%;
+  height: 28px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  border: 1px solid var(--vscode-focusBorder);
+  border-radius: 4px;
+  outline: none;
+  background: var(--vscode-input-background);
+  color: var(--vscode-foreground);
+  font: inherit;
+}
+
+.invalidInput {
+  border-color: var(--vscode-inputValidation-errorBorder);
+}
+
+/* 입력칸 바로 아래 빨간 상자 (VSCode 입력 검사 메시지 모양) */
+.errorMessage {
+  margin-top: -1px;
+  padding: 4px 8px;
+  border: 1px solid var(--vscode-inputValidation-errorBorder);
+  background: var(--vscode-inputValidation-errorBackground);
+  color: var(--vscode-foreground);
+  line-height: 1.4;
+}
+
+.prompt {
+  padding: 6px 8px 2px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.list {
+  max-height: 320px;
+  margin: 6px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.item,
+.activeItem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.activeItem {
+  background: var(--vscode-quickInputList-focusBackground);
+  color: var(--vscode-quickInputList-focusForeground);
+}
+
+.description {
+  color: var(--vscode-descriptionForeground);
+  font-size: 12px;
+}
+
+.activeItem .description {
+  color: var(--vscode-quickInputList-focusForeground);
+}
+
+.empty {
+  padding: 4px 8px;
+  color: var(--vscode-descriptionForeground);
+}

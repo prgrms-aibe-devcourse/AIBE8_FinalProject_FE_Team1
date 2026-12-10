@@ -73,6 +73,9 @@
   --vscode-menu-selectionForeground: #ffffff;
   --vscode-menu-separatorBackground: #454545;
   --vscode-disabledForeground: #6e6e6e;
+  --vscode-errorForeground: #f85149;
+  --vscode-inputValidation-errorBackground: #5a1d1d;
+  --vscode-inputValidation-errorBorder: #be1100;
 
   --vscode-font-family:
     -apple-system, BlinkMacSystemFont, 'Segoe WPC', 'Segoe UI', 'Ubuntu',
@@ -150,6 +153,9 @@
   --vscode-menu-selectionForeground: #ffffff;
   --vscode-menu-separatorBackground: #e5e5e5;
   --vscode-disabledForeground: #8b8b8b;
+  --vscode-errorForeground: #e51400;
+  --vscode-inputValidation-errorBackground: #f2dede;
+  --vscode-inputValidation-errorBorder: #be1100;
 }
 
 /* Dark High Contrast: 검은 바탕에 밝은 테두리(#6fc3df), 강조는 주황(#f38518) */
@@ -222,4 +228,7 @@
   --vscode-menu-selectionForeground: #f38518;
   --vscode-menu-separatorBackground: #6fc3df;
   --vscode-disabledForeground: #a5a5a5;
+  --vscode-errorForeground: #f48771;
+  --vscode-inputValidation-errorBackground: #000000;
+  --vscode-inputValidation-errorBorder: #f48771;
 }

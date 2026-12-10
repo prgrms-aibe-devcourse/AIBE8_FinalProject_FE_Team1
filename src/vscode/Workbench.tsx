@@ -11,6 +11,7 @@ import { MAX_FONT_SIZE, MIN_FONT_SIZE } from './SettingsPage'
 import { ExplorerView } from './ExplorerView'
 import { Panel } from './Panel'
 import { Sash } from './Sash'
+import { QuickInput } from './QuickInput'
 import { ServiceIntroDialog } from './ServiceIntroDialog'
 import { SecondarySideBar, type AgentTab } from './SecondarySideBar'
 import { SideBar } from './SideBar'
@@ -21,6 +22,7 @@ import { useDirtyFiles } from './useDirtyFiles'
 import { SETTINGS_TAB_ID, useEditorTabs, WELCOME_TAB_ID } from './useEditorTabs'
 import { useExplorerTree, type ExplorerNodeKind } from './useExplorerTree'
 import { useNewsCategories } from '../domains/news/useNewsCategories'
+import { useSignInFlow } from '../domains/member/useSignInFlow'
 import { useTechBlog } from '../domains/blog/useTechBlog'
 import { TECH_BLOG_FILE_PATH } from '../domains/blog/techBlogFile'
 import { useTechFeed } from '../domains/techfeed/useTechFeed'
@@ -86,6 +88,8 @@ export function Workbench() {
   const editorTabs = useEditorTabs()
   const explorerTree = useExplorerTree(news.categories)
   const dirtyFiles = useDirtyFiles()
+  // 로그인 선택창 (화면 위쪽 Quick Pick). step이 있을 때만 화면에 보인다
+  const signInFlow = useSignInFlow()
   const [cursorPosition, setCursorPosition] = useState(START_CURSOR_POSITION)
   const [agentTab, setAgentTab] = useState<AgentTab>('codex')
   const [searchReveal, setSearchReveal] = useState<SearchReveal>()
@@ -297,6 +301,7 @@ export function Workbench() {
             onOpenClaudeCode={() => openAgent('claude-code')}
             onOpenCommandPalette={layout.openCommandPalette}
             onOpenSettings={openSettings}
+            onSignIn={signInFlow.open}
           />
           {/* [React] 조건 && <컴포넌트>: 조건이 true일 때만 그린다. 사이드바를 닫으면 경계선도 같이 사라진다 */}
           {/* [React] <>...</>(Fragment): 감싸는 태그 없이 여러 요소를 한 번에 돌려줄 때 쓴다 */}
@@ -414,6 +419,9 @@ export function Workbench() {
             onSelectMatch={revealSearchMatch}
             onClose={layout.closeCommandPalette}
           />
+        )}
+        {signInFlow.step && (
+          <QuickInput step={signInFlow.step} onClose={signInFlow.close} />
         )}
         {/* [React] isServiceIntroOpen이 true일 때만 서비스 소개 창을 그린다 */}
         {isServiceIntroOpen && (

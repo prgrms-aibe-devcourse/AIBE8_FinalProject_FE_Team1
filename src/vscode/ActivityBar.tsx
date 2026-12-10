@@ -13,6 +13,8 @@ type ActivityBarProps = {
   onOpenCommandPalette: () => void
   // 설정 탭 열기. section을 주면 그 목차를 보여 준다 (Themes 하위 메뉴)
   onOpenSettings: (section?: 'Appearance') => void
+  // 로그인 선택창 열기. 'email'이면 방법 고르기를 건너뛰고 이메일 단계부터
+  onSignIn: (startStage?: 'email') => void
 }
 
 // 열린 아래쪽 메뉴(계정·톱니바퀴)와 위치. 버튼 오른쪽에 붙여 아래쪽 끝을 버튼에 맞춘다
@@ -67,6 +69,7 @@ export function ActivityBar({
   onOpenClaudeCode,
   onOpenCommandPalette,
   onOpenSettings,
+  onSignIn,
 }: ActivityBarProps) {
   const [openMenu, setOpenMenu] = useState<BottomMenu>()
 
@@ -150,10 +153,11 @@ export function ActivityBar({
           opensUpward
           items={
             openMenu.name === 'accounts'
-              ? ACCOUNTS_MENU_ITEMS
+              ? getAccountsMenuItems({ onSignIn })
               : getManageMenuItems(shortcut, {
                   onOpenCommandPalette,
                   onOpenSettings,
+                  onSignIn,
                 })
           }
           onClose={() => setOpenMenu(undefined)}
@@ -194,19 +198,26 @@ function ActivityItem({
   )
 }
 
-// 계정 메뉴 (와이어프레임 P-08a 비로그인). 로그인 선택창(#73)이 생기면 각 항목에 연결한다
-const ACCOUNTS_MENU_ITEMS: ContextMenuItem[] = [
-  { label: 'Sign in with Email' },
-  { label: 'Sign in with Google' },
-  'separator',
-  { label: 'Sign Up' },
-]
+// 계정 메뉴 (와이어프레임 P-08a 비로그인). 구글 로그인(#76)·회원가입(#75)이 생기면 연결한다
+function getAccountsMenuItems(
+  actions: Pick<ActivityBarProps, 'onSignIn'>,
+): ContextMenuItem[] {
+  return [
+    { label: 'Sign in with Email', onSelect: () => actions.onSignIn('email') },
+    { label: 'Sign in with Google' },
+    'separator',
+    { label: 'Sign Up' },
+  ]
+}
 
 // 톱니바퀴 메뉴 (와이어프레임 P-06 비로그인). Themes는 메뉴에서 바로 바꾸지 않고 설정 탭의 Appearance로 보낸다.
-// Sign In·Sign Up은 로그인 선택창(#73)이 생기면 연결한다
+// Sign Up은 회원가입(#75)이 생기면 연결한다
 function getManageMenuItems(
   shortcut: (keys: string) => string,
-  actions: Pick<ActivityBarProps, 'onOpenCommandPalette' | 'onOpenSettings'>,
+  actions: Pick<
+    ActivityBarProps,
+    'onOpenCommandPalette' | 'onOpenSettings' | 'onSignIn'
+  >,
 ): ContextMenuItem[] {
   const openAppearance = () => actions.onOpenSettings('Appearance')
   return [
@@ -234,7 +245,7 @@ function getManageMenuItems(
       ],
     },
     'separator',
-    { label: 'Sign In' },
+    { label: 'Sign In', onSelect: () => actions.onSignIn() },
     { label: 'Sign Up' },
   ]
 }
