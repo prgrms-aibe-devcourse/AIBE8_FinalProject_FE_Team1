@@ -15,6 +15,10 @@ type ActivityBarProps = {
   onOpenSettings: (section?: 'Appearance') => void
   // 로그인 선택창 열기. 'email'이면 방법 고르기를 건너뛰고 이메일 단계부터
   onSignIn: (startStage?: 'email') => void
+  // 로그인했는지. 계정·톱니바퀴 메뉴 항목이 이 값에 따라 바뀐다
+  isSignedIn: boolean
+  // 로그아웃
+  onSignOut: () => void
 }
 
 // 열린 아래쪽 메뉴(계정·톱니바퀴)와 위치. 버튼 오른쪽에 붙여 아래쪽 끝을 버튼에 맞춘다
@@ -70,6 +74,8 @@ export function ActivityBar({
   onOpenCommandPalette,
   onOpenSettings,
   onSignIn,
+  isSignedIn,
+  onSignOut,
 }: ActivityBarProps) {
   const [openMenu, setOpenMenu] = useState<BottomMenu>()
 
@@ -158,6 +164,8 @@ export function ActivityBar({
                   onOpenCommandPalette,
                   onOpenSettings,
                   onSignIn,
+                  isSignedIn,
+                  onSignOut,
                 })
           }
           onClose={() => setOpenMenu(undefined)}
@@ -210,13 +218,19 @@ function getAccountsMenuItems(
   ]
 }
 
-// 톱니바퀴 메뉴 (와이어프레임 P-06 비로그인). Themes는 메뉴에서 바로 바꾸지 않고 설정 탭의 Appearance로 보낸다.
-// Sign Up은 회원가입(#75)이 생기면 연결한다
+// 톱니바퀴 메뉴 (와이어프레임 P-06 비로그인 / P-07 로그인). Themes는 메뉴에서 바로 바꾸지 않고 설정 탭의 Appearance로 보낸다.
+// 위쪽(Command Palette·Settings·Themes)은 같고, 맨 아래만 로그인 상태에 따라 바뀐다
+// - 비로그인: Sign In · Sign Up (Sign Up은 회원가입(#75)이 생기면 연결한다)
+// - 로그인: Friends · Sign Out (Friends는 마이페이지 친구 항목(#81)이 생기면 연결한다)
 function getManageMenuItems(
   shortcut: (keys: string) => string,
   actions: Pick<
     ActivityBarProps,
-    'onOpenCommandPalette' | 'onOpenSettings' | 'onSignIn'
+    | 'onOpenCommandPalette'
+    | 'onOpenSettings'
+    | 'onSignIn'
+    | 'isSignedIn'
+    | 'onSignOut'
   >,
 ): ContextMenuItem[] {
   const openAppearance = () => actions.onOpenSettings('Appearance')
@@ -245,7 +259,15 @@ function getManageMenuItems(
       ],
     },
     'separator',
-    { label: 'Sign In', onSelect: () => actions.onSignIn() },
-    { label: 'Sign Up' },
+    // [React] ...(조건 ? 배열A : 배열B): 로그인 상태에 맞는 항목 두 개를 목록 끝에 펼쳐 넣는다
+    ...(actions.isSignedIn
+      ? [
+          { label: 'Friends' },
+          { label: 'Sign Out', onSelect: actions.onSignOut },
+        ]
+      : [
+          { label: 'Sign In', onSelect: () => actions.onSignIn() },
+          { label: 'Sign Up' },
+        ]),
   ]
 }
