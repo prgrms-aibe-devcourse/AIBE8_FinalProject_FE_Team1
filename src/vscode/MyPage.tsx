@@ -15,9 +15,9 @@ const SECTIONS: MyPageSection[] = ['Profile', 'Account']
 const MIN_NICKNAME_LENGTH = 2
 const MAX_NICKNAME_LENGTH = 10
 
-// [React] props: 부모(EditorArea)가 넘겨주는 값
+// [React] props: 부모(Workbench)가 넘겨주는 값
 type MyPageProps = {
-  // 로그인한 내 정보. 비로그인이면 undefined (탭을 열어 둔 채 로그아웃한 경우)
+  // 로그인한 내 정보. 비로그인이면 undefined (마이페이지를 열어 둔 채 로그인이 풀린 경우)
   member: Member | undefined
   // 닉네임 바꾸기. 실패하면 에러를 던진다 (예: 일주일 안에 또 바꿈, 중복)
   onNicknameChange: (nickname: string) => Promise<void>
@@ -25,8 +25,8 @@ type MyPageProps = {
   onWithdraw: (password: string) => Promise<void>
 }
 
-// VSCode Settings 탭과 같은 모양의 My Page 탭 (와이어프레임 P-13a). 왼쪽 목차, 오른쪽 항목 목록
-// 설정 탭과 같은 CSS(SettingsPage.module.css)를 써서 두 탭이 똑같이 보인다
+// 마이페이지 (와이어프레임 P-13a). 설정과 같이 모달(ModalEditor) 안에 뜬다 (#134). 왼쪽 목차, 오른쪽 항목 목록
+// 설정과 같은 CSS(SettingsPage.module.css)를 써서 두 화면이 똑같이 보인다
 export function MyPage({ member, onNicknameChange, onWithdraw }: MyPageProps) {
   // [React] useState: 고른 목차. 목차를 누를 때마다 바뀌고 오른쪽 항목이 그 목차 것으로 바뀐다
   const [selectedSection, setSelectedSection] =
@@ -34,8 +34,8 @@ export function MyPage({ member, onNicknameChange, onWithdraw }: MyPageProps) {
   // 회원 탈퇴 확인 창이 열려 있는지 (Delete Account를 누르면 true)
   const [isWithdrawDialogOpen, setIsWithdrawDialogOpen] = useState(false)
 
-  // 탈퇴 성공하면 확인 창 상태도 닫는다. 안 닫으면 이 탭은 화면에 남아 있어서(안내 문구로만 바뀜)
-  // 같은 탭에서 다시 로그인했을 때 확인 창이 또 열린다
+  // 탈퇴 성공하면 확인 창 상태도 닫는다. 안 닫으면 마이페이지는 화면에 남아 있어서(안내 문구로만 바뀜)
+  // 다시 로그인했을 때 확인 창이 또 열린다
   const withdraw = async (password: string) => {
     await onWithdraw(password)
     setIsWithdrawDialogOpen(false)
@@ -127,7 +127,7 @@ export function MyPage({ member, onNicknameChange, onWithdraw }: MyPageProps) {
         </div>
       </div>
       {/* [React] 확인 창이 열려 있을 때만 그린다. 탈퇴에 성공하면 비로그인 상태가 되어
-          이 탭은 위의 '로그인하면...' 안내로 바뀐다 */}
+          마이페이지는 위의 '로그인하면...' 안내로 바뀐다 */}
       {isWithdrawDialogOpen && (
         <WithdrawDialog
           onWithdraw={withdraw}

@@ -26,20 +26,8 @@ import {
 } from './NewsEditor'
 import type { AgentTab } from './SecondarySideBar'
 import { EditorTabs } from './EditorTabs'
-import {
-  SettingsPage,
-  type SettingSection,
-  type SettingsValues,
-} from './SettingsPage'
 import type { ColorTheme } from './colorThemes'
-import {
-  isFileTab,
-  MY_PAGE_TAB_ID,
-  SETTINGS_TAB_ID,
-  WELCOME_TAB_ID,
-} from './useEditorTabs'
-import { MyPage } from './MyPage'
-import type { Member } from '../api/member'
+import { isFileTab, WELCOME_TAB_ID } from './useEditorTabs'
 import { useShortcutFormatter } from './usePlatform'
 import { WelcomePage } from './WelcomePage'
 import { findProjectFile } from './workspaceFiles'
@@ -72,18 +60,10 @@ type EditorAreaProps = {
   hackerNews: HackerNewsItems
   // GeekNews를 끝까지 스크롤하면 다음 20개를 불러온다 (HN은 개수가 정해져 있어 더 불러오지 않는다)
   onLoadMoreGeekNews: () => void
-  // 설정 탭에서 보고 바꾸는 값. 에디터 글자 크기도 여기서 읽는다
-  settings: SettingsValues
-  // 설정 탭을 열 때 보여 줄 목차. id가 바뀌면 설정 탭을 그 목차로 새로 그린다
-  settingsOpenRequest: SettingsOpenRequest
-  // 마이페이지 탭에 보여 줄 내 정보 (비로그인이면 undefined)와 닉네임 바꾸기
-  member: Member | undefined
-  onNicknameChange: (nickname: string) => Promise<void>
-  // 마이페이지 Delete Account → 회원 탈퇴
-  onWithdraw: (password: string) => Promise<void>
+  // 설정 모달의 Font Size·Color Theme. 에디터 글자 크기와 색에 쓴다
+  fontSize: number
+  colorTheme: ColorTheme
 }
-
-export type SettingsOpenRequest = { section: SettingSection; id: number }
 
 export function EditorArea({
   newsCategories,
@@ -106,11 +86,8 @@ export function EditorArea({
   geekNews,
   hackerNews,
   onLoadMoreGeekNews,
-  settings,
-  settingsOpenRequest,
-  member,
-  onNicknameChange,
-  onWithdraw,
+  fontSize,
+  colorTheme,
 }: EditorAreaProps) {
   return (
     <section className={styles.editorArea}>
@@ -126,22 +103,6 @@ export function EditorArea({
       {activeTabId === WELCOME_TAB_ID && (
         <WelcomePage newsCategories={newsCategories} onOpenFile={onOpenFile} />
       )}
-      {activeTabId === SETTINGS_TAB_ID && (
-        // [React] key가 바뀌면 컴포넌트를 처음부터 다시 그려서, 고른 목차가 처음 값으로 들어간다
-        <SettingsPage
-          key={settingsOpenRequest.id}
-          initialSection={settingsOpenRequest.section}
-          {...settings}
-        />
-      )}
-      {/* [React] 마이페이지 탭을 보고 있을 때만 그린다 */}
-      {activeTabId === MY_PAGE_TAB_ID && (
-        <MyPage
-          member={member}
-          onNicknameChange={onNicknameChange}
-          onWithdraw={onWithdraw}
-        />
-      )}
       {isFileTab(activeTabId) && (
         <FileEditor
           newsCategories={newsCategories}
@@ -153,8 +114,8 @@ export function EditorArea({
           geekNews={geekNews}
           hackerNews={hackerNews}
           onLoadMoreGeekNews={onLoadMoreGeekNews}
-          fontSize={settings.fontSize}
-          colorTheme={settings.colorTheme}
+          fontSize={fontSize}
+          colorTheme={colorTheme}
           searchReveal={searchReveal}
           onCursorChange={onCursorChange}
           onContentChange={onContentChange}

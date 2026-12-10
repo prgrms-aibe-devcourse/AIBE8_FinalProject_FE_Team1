@@ -3,8 +3,10 @@ import { detectPlatform, PLATFORMS } from './platform'
 import { PlatformContext } from './usePlatform'
 import { ActivityBar } from './ActivityBar'
 import { CommandPalette } from './CommandPalette'
-import { EditorArea, type SettingsOpenRequest } from './EditorArea'
-import type { SettingSection } from './SettingsPage'
+import { EditorArea } from './EditorArea'
+import { ModalEditor } from './ModalEditor'
+import { MyPage } from './MyPage'
+import { SettingsPage, type SettingSection } from './SettingsPage'
 import { COLOR_THEMES, DEFAULT_COLOR_THEME } from './colorThemes'
 import { useColorTheme } from './useColorTheme'
 import { MAX_FONT_SIZE, MIN_FONT_SIZE } from './SettingsPage'
@@ -19,12 +21,7 @@ import { SearchView } from './SearchView'
 import { StatusBar } from './StatusBar'
 import { TitleBar } from './TitleBar'
 import { useDirtyFiles } from './useDirtyFiles'
-import {
-  MY_PAGE_TAB_ID,
-  SETTINGS_TAB_ID,
-  useEditorTabs,
-  WELCOME_TAB_ID,
-} from './useEditorTabs'
+import { useEditorTabs, WELCOME_TAB_ID } from './useEditorTabs'
 import { useExplorerTree, type ExplorerNodeKind } from './useExplorerTree'
 import { useNewsCategories } from '../domains/news/useNewsCategories'
 import { useAuth } from '../domains/member/useAuth'
@@ -162,27 +159,31 @@ export function Workbench() {
   const panelHeight = useResizableSize(PANEL_HEIGHT)
   const secondarySideBarWidth = useResizableSize(SECONDARY_SIDE_BAR_WIDTH)
 
-  // 설정 탭을 열 때 보여 줄 목차 (톱니바퀴 메뉴 Themes → Appearance)
-  const [settingsOpenRequest, setSettingsOpenRequest] =
-    useState<SettingsOpenRequest>({ section: 'Commonly Used', id: 0 })
+  // 지금 열린 모달 (#134). 설정·마이페이지는 에디터 탭이 아니라 화면 위에 뜨는 모달로 연다
+  // - settings: section은 처음 보여 줄 목차 (톱니바퀴 메뉴 Themes → Appearance)
+  // - myPage: 마이페이지
+  // undefined면 모달이 닫혀 있다. 한 번에 하나만 열린다
+  const [openModal, setOpenModal] = useState<
+    { kind: 'settings'; section: SettingSection } | { kind: 'myPage' }
+  >()
   const openSettings = (section: SettingSection = 'Commonly Used') => {
-    setSettingsOpenRequest(({ id }) => ({ section, id: id + 1 }))
-    editorTabs.openTab(SETTINGS_TAB_ID)
+    setOpenModal({ kind: 'settings', section })
   }
+  const closeModal = () => setOpenModal(undefined)
 
-  // ⌘,(윈도우는 Ctrl+,)로 설정 탭을 연다
-  // [React] 의존성 배열에 openTab을 넣어, openTab이 바뀔 때마다(다시 그릴 때마다) 최신 함수로 다시 등록한다
-  const { openTab } = editorTabs
+  // ⌘,(윈도우는 Ctrl+,)로 설정 모달을 연다
+  // [React] useEffect + []: 화면이 처음 그려질 때 한 번 키 이벤트를 등록하고, 사라질 때 지운다
+  // (setOpenModal은 React가 늘 같은 함수로 주므로 다시 등록할 필요가 없다)
   useEffect(() => {
     const openSettingsByShortcut = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.code === 'Comma') {
         event.preventDefault()
-        openTab(SETTINGS_TAB_ID)
+        setOpenModal({ kind: 'settings', section: 'Commonly Used' })
       }
     }
     window.addEventListener('keydown', openSettingsByShortcut)
     return () => window.removeEventListener('keydown', openSettingsByShortcut)
-  }, [openTab])
+  }, [])
 
   // 설정 탭 Reset Layout: 끌어서 바꾼 크기를 처음으로, 닫은 영역은 다시 연다
   const resetLayout = () => {
@@ -327,7 +328,7 @@ export function Workbench() {
             onSignUp={signUpFlow.open}
             isSignedIn={member !== undefined}
             accountName={member?.nickname}
-            onOpenMyPage={() => editorTabs.openTab(MY_PAGE_TAB_ID)}
+            onOpenMyPage={() => setOpenModal({ kind: 'myPage' })}
             onSignOut={() => void auth.signOut()}
           />
           {/* [React] 조건 && <컴포넌트>: 조건이 true일 때만 그린다. 사이드바를 닫으면 경계선도 같이 사라진다 */}
@@ -388,21 +389,8 @@ export function Workbench() {
               geekNews={techFeed.geekNews}
               hackerNews={techFeed.hackerNews}
               onLoadMoreGeekNews={techFeed.loadMoreGeekNews}
-              settingsOpenRequest={settingsOpenRequest}
-              settings={{
-                colorTheme,
-                onColorThemeChange: setColorTheme,
-                fontSize,
-                onFontSizeChange: setFontSize,
-                platform,
-                onPlatformChange: setPlatform,
-                revealMode,
-                onRevealModeChange: setRevealMode,
-                onResetLayout: resetLayout,
-              }}
-              member={member}
-              onNicknameChange={auth.changeNickname}
-              onWithdraw={auth.withdraw}
+              fontSize={fontSize}
+              colorTheme={colorTheme}
             />
             {layout.isPanelVisible && (
               <>
@@ -466,6 +454,38 @@ export function Workbench() {
           />
         )}
         {/* [React] isServiceIntroOpen이 true일 때만 서비스 소개 창을 그린다 */}
+        {/* [React] 열린 모달 종류에 맞춰 설정 또는 마이페이지 모달 하나만 그린다 */}
+        {openModal?.kind === 'settings' && (
+          <ModalEditor
+            icon="settings-gear"
+            title="Settings"
+            onClose={closeModal}
+          >
+            {/* [React] key: 다른 목차로 다시 열면(⌘, → Themes) 설정 화면을 그 목차로 새로 그린다 */}
+            <SettingsPage
+              key={openModal.section}
+              initialSection={openModal.section}
+              colorTheme={colorTheme}
+              onColorThemeChange={setColorTheme}
+              fontSize={fontSize}
+              onFontSizeChange={setFontSize}
+              platform={platform}
+              onPlatformChange={setPlatform}
+              revealMode={revealMode}
+              onRevealModeChange={setRevealMode}
+              onResetLayout={resetLayout}
+            />
+          </ModalEditor>
+        )}
+        {openModal?.kind === 'myPage' && (
+          <ModalEditor icon="account" title="My Page" onClose={closeModal}>
+            <MyPage
+              member={member}
+              onNicknameChange={auth.changeNickname}
+              onWithdraw={auth.withdraw}
+            />
+          </ModalEditor>
+        )}
         {isServiceIntroOpen && (
           <ServiceIntroDialog onClose={() => setIsServiceIntroOpen(false)} />
         )}

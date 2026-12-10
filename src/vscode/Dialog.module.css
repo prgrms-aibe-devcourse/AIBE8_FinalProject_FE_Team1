@@ -12,6 +12,7 @@
 
 .dialog {
   display: flex;
+  outline: none;
   gap: 16px;
   width: min(540px, calc(100vw - 32px));
   padding: 20px 24px 16px 20px;
