@@ -103,6 +103,7 @@ export function Workbench() {
   // 로그인 선택창 (화면 위쪽 Quick Pick). step이 있을 때만 화면에 보인다
   const signInFlow = useSignInFlow({
     signIn: auth.signIn,
+    restoreAccount: auth.restoreAccount,
     onSignUp: () => signUpFlow.open(),
   })
   // 회원가입 선택창. 가입이 끝나면 로그인 선택창(비밀번호 단계)으로 넘긴다
@@ -401,6 +402,7 @@ export function Workbench() {
               }}
               member={member}
               onNicknameChange={auth.changeNickname}
+              onWithdraw={auth.withdraw}
             />
             {layout.isPanelVisible && (
               <>

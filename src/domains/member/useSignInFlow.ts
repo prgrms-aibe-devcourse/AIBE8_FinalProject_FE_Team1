@@ -1,26 +1,35 @@
 import { useState } from 'react'
-import { toErrorMessage } from '../../api/client'
+import { toErrorMessage, toErrorResponse } from '../../api/client'
 import type { QuickInputStep } from '../../vscode/QuickInput'
 
 // 로그인 선택창의 단계 (와이어프레임 P-11)
 // - choose: 로그인 방법 고르기 (이메일 / Google / 회원가입)
 // - email: 이메일 입력 (1/2)
 // - password: 비밀번호 입력 (2/2)
-type SignInStage = 'choose' | 'email' | 'password'
+// - restore: 탈퇴한 지 2주 안인 계정으로 로그인했을 때 복구할지 묻기
+type SignInStage = 'choose' | 'email' | 'password' | 'restore'
 
 type SignInFlowOptions = {
   // 이메일·비밀번호로 로그인하는 함수 (useAuth의 signIn). 실패하면 에러를 던진다
   signIn: (email: string, password: string) => Promise<void>
+  // 탈퇴한 계정을 되살리고 로그인하는 함수 (useAuth의 restoreAccount)
+  restoreAccount: (email: string, password: string) => Promise<void>
   // 방법 고르기의 Sign Up → 회원가입 선택창으로
   onSignUp: () => void
 }
 
 // 로그인 선택창의 흐름. 지금 단계(step)를 만들어 주면 화면(QuickInput)이 그 단계를 그린다
-export function useSignInFlow({ signIn, onSignUp }: SignInFlowOptions) {
+export function useSignInFlow({
+  signIn,
+  restoreAccount,
+  onSignUp,
+}: SignInFlowOptions) {
   // [React] useState: 지금 단계. undefined면 선택창이 닫혀 있다
   const [stage, setStage] = useState<SignInStage>()
   // 이메일 단계에서 입력한 값. 비밀번호 단계에서 ← 뒤로 가면 다시 채워 준다
   const [email, setEmail] = useState('')
+  // 복구 단계에서 다시 쓸 비밀번호. 복구 단계로 갈 때만 채우고, 선택창을 닫으면 지운다
+  const [password, setPassword] = useState('')
   const [errorMessage, setErrorMessage] = useState<string>()
   // 로그인 요청을 보내는 중인지. true면 선택창 입력이 막히고 진행 막대가 보인다
   const [isBusy, setIsBusy] = useState(false)
@@ -31,6 +40,9 @@ export function useSignInFlow({ signIn, onSignUp }: SignInFlowOptions) {
   const goTo = (nextStage: SignInStage | undefined) => {
     setStage(nextStage)
     setErrorMessage(undefined)
+    if (nextStage !== 'restore') {
+      setPassword('')
+    }
   }
 
   // 메뉴 Sign In → 방법 고르기부터, Sign in with Email → 이메일 단계부터
@@ -70,6 +82,25 @@ export function useSignInFlow({ signIn, onSignUp }: SignInFlowOptions) {
     setIsBusy(true)
     try {
       await signIn(email, value)
+      close()
+    } catch (error) {
+      // 탈퇴한 지 2주 안인 계정이면 오류 대신 복구할지 묻는 단계로 간다 (PRIV-04)
+      if (toErrorResponse(error)?.code === 'MEMBER_WITHDRAWN_EXCEPTION') {
+        goTo('restore')
+        setPassword(value)
+        return
+      }
+      setErrorMessage(toErrorMessage(error))
+    } finally {
+      setIsBusy(false)
+    }
+  }
+
+  // 복구 단계의 Restore Account → 탈퇴를 취소하고 바로 로그인한다
+  const acceptRestore = async () => {
+    setIsBusy(true)
+    try {
+      await restoreAccount(email, password)
       close()
     } catch (error) {
       setErrorMessage(toErrorMessage(error))
@@ -134,6 +165,24 @@ export function useSignInFlow({ signIn, onSignUp }: SignInFlowOptions) {
           isPassword: true,
           // [React] void: 기다리지 않는 비동기 함수라는 표시. 결과는 acceptPassword 안에서 화면에 반영한다
           onAccept: (value) => void acceptPassword(value),
+          errorMessage,
+        }
+      case 'restore':
+        return {
+          id: 'sign-in-restore',
+          kind: 'pick',
+          title: '탈퇴한 계정입니다. 2주 안에는 복구할 수 있습니다.',
+          onBack: () => goTo('password'),
+          placeholder: email,
+          items: [
+            {
+              label: 'Restore Account',
+              icon: 'history',
+              description: '탈퇴를 취소하고 로그인',
+              onSelect: () => void acceptRestore(),
+            },
+            { label: 'Cancel', icon: 'close', onSelect: close },
+          ],
           errorMessage,
         }
       // 선택창이 닫힌 상태

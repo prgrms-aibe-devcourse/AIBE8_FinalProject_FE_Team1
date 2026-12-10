@@ -86,3 +86,19 @@ export async function changeNickname(nickname: string): Promise<Member> {
   })
   return response.data
 }
+
+// DELETE /api/members/me (PRIV-04). 회원 탈퇴. 2주 안에는 복구할 수 있다.
+// 이메일 가입 회원은 비밀번호를 같이 보낸다 (틀리면 401 "비밀번호가 올바르지 않습니다.")
+export async function withdraw(password: string): Promise<void> {
+  await apiClient.delete('/api/members/me', { data: { password } })
+  setAccessToken(undefined)
+}
+
+// POST /api/public/auth/restore (PRIV-04). 탈퇴한 지 2주 안이면 탈퇴를 취소하고 바로 로그인한다
+export async function restore(email: string, password: string): Promise<void> {
+  const response = await apiClient.post<TokenResponse>(
+    '/api/public/auth/restore',
+    { email, password },
+  )
+  setAccessToken(response.data.accessToken)
+}

@@ -75,14 +75,12 @@ apiClient.interceptors.response.use(undefined, async (error: unknown) => {
     throw error
   }
   const request: RetriableRequest = error.config
-  // 로그인·재발급 같은 인증 요청의 401은 "비밀번호가 틀렸다" 같은 뜻이라 재발급하지 않는다
-  const isAuthRequest = request.url?.startsWith('/api/public/auth') ?? false
-  if (
-    error.response?.status !== 401 ||
-    accessToken === undefined ||
-    isAuthRequest ||
-    request.isRetried
-  ) {
+  // 토큰이 없거나 만료돼서 막힌 401만 재발급한다 (서버 SecurityConfig가 UNAUTHORIZED_EXCEPTION으로 응답).
+  // 같은 401이라도 "비밀번호가 틀렸다"(PASSWORD_MISMATCH_EXCEPTION, LOGIN_FAILED_EXCEPTION)는 재발급해도 소용없다
+  const isTokenRejected =
+    error.response?.status === 401 &&
+    toErrorResponse(error)?.code === 'UNAUTHORIZED_EXCEPTION'
+  if (!isTokenRejected || accessToken === undefined || request.isRetried) {
     throw error
   }
   request.isRetried = true

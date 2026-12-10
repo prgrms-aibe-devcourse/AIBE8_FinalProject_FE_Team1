@@ -5,6 +5,8 @@ import {
   getMyInfo,
   login,
   logout,
+  restore,
+  withdraw as requestWithdraw,
   type Member,
 } from '../../api/member'
 
@@ -75,5 +77,25 @@ export function useAuth() {
     setAuthState({ status: 'signedIn', member })
   }
 
-  return { authState, signIn, signOut, changeNickname }
+  // 회원 탈퇴 (마이페이지 → Delete Account). 성공하면 비로그인 상태로. 실패하면 에러를 던진다
+  const withdraw = async (password: string) => {
+    await requestWithdraw(password)
+    setAuthState({ status: 'signedOut' })
+  }
+
+  // 탈퇴한 지 2주 안인 계정을 되살리고 로그인한다 (로그인 선택창의 Restore Account)
+  const restoreAccount = async (email: string, password: string) => {
+    await restore(email, password)
+    const member = await getMyInfo()
+    setAuthState({ status: 'signedIn', member })
+  }
+
+  return {
+    authState,
+    signIn,
+    signOut,
+    changeNickname,
+    withdraw,
+    restoreAccount,
+  }
 }

@@ -145,3 +145,17 @@
   margin: 0;
   color: var(--vscode-errorForeground);
 }
+
+/* 되돌리기 어려운 동작 버튼 (마이페이지 Delete Account) */
+.dangerButton {
+  padding: 4px 12px;
+  border: 1px solid var(--vscode-inputValidation-errorBorder);
+  border-radius: 2px;
+  background: none;
+  color: var(--vscode-errorForeground);
+  cursor: pointer;
+}
+
+.dangerButton:hover {
+  background: var(--vscode-inputValidation-errorBackground);
+}

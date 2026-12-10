@@ -1,12 +1,15 @@
 import { useState } from 'react'
 import { toErrorMessage, toErrorResponse } from '../api/client'
 import type { Member } from '../api/member'
+import { WithdrawDialog } from './WithdrawDialog'
 import styles from './SettingsPage.module.css'
 
-// 마이페이지 목차. 구독 키워드(#78)·친구(#81)는 그 기능이 생기면 추가한다
-type MyPageSection = 'Profile'
+// 마이페이지 목차 (와이어프레임 P-13). 구독 키워드(#78)·친구(#81)는 그 기능이 생기면 추가한다
+// - Profile: 내 정보 (이메일, 닉네임)
+// - Account: 계정 (회원 탈퇴)
+type MyPageSection = 'Profile' | 'Account'
 
-const SECTIONS: MyPageSection[] = ['Profile']
+const SECTIONS: MyPageSection[] = ['Profile', 'Account']
 
 // 닉네임 길이 규칙 (백엔드 NicknameChangeRequest와 같다)
 const MIN_NICKNAME_LENGTH = 2
@@ -18,14 +21,25 @@ type MyPageProps = {
   member: Member | undefined
   // 닉네임 바꾸기. 실패하면 에러를 던진다 (예: 일주일 안에 또 바꿈, 중복)
   onNicknameChange: (nickname: string) => Promise<void>
+  // 회원 탈퇴. 실패하면 에러를 던진다 (예: 비밀번호가 틀림)
+  onWithdraw: (password: string) => Promise<void>
 }
 
 // VSCode Settings 탭과 같은 모양의 My Page 탭 (와이어프레임 P-13a). 왼쪽 목차, 오른쪽 항목 목록
 // 설정 탭과 같은 CSS(SettingsPage.module.css)를 써서 두 탭이 똑같이 보인다
-export function MyPage({ member, onNicknameChange }: MyPageProps) {
-  // [React] useState: 고른 목차. 지금은 Profile 하나라 바뀌지 않지만 목차가 늘면 누를 때마다 바뀐다
+export function MyPage({ member, onNicknameChange, onWithdraw }: MyPageProps) {
+  // [React] useState: 고른 목차. 목차를 누를 때마다 바뀌고 오른쪽 항목이 그 목차 것으로 바뀐다
   const [selectedSection, setSelectedSection] =
     useState<MyPageSection>('Profile')
+  // 회원 탈퇴 확인 창이 열려 있는지 (Delete Account를 누르면 true)
+  const [isWithdrawDialogOpen, setIsWithdrawDialogOpen] = useState(false)
+
+  // 탈퇴 성공하면 확인 창 상태도 닫는다. 안 닫으면 이 탭은 화면에 남아 있어서(안내 문구로만 바뀜)
+  // 같은 탭에서 다시 로그인했을 때 확인 창이 또 열린다
+  const withdraw = async (password: string) => {
+    await onWithdraw(password)
+    setIsWithdrawDialogOpen(false)
+  }
 
   // [React] 조건부 렌더링: 로그인하지 않았으면 안내 문구만 그리고 끝낸다
   if (member === undefined) {
@@ -60,33 +74,66 @@ export function MyPage({ member, onNicknameChange }: MyPageProps) {
           ))}
         </nav>
         <div className={styles.items}>
-          <div className={styles.item}>
-            <h3 className={styles.title}>
-              <span className={styles.section}>Profile: </span>
-              Email
-            </h3>
-            <p className={styles.description}>
-              가입한 이메일과 가입 방식. 이메일은 바꿀 수 없습니다.
-            </p>
-            <p className={styles.value}>{member.email} (Email)</p>
-          </div>
-          <div className={styles.item}>
-            <h3 className={styles.title}>
-              <span className={styles.section}>Profile: </span>
-              Nickname
-            </h3>
-            <p className={styles.description}>
-              2~10자. 닉네임은 일주일에 한 번만 바꿀 수 있습니다.
-            </p>
-            {/* [React] key: 닉네임이 바뀌면(저장 성공) 입력칸을 새 닉네임으로 다시 만든다 */}
-            <NicknameForm
-              key={member.nickname}
-              nickname={member.nickname}
-              onNicknameChange={onNicknameChange}
-            />
-          </div>
+          {/* [React] 조건 && <>...</>: 고른 목차가 Profile일 때만 이메일·닉네임 항목을 그린다 */}
+          {selectedSection === 'Profile' && (
+            <>
+              <div className={styles.item}>
+                <h3 className={styles.title}>
+                  <span className={styles.section}>Profile: </span>
+                  Email
+                </h3>
+                <p className={styles.description}>
+                  가입한 이메일과 가입 방식. 이메일은 바꿀 수 없습니다.
+                </p>
+                <p className={styles.value}>{member.email} (Email)</p>
+              </div>
+              <div className={styles.item}>
+                <h3 className={styles.title}>
+                  <span className={styles.section}>Profile: </span>
+                  Nickname
+                </h3>
+                <p className={styles.description}>
+                  2~10자. 닉네임은 일주일에 한 번만 바꿀 수 있습니다.
+                </p>
+                {/* [React] key: 닉네임이 바뀌면(저장 성공) 입력칸을 새 닉네임으로 다시 만든다 */}
+                <NicknameForm
+                  key={member.nickname}
+                  nickname={member.nickname}
+                  onNicknameChange={onNicknameChange}
+                />
+              </div>
+            </>
+          )}
+          {/* 고른 목차가 Account일 때만 회원 탈퇴 항목을 그린다 */}
+          {selectedSection === 'Account' && (
+            <div className={styles.item}>
+              <h3 className={styles.title}>
+                <span className={styles.section}>Account: </span>
+                Delete Account
+              </h3>
+              <p className={styles.description}>
+                회원 탈퇴. 2주 안에는 같은 이메일·비밀번호로 로그인해 복구할 수
+                있습니다.
+              </p>
+              <button
+                type="button"
+                className={styles.dangerButton}
+                onClick={() => setIsWithdrawDialogOpen(true)}
+              >
+                Delete Account
+              </button>
+            </div>
+          )}
         </div>
       </div>
+      {/* [React] 확인 창이 열려 있을 때만 그린다. 탈퇴에 성공하면 비로그인 상태가 되어
+          이 탭은 위의 '로그인하면...' 안내로 바뀐다 */}
+      {isWithdrawDialogOpen && (
+        <WithdrawDialog
+          onWithdraw={withdraw}
+          onClose={() => setIsWithdrawDialogOpen(false)}
+        />
+      )}
     </div>
   )
 }
