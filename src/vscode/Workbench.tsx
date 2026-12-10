@@ -306,6 +306,11 @@ export function Workbench() {
             onOpenSettings={openSettings}
             onSignIn={signInFlow.open}
             isSignedIn={auth.authState.status === 'signedIn'}
+            accountName={
+              auth.authState.status === 'signedIn'
+                ? auth.authState.member.nickname
+                : undefined
+            }
             onSignOut={() => void auth.signOut()}
           />
           {/* [React] 조건 && <컴포넌트>: 조건이 true일 때만 그린다. 사이드바를 닫으면 경계선도 같이 사라진다 */}

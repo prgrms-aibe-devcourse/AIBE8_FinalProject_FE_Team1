@@ -17,6 +17,8 @@ type ActivityBarProps = {
   onSignIn: (startStage?: 'email') => void
   // 로그인했는지. 계정·톱니바퀴 메뉴 항목이 이 값에 따라 바뀐다
   isSignedIn: boolean
+  // 로그인한 회원의 닉네임. 계정 메뉴 맨 위 줄에 보인다 (비로그인이면 undefined)
+  accountName: string | undefined
   // 로그아웃
   onSignOut: () => void
 }
@@ -75,6 +77,7 @@ export function ActivityBar({
   onOpenSettings,
   onSignIn,
   isSignedIn,
+  accountName,
   onSignOut,
 }: ActivityBarProps) {
   const [openMenu, setOpenMenu] = useState<BottomMenu>()
@@ -159,7 +162,7 @@ export function ActivityBar({
           opensUpward
           items={
             openMenu.name === 'accounts'
-              ? getAccountsMenuItems({ onSignIn })
+              ? getAccountsMenuItems({ onSignIn, accountName, onSignOut })
               : getManageMenuItems(shortcut, {
                   onOpenCommandPalette,
                   onOpenSettings,
@@ -206,10 +209,28 @@ function ActivityItem({
   )
 }
 
-// 계정 메뉴 (와이어프레임 P-08a 비로그인). 구글 로그인(#76)·회원가입(#75)이 생기면 연결한다
+// 계정 메뉴 (와이어프레임 P-08)
+// - 비로그인(P-08a): Sign in with Email / Google / Sign Up. 구글 로그인(#76)·회원가입(#75)이 생기면 연결한다
+// - 로그인(P-08b): VSCode Accounts 메뉴의 '계정 (GitHub) >'처럼 닉네임 줄 하나, 마우스를 올리면 하위 메뉴.
+//   My Page(#77)·Subscribed Keywords(#78)·Friends(#81)는 그 화면이 생기면 연결한다
 function getAccountsMenuItems(
-  actions: Pick<ActivityBarProps, 'onSignIn'>,
+  actions: Pick<ActivityBarProps, 'onSignIn' | 'accountName' | 'onSignOut'>,
 ): ContextMenuItem[] {
+  // 닉네임이 있으면 로그인한 상태다
+  if (actions.accountName !== undefined) {
+    return [
+      {
+        label: `${actions.accountName} (Email)`,
+        submenu: [
+          { label: 'My Page' },
+          { label: 'Subscribed Keywords' },
+          { label: 'Friends' },
+          'separator',
+          { label: 'Sign Out', onSelect: actions.onSignOut },
+        ],
+      },
+    ]
+  }
   return [
     { label: 'Sign in with Email', onSelect: () => actions.onSignIn('email') },
     { label: 'Sign in with Google' },
