@@ -78,7 +78,8 @@ export function useAuth() {
   }
 
   // 회원 탈퇴 (마이페이지 → Delete Account). 성공하면 비로그인 상태로. 실패하면 에러를 던진다
-  const withdraw = async (password: string) => {
+  // password: 이메일 회원만 넘긴다 (구글 회원은 undefined)
+  const withdraw = async (password?: string) => {
     await requestWithdraw(password)
     setAuthState({ status: 'signedOut' })
   }
