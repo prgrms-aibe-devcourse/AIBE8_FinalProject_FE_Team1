@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { toErrorMessage } from '../../api/client'
 import type { QuickInputStep } from '../../vscode/QuickInput'
 
 // 로그인 선택창의 단계 (와이어프레임 P-11)
@@ -7,13 +8,20 @@ import type { QuickInputStep } from '../../vscode/QuickInput'
 // - password: 비밀번호 입력 (2/2)
 type SignInStage = 'choose' | 'email' | 'password'
 
+type SignInFlowOptions = {
+  // 이메일·비밀번호로 로그인하는 함수 (useAuth의 signIn). 실패하면 에러를 던진다
+  signIn: (email: string, password: string) => Promise<void>
+}
+
 // 로그인 선택창의 흐름. 지금 단계(step)를 만들어 주면 화면(QuickInput)이 그 단계를 그린다
-export function useSignInFlow() {
+export function useSignInFlow({ signIn }: SignInFlowOptions) {
   // [React] useState: 지금 단계. undefined면 선택창이 닫혀 있다
   const [stage, setStage] = useState<SignInStage>()
   // 이메일 단계에서 입력한 값. 비밀번호 단계에서 ← 뒤로 가면 다시 채워 준다
   const [email, setEmail] = useState('')
   const [errorMessage, setErrorMessage] = useState<string>()
+  // 로그인 요청을 보내는 중인지. true면 선택창 입력이 막히고 진행 막대가 보인다
+  const [isBusy, setIsBusy] = useState(false)
 
   // 다음 단계로 바꾼다. 앞 단계의 오류 메시지는 지운다. undefined를 넘기면 선택창이 닫힌다
   const goTo = (nextStage: SignInStage | undefined) => {
@@ -40,10 +48,21 @@ export function useSignInFlow() {
     goTo('password')
   }
 
-  // 로그인 요청은 이메일 로그인(#74)에서 붙인다
-  const acceptPassword = (value: string) => {
+  // 비밀번호 단계에서 Enter → 로그인 요청. 성공하면 선택창을 닫고, 실패하면 서버가 보낸 이유를 빨간 상자에 띄운다
+  // (예: "이메일 또는 비밀번호가 올바르지 않습니다.", 여러 번 틀리면 "로그인을 여러 번 실패해 잠시 잠겼습니다...")
+  const acceptPassword = async (value: string) => {
     if (value === '') {
       setErrorMessage('비밀번호를 입력해 주세요.')
+      return
+    }
+    setIsBusy(true)
+    try {
+      await signIn(email, value)
+      close()
+    } catch (error) {
+      setErrorMessage(toErrorMessage(error))
+    } finally {
+      setIsBusy(false)
     }
   }
 
@@ -92,7 +111,8 @@ export function useSignInFlow() {
           placeholder: 'Password',
           prompt: "Press 'Enter' to sign in",
           isPassword: true,
-          onAccept: acceptPassword,
+          // [React] void: 기다리지 않는 비동기 함수라는 표시. 결과는 acceptPassword 안에서 화면에 반영한다
+          onAccept: (value) => void acceptPassword(value),
           errorMessage,
         }
       // 선택창이 닫힌 상태
@@ -101,5 +121,5 @@ export function useSignInFlow() {
     }
   }
 
-  return { step: toStep(), open, close }
+  return { step: toStep(), isBusy, open, close }
 }

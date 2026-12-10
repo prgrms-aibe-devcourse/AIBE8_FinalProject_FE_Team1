@@ -22,6 +22,7 @@ import { useDirtyFiles } from './useDirtyFiles'
 import { SETTINGS_TAB_ID, useEditorTabs, WELCOME_TAB_ID } from './useEditorTabs'
 import { useExplorerTree, type ExplorerNodeKind } from './useExplorerTree'
 import { useNewsCategories } from '../domains/news/useNewsCategories'
+import { useAuth } from '../domains/member/useAuth'
 import { useSignInFlow } from '../domains/member/useSignInFlow'
 import { useTechBlog } from '../domains/blog/useTechBlog'
 import { TECH_BLOG_FILE_PATH } from '../domains/blog/techBlogFile'
@@ -88,8 +89,10 @@ export function Workbench() {
   const editorTabs = useEditorTabs()
   const explorerTree = useExplorerTree(news.categories)
   const dirtyFiles = useDirtyFiles()
+  // 로그인 상태(비로그인 / 로그인 + 내 정보)와 로그인·로그아웃 함수
+  const auth = useAuth()
   // 로그인 선택창 (화면 위쪽 Quick Pick). step이 있을 때만 화면에 보인다
-  const signInFlow = useSignInFlow()
+  const signInFlow = useSignInFlow({ signIn: auth.signIn })
   const [cursorPosition, setCursorPosition] = useState(START_CURSOR_POSITION)
   const [agentTab, setAgentTab] = useState<AgentTab>('codex')
   const [searchReveal, setSearchReveal] = useState<SearchReveal>()
@@ -421,7 +424,11 @@ export function Workbench() {
           />
         )}
         {signInFlow.step && (
-          <QuickInput step={signInFlow.step} onClose={signInFlow.close} />
+          <QuickInput
+            step={signInFlow.step}
+            isBusy={signInFlow.isBusy}
+            onClose={signInFlow.close}
+          />
         )}
         {/* [React] isServiceIntroOpen이 true일 때만 서비스 소개 창을 그린다 */}
         {isServiceIntroOpen && (
