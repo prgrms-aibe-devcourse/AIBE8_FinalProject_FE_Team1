@@ -11,10 +11,12 @@ type SignInStage = 'choose' | 'email' | 'password'
 type SignInFlowOptions = {
   // 이메일·비밀번호로 로그인하는 함수 (useAuth의 signIn). 실패하면 에러를 던진다
   signIn: (email: string, password: string) => Promise<void>
+  // 방법 고르기의 Sign Up → 회원가입 선택창으로
+  onSignUp: () => void
 }
 
 // 로그인 선택창의 흐름. 지금 단계(step)를 만들어 주면 화면(QuickInput)이 그 단계를 그린다
-export function useSignInFlow({ signIn }: SignInFlowOptions) {
+export function useSignInFlow({ signIn, onSignUp }: SignInFlowOptions) {
   // [React] useState: 지금 단계. undefined면 선택창이 닫혀 있다
   const [stage, setStage] = useState<SignInStage>()
   // 이메일 단계에서 입력한 값. 비밀번호 단계에서 ← 뒤로 가면 다시 채워 준다
@@ -22,6 +24,8 @@ export function useSignInFlow({ signIn }: SignInFlowOptions) {
   const [errorMessage, setErrorMessage] = useState<string>()
   // 로그인 요청을 보내는 중인지. true면 선택창 입력이 막히고 진행 막대가 보인다
   const [isBusy, setIsBusy] = useState(false)
+  // 비밀번호 단계에 보여 줄 안내 (회원가입 직후 "가입이 끝났습니다...")
+  const [notice, setNotice] = useState<string>()
 
   // 다음 단계로 바꾼다. 앞 단계의 오류 메시지는 지운다. undefined를 넘기면 선택창이 닫힌다
   const goTo = (nextStage: SignInStage | undefined) => {
@@ -32,7 +36,15 @@ export function useSignInFlow({ signIn }: SignInFlowOptions) {
   // 메뉴 Sign In → 방법 고르기부터, Sign in with Email → 이메일 단계부터
   const open = (startStage: 'choose' | 'email' = 'choose') => {
     setEmail('')
+    setNotice(undefined)
     goTo(startStage)
+  }
+
+  // 회원가입이 끝나면 가입한 이메일을 채운 채 비밀번호 단계부터 연다 (와이어프레임 P-12: 가입 뒤 다시 로그인)
+  const openAfterSignUp = (signedUpEmail: string) => {
+    setEmail(signedUpEmail)
+    setNotice('회원가입이 끝났습니다. 비밀번호를 입력해 로그인해 주세요.')
+    goTo('password')
   }
 
   const close = () => goTo(undefined)
@@ -82,9 +94,17 @@ export function useSignInFlow({ signIn }: SignInFlowOptions) {
               icon: 'mail',
               onSelect: () => goTo('email'),
             },
-            // 구글 로그인(#76)·회원가입(#75)이 생기면 연결한다
+            // 구글 로그인(#76)이 생기면 연결한다
             { label: 'Sign in with Google', icon: 'globe', onSelect: close },
-            { label: 'Sign Up', icon: 'person-add', onSelect: close },
+            // 로그인 선택창을 닫고 회원가입 선택창을 연다
+            {
+              label: 'Sign Up',
+              icon: 'person-add',
+              onSelect: () => {
+                close()
+                onSignUp()
+              },
+            },
           ],
           errorMessage,
         }
@@ -109,7 +129,8 @@ export function useSignInFlow({ signIn }: SignInFlowOptions) {
           stepNumber: { current: 2, total: 2 },
           onBack: () => goTo('email'),
           placeholder: 'Password',
-          prompt: "Press 'Enter' to sign in",
+          // ?? : 회원가입 직후 안내가 있으면 그 문장, 없으면 기본 안내
+          prompt: notice ?? "Press 'Enter' to sign in",
           isPassword: true,
           // [React] void: 기다리지 않는 비동기 함수라는 표시. 결과는 acceptPassword 안에서 화면에 반영한다
           onAccept: (value) => void acceptPassword(value),
@@ -121,5 +142,5 @@ export function useSignInFlow({ signIn }: SignInFlowOptions) {
     }
   }
 
-  return { step: toStep(), isBusy, open, close }
+  return { step: toStep(), isBusy, open, openAfterSignUp, close }
 }

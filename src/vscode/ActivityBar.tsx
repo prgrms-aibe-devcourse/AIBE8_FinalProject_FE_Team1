@@ -15,6 +15,8 @@ type ActivityBarProps = {
   onOpenSettings: (section?: 'Appearance') => void
   // 로그인 선택창 열기. 'email'이면 방법 고르기를 건너뛰고 이메일 단계부터
   onSignIn: (startStage?: 'email') => void
+  // 회원가입 선택창 열기
+  onSignUp: () => void
   // 로그인했는지. 계정·톱니바퀴 메뉴 항목이 이 값에 따라 바뀐다
   isSignedIn: boolean
   // 로그인한 회원의 닉네임. 계정 메뉴 맨 위 줄에 보인다 (비로그인이면 undefined)
@@ -76,6 +78,7 @@ export function ActivityBar({
   onOpenCommandPalette,
   onOpenSettings,
   onSignIn,
+  onSignUp,
   isSignedIn,
   accountName,
   onSignOut,
@@ -162,11 +165,17 @@ export function ActivityBar({
           opensUpward
           items={
             openMenu.name === 'accounts'
-              ? getAccountsMenuItems({ onSignIn, accountName, onSignOut })
+              ? getAccountsMenuItems({
+                  onSignIn,
+                  onSignUp,
+                  accountName,
+                  onSignOut,
+                })
               : getManageMenuItems(shortcut, {
                   onOpenCommandPalette,
                   onOpenSettings,
                   onSignIn,
+                  onSignUp,
                   isSignedIn,
                   onSignOut,
                 })
@@ -210,11 +219,14 @@ function ActivityItem({
 }
 
 // 계정 메뉴 (와이어프레임 P-08)
-// - 비로그인(P-08a): Sign in with Email / Google / Sign Up. 구글 로그인(#76)·회원가입(#75)이 생기면 연결한다
+// - 비로그인(P-08a): Sign in with Email / Google / Sign Up. 구글 로그인(#76)이 생기면 연결한다
 // - 로그인(P-08b): VSCode Accounts 메뉴의 '계정 (GitHub) >'처럼 닉네임 줄 하나, 마우스를 올리면 하위 메뉴.
 //   My Page(#77)·Subscribed Keywords(#78)·Friends(#81)는 그 화면이 생기면 연결한다
 function getAccountsMenuItems(
-  actions: Pick<ActivityBarProps, 'onSignIn' | 'accountName' | 'onSignOut'>,
+  actions: Pick<
+    ActivityBarProps,
+    'onSignIn' | 'onSignUp' | 'accountName' | 'onSignOut'
+  >,
 ): ContextMenuItem[] {
   // 닉네임이 있으면 로그인한 상태다
   if (actions.accountName !== undefined) {
@@ -235,13 +247,13 @@ function getAccountsMenuItems(
     { label: 'Sign in with Email', onSelect: () => actions.onSignIn('email') },
     { label: 'Sign in with Google' },
     'separator',
-    { label: 'Sign Up' },
+    { label: 'Sign Up', onSelect: actions.onSignUp },
   ]
 }
 
 // 톱니바퀴 메뉴 (와이어프레임 P-06 비로그인 / P-07 로그인). Themes는 메뉴에서 바로 바꾸지 않고 설정 탭의 Appearance로 보낸다.
 // 위쪽(Command Palette·Settings·Themes)은 같고, 맨 아래만 로그인 상태에 따라 바뀐다
-// - 비로그인: Sign In · Sign Up (Sign Up은 회원가입(#75)이 생기면 연결한다)
+// - 비로그인: Sign In · Sign Up
 // - 로그인: Friends · Sign Out (Friends는 마이페이지 친구 항목(#81)이 생기면 연결한다)
 function getManageMenuItems(
   shortcut: (keys: string) => string,
@@ -250,6 +262,7 @@ function getManageMenuItems(
     | 'onOpenCommandPalette'
     | 'onOpenSettings'
     | 'onSignIn'
+    | 'onSignUp'
     | 'isSignedIn'
     | 'onSignOut'
   >,
@@ -288,7 +301,7 @@ function getManageMenuItems(
         ]
       : [
           { label: 'Sign In', onSelect: () => actions.onSignIn() },
-          { label: 'Sign Up' },
+          { label: 'Sign Up', onSelect: actions.onSignUp },
         ]),
   ]
 }
