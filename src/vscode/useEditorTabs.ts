@@ -64,6 +64,17 @@ export function useEditorTabs() {
     }
   }
 
+  // 폴더 구조 테마를 바꿀 때(#70) 열린 탭을 한꺼번에 바꾼다.
+  // toNextTabId가 새 id를 주면 그 자리에서 바꾸고, undefined를 주면 그 탭을 닫는다
+  const replaceTabs = (toNextTabId: (tabId: string) => string | undefined) => {
+    const nextTabIds = openTabIds.flatMap((tabId) => toNextTabId(tabId) ?? [])
+    setOpenTabIds(nextTabIds)
+    const nextActiveTabId =
+      activeTabId === undefined ? undefined : toNextTabId(activeTabId)
+    // 보고 있던 탭이 닫히면 마지막 탭을 보여 준다
+    setActiveTabId(nextActiveTabId ?? nextTabIds.at(-1))
+  }
+
   return {
     openTabIds,
     activeTabId,
@@ -71,6 +82,7 @@ export function useEditorTabs() {
     closeTab,
     closeTabsOf,
     renameTabsOf,
+    replaceTabs,
     selectTab: setActiveTabId,
   }
 }

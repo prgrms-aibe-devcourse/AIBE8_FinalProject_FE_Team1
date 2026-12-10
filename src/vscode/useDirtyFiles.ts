@@ -39,6 +39,13 @@ export function useDirtyFiles() {
     setDirtyPaths(nextPaths)
   }
 
+  // 모든 파일의 저장 기록을 지운다. 고칠 수 있는 파일은 탐색기에서 직접 만든 파일뿐이라,
+  // 폴더 구조 테마를 바꿔 직접 만든 파일을 지울 때 함께 부른다 (#70)
+  const forgetAllFiles = () => {
+    setDirtyPaths(new Set())
+    setSavedContentByPath({})
+  }
+
   // 탐색기에서 지운 파일(폴더라면 안의 파일까지)은 저장 기록도 지운다
   const forgetFiles = (path: string) => {
     const isForgotten = (filePath: string) =>
@@ -83,6 +90,7 @@ export function useDirtyFiles() {
     saveFile,
     discardChanges,
     forgetFiles,
+    forgetAllFiles,
     renameFiles,
   }
 }
