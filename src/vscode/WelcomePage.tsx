@@ -1,7 +1,7 @@
 import type { NewsCategory } from '../domains/news/useNewsCategories'
-import { NEWS_FOLDER_PATH, toNewsFilePath } from '../domains/news/newsFiles'
 import { useShortcutFormatter } from './usePlatform'
 import { WORKSPACE_NAME } from './workspaceFiles'
+import { useWorkspaceLayout } from './workspaceLayout'
 import styles from './WelcomePage.module.css'
 
 type WelcomePageProps = {
@@ -57,6 +57,8 @@ function getGuideItems(shortcut: (keys: string) => string): GuideItem[] {
 // VSCode 시작 화면 모양. Recent에 카테고리 파일을 보여주고 누르면 연다
 export function WelcomePage({ newsCategories, onOpenFile }: WelcomePageProps) {
   const shortcut = useShortcutFormatter()
+  // 지금 폴더 구조 테마의 파일 배치 (Recent의 파일 이름·경로)
+  const layout = useWorkspaceLayout()
 
   return (
     <div className={styles.welcomePage}>
@@ -78,14 +80,14 @@ export function WelcomePage({ newsCategories, onOpenFile }: WelcomePageProps) {
           <h2 className={styles.heading}>Recent</h2>
           {newsCategories.map((category) => (
             <button
-              key={category.fileName}
+              key={category.category}
               type="button"
               className={styles.link}
-              onClick={() => onOpenFile(toNewsFilePath(category))}
+              onClick={() => onOpenFile(layout.newsFilePath(category))}
             >
-              {category.fileName}
+              {layout.newsFileName(category)}
               <span className={styles.path}>
-                ~/{WORKSPACE_NAME}/{NEWS_FOLDER_PATH}
+                ~/{WORKSPACE_NAME}/{layout.newsFolderPath}
               </span>
             </button>
           ))}

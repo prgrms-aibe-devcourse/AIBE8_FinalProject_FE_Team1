@@ -7,6 +7,7 @@ import {
   type NewsLineMatch,
 } from '../domains/news/searchNews'
 import { FileIcon } from './FileIcon'
+import { useWorkspaceLayout } from './workspaceLayout'
 import styles from './SearchView.module.css'
 
 type SearchViewProps = {
@@ -34,6 +35,8 @@ export function SearchView({
 }: SearchViewProps) {
   // [React] useState: 접어 둔 파일 경로들. 파일 줄을 누르면 접고 펼친다
   const [collapsedPaths, setCollapsedPaths] = useState<Set<string>>(new Set())
+  // 지금 폴더 구조 테마의 파일 배치 (결과의 파일 경로를 여기서 계산한다)
+  const layout = useWorkspaceLayout()
   // Command Palette와 같은 규칙: 'news/ai:엔비디아'면 그 파일에서만, '엔비디아'면 모든 뉴스 파일에서
   const { path, keyword } = parseNewsSearchQuery(input)
   const searchCategories =
@@ -41,7 +44,12 @@ export function SearchView({
       ? newsCategories
       : findPathCategories(newsCategories, path)
   const fileMatchesList = groupByFile(
-    searchNewsLines(searchCategories, keyword, Number.POSITIVE_INFINITY),
+    searchNewsLines(
+      searchCategories,
+      keyword,
+      layout.newsFilePath,
+      Number.POSITIVE_INFINITY,
+    ),
   )
   const matchCount = fileMatchesList.reduce(
     (count, fileMatches) => count + fileMatches.matches.length,

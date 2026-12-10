@@ -1,5 +1,4 @@
 import type { NewsCategory } from './useNewsCategories'
-import { toNewsFilePath } from './newsFiles'
 import { toNewsFileContent } from './toNewsFileContent'
 
 // 에디터에 열리는 뉴스 파일 안에서 키워드가 들어간 줄
@@ -70,10 +69,12 @@ export function findPathCategories(
 const SEARCHABLE_LINE = /^(\s*(?:title|content): )/
 
 // 에디터에 보이는 내용과 똑같은 텍스트에서 찾아야 줄 번호가 맞는다.
+// toFilePath: 카테고리 파일이 탐색기의 어디에 있는지. 폴더 구조 테마마다 달라서 화면(vscode)이 넘겨준다 (#137)
 // maxCount: Command Palette는 50줄까지, 사이드바 Search는 전부 보여 준다
 export function searchNewsLines(
   categories: NewsCategory[],
   keyword: string,
+  toFilePath: (category: NewsCategory) => string,
   maxCount = MAX_MATCH_COUNT,
 ): NewsLineMatch[] {
   const lowerKeyword = keyword.trim().toLowerCase()
@@ -82,17 +83,19 @@ export function searchNewsLines(
   }
 
   return categories
-    .flatMap((category) =>
-      toNewsFileContent(category)
+    .flatMap((category) => {
+      const path = toFilePath(category)
+      return toNewsFileContent(category)
         .split('\n')
         .map((lineText, index) => ({
-          path: toNewsFilePath(category),
-          fileName: category.fileName,
+          path,
+          // 경로의 마지막 부분 (예: src/news/ai.tsx → ai.tsx)
+          fileName: path.slice(path.lastIndexOf('/') + 1),
           lineNumber: index + 1,
           column: findValueColumn(lineText, lowerKeyword),
           lineText: lineText.trim(),
-        })),
-    )
+        }))
+    })
     .filter((match) => match.column > 0)
     .slice(0, maxCount)
 }

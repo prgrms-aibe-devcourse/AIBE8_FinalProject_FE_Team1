@@ -4,10 +4,8 @@ import type {
   HackerNewsItems,
 } from '../../api/techFeed'
 
-// 테크 피드 파일은 탐색기의 src/techfeed 폴더 안 언어별 폴더(ko·en)에 하나씩 있다 (요구사항 FEED-01, 서비스 정책 POL-FEED-10)
-export const GEEKNEWS_FILE_PATH = 'src/techfeed/ko/geeknews.ts'
-export const HACKER_NEWS_FILE_PATH = 'src/techfeed/en/hackernews.ts'
-export const TECH_FEED_FILE_PATHS = [GEEKNEWS_FILE_PATH, HACKER_NEWS_FILE_PATH]
+// 테크 피드 파일은 탐색기의 techfeed 폴더 안 언어별 폴더(ko·en)에 하나씩 있다 (요구사항 FEED-01, 서비스 정책 POL-FEED-10).
+// 파일 경로는 폴더 구조 테마마다 달라서 vscode/workspaceLayout.ts가 정한다 (#137)
 
 // 파일 안의 배열 이름. 에디터 위 경로 표시줄(src > techfeed > ko > geeknews.ts > 긱뉴스)에도 보인다
 export const GEEKNEWS_VARIABLE_NAME = '긱뉴스'
