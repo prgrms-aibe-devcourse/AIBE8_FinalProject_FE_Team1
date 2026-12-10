@@ -109,3 +109,39 @@
 .empty {
   color: var(--vscode-descriptionForeground);
 }
+
+/* 마이페이지(MyPage.tsx)도 이 파일을 같이 쓴다: 읽기 전용 값, 입력칸 + 버튼 한 줄, 오류 글자 */
+.value {
+  margin: 0;
+}
+
+.inlineForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.textInput {
+  width: 200px;
+  padding: 3px 6px;
+  border: 1px solid var(--vscode-input-border);
+  background: var(--vscode-input-background);
+  color: var(--vscode-foreground);
+  font: inherit;
+}
+
+.textInput:focus {
+  outline: 1px solid var(--vscode-focusBorder);
+}
+
+.button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.errorText {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--vscode-errorForeground);
+}

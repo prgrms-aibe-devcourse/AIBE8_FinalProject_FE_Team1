@@ -5,11 +5,16 @@ import { isInside } from './useExplorerTree'
 export const WELCOME_TAB_ID = 'welcome://'
 // 설정 탭 (와이어프레임 P-09). VSCode처럼 설정은 창이 아니라 에디터 탭으로 연다
 export const SETTINGS_TAB_ID = 'settings://'
+// 마이페이지 탭 (와이어프레임 P-13). 설정 탭과 같은 모양의 에디터 탭
+export const MY_PAGE_TAB_ID = 'mypage://'
 
-// 파일 내용을 에디터로 보여 주는 탭인지 (Welcome·설정 탭이 아니면 파일이다)
+// 파일 내용을 에디터로 보여 주는 탭인지 (Welcome·설정·마이페이지 탭이 아니면 파일이다)
 export function isFileTab(tabId: string | undefined): tabId is string {
   return (
-    tabId !== undefined && tabId !== WELCOME_TAB_ID && tabId !== SETTINGS_TAB_ID
+    tabId !== undefined &&
+    tabId !== WELCOME_TAB_ID &&
+    tabId !== SETTINGS_TAB_ID &&
+    tabId !== MY_PAGE_TAB_ID
   )
 }
 

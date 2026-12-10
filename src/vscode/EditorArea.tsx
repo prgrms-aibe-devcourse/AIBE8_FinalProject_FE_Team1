@@ -32,7 +32,14 @@ import {
   type SettingsValues,
 } from './SettingsPage'
 import type { ColorTheme } from './colorThemes'
-import { isFileTab, SETTINGS_TAB_ID, WELCOME_TAB_ID } from './useEditorTabs'
+import {
+  isFileTab,
+  MY_PAGE_TAB_ID,
+  SETTINGS_TAB_ID,
+  WELCOME_TAB_ID,
+} from './useEditorTabs'
+import { MyPage } from './MyPage'
+import type { Member } from '../api/member'
 import { useShortcutFormatter } from './usePlatform'
 import { WelcomePage } from './WelcomePage'
 import { findProjectFile } from './workspaceFiles'
@@ -69,6 +76,9 @@ type EditorAreaProps = {
   settings: SettingsValues
   // 설정 탭을 열 때 보여 줄 목차. id가 바뀌면 설정 탭을 그 목차로 새로 그린다
   settingsOpenRequest: SettingsOpenRequest
+  // 마이페이지 탭에 보여 줄 내 정보 (비로그인이면 undefined)와 닉네임 바꾸기
+  member: Member | undefined
+  onNicknameChange: (nickname: string) => Promise<void>
 }
 
 export type SettingsOpenRequest = { section: SettingSection; id: number }
@@ -96,6 +106,8 @@ export function EditorArea({
   onLoadMoreGeekNews,
   settings,
   settingsOpenRequest,
+  member,
+  onNicknameChange,
 }: EditorAreaProps) {
   return (
     <section className={styles.editorArea}>
@@ -118,6 +130,10 @@ export function EditorArea({
           initialSection={settingsOpenRequest.section}
           {...settings}
         />
+      )}
+      {/* [React] 마이페이지 탭을 보고 있을 때만 그린다 */}
+      {activeTabId === MY_PAGE_TAB_ID && (
+        <MyPage member={member} onNicknameChange={onNicknameChange} />
       )}
       {isFileTab(activeTabId) && (
         <FileEditor
