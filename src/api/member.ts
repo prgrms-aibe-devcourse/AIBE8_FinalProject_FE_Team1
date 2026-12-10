@@ -8,6 +8,16 @@ export type Member = {
   // 친구 추가에 쓰는 내 코드 (FRIEND-01)
   friendCode: string
   role: 'USER' | 'ADMIN'
+  // 가입 방식 (BE #119). 구글 회원은 비밀번호가 없다
+  signInMethod: SignInMethod
+}
+
+export type SignInMethod = 'EMAIL' | 'GOOGLE'
+
+// 화면에 보이는 가입 방식 이름 (계정 메뉴 '닉네임 (Google)', 마이페이지 Email 항목)
+export const SIGN_IN_METHOD_LABELS: Record<SignInMethod, string> = {
+  EMAIL: 'Email',
+  GOOGLE: 'Google',
 }
 
 // POST /api/public/auth/login (USER-02).
@@ -88,9 +98,12 @@ export async function changeNickname(nickname: string): Promise<Member> {
 }
 
 // DELETE /api/members/me (PRIV-04). 회원 탈퇴. 2주 안에는 복구할 수 있다.
-// 이메일 가입 회원은 비밀번호를 같이 보낸다 (틀리면 401 "비밀번호가 올바르지 않습니다.")
-export async function withdraw(password: string): Promise<void> {
-  await apiClient.delete('/api/members/me', { data: { password } })
+// 이메일 가입 회원은 비밀번호를 같이 보낸다 (틀리면 401 "비밀번호가 올바르지 않습니다.").
+// 구글 회원은 비밀번호가 없어 password 없이 부르면 본문 없이 보낸다
+export async function withdraw(password?: string): Promise<void> {
+  await apiClient.delete('/api/members/me', {
+    data: password === undefined ? undefined : { password },
+  })
   setAccessToken(undefined)
 }
 

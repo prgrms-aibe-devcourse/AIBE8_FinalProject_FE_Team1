@@ -19,7 +19,7 @@ type ActivityBarProps = {
   onSignUp: () => void
   // 로그인했는지. 계정·톱니바퀴 메뉴 항목이 이 값에 따라 바뀐다
   isSignedIn: boolean
-  // 로그인한 회원의 닉네임. 계정 메뉴 맨 위 줄에 보인다 (비로그인이면 undefined)
+  // 로그인한 회원의 이름과 가입 방식 (예: '개발자 (Google)'). 계정 메뉴 맨 위 줄에 보인다 (비로그인이면 undefined)
   accountName: string | undefined
   // 마이페이지 탭 열기
   onOpenMyPage: () => void
@@ -236,7 +236,7 @@ function getAccountsMenuItems(
   if (actions.accountName !== undefined) {
     return [
       {
-        label: `${actions.accountName} (Email)`,
+        label: actions.accountName,
         submenu: [
           { label: 'My Page', onSelect: actions.onOpenMyPage },
           { label: 'Subscribed Keywords' },

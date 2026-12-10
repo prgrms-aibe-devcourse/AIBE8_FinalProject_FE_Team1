@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { toErrorMessage, toErrorResponse } from '../api/client'
-import type { Member } from '../api/member'
+import { SIGN_IN_METHOD_LABELS, type Member } from '../api/member'
 import { WithdrawDialog } from './WithdrawDialog'
 import styles from './SettingsPage.module.css'
 
@@ -21,8 +21,8 @@ type MyPageProps = {
   member: Member | undefined
   // 닉네임 바꾸기. 실패하면 에러를 던진다 (예: 일주일 안에 또 바꿈, 중복)
   onNicknameChange: (nickname: string) => Promise<void>
-  // 회원 탈퇴. 실패하면 에러를 던진다 (예: 비밀번호가 틀림)
-  onWithdraw: (password: string) => Promise<void>
+  // 회원 탈퇴. 실패하면 에러를 던진다 (예: 비밀번호가 틀림). 구글 회원은 password 없이 부른다
+  onWithdraw: (password?: string) => Promise<void>
 }
 
 // 마이페이지 (와이어프레임 P-13a). 설정과 같이 모달(ModalEditor) 안에 뜬다 (#134). 왼쪽 목차, 오른쪽 항목 목록
@@ -36,7 +36,7 @@ export function MyPage({ member, onNicknameChange, onWithdraw }: MyPageProps) {
 
   // 탈퇴 성공하면 확인 창 상태도 닫는다. 안 닫으면 마이페이지는 화면에 남아 있어서(안내 문구로만 바뀜)
   // 다시 로그인했을 때 확인 창이 또 열린다
-  const withdraw = async (password: string) => {
+  const withdraw = async (password?: string) => {
     await onWithdraw(password)
     setIsWithdrawDialogOpen(false)
   }
@@ -85,7 +85,9 @@ export function MyPage({ member, onNicknameChange, onWithdraw }: MyPageProps) {
                 <p className={styles.description}>
                   가입한 이메일과 가입 방식. 이메일은 바꿀 수 없습니다.
                 </p>
-                <p className={styles.value}>{member.email} (Email)</p>
+                <p className={styles.value}>
+                  {member.email} ({SIGN_IN_METHOD_LABELS[member.signInMethod]})
+                </p>
               </div>
               <div className={styles.item}>
                 <h3 className={styles.title}>
@@ -112,8 +114,7 @@ export function MyPage({ member, onNicknameChange, onWithdraw }: MyPageProps) {
                 Delete Account
               </h3>
               <p className={styles.description}>
-                회원 탈퇴. 2주 안에는 같은 이메일·비밀번호로 로그인해 복구할 수
-                있습니다.
+                회원 탈퇴. 2주 안에 다시 로그인하면 복구할 수 있습니다.
               </p>
               <button
                 type="button"
@@ -131,6 +132,8 @@ export function MyPage({ member, onNicknameChange, onWithdraw }: MyPageProps) {
       {isWithdrawDialogOpen && (
         <WithdrawDialog
           onWithdraw={withdraw}
+          // 구글 회원은 비밀번호가 없어서 확인 창에 비밀번호 칸을 두지 않는다
+          requiresPassword={member.signInMethod === 'EMAIL'}
           onClose={() => setIsWithdrawDialogOpen(false)}
         />
       )}
