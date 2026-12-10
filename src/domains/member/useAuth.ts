@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react'
 import { onSessionExpired, reissueAccessToken } from '../../api/client'
-import { getMyInfo, login, logout, type Member } from '../../api/member'
+import {
+  changeNickname as requestNicknameChange,
+  getMyInfo,
+  login,
+  logout,
+  type Member,
+} from '../../api/member'
 
 // 로그인 상태.
 // - checking: 화면을 막 열어 Refresh Token 쿠키로 로그인이 남아 있는지 확인하는 중
@@ -62,5 +68,12 @@ export function useAuth() {
     }
   }
 
-  return { authState, signIn, signOut }
+  // 닉네임 바꾸기 (마이페이지). 성공하면 서버가 돌려준 내 정보로 바꿔 계정 메뉴의 닉네임도 바뀐다.
+  // 실패하면 에러를 그대로 던져 마이페이지가 메시지를 보여 주게 한다
+  const changeNickname = async (nickname: string) => {
+    const member = await requestNicknameChange(nickname)
+    setAuthState({ status: 'signedIn', member })
+  }
+
+  return { authState, signIn, signOut, changeNickname }
 }

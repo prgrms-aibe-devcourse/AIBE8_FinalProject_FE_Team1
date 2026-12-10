@@ -15,7 +15,8 @@ export type TokenResponse = {
 // 서버가 실패 때 돌려주는 모양 (백엔드 ErrorResponse)
 // - code: 에러 이름 (예: LOGIN_FAILED_EXCEPTION). 화면이 경우를 나눌 때 쓴다
 // - message: 사용자에게 그대로 보여 줄 한국어 문장
-// - errors: 입력값 검사에 실패한 칸과 이유 (예: { password: "비밀번호는 8~64자..." })
+// - errors: 덧붙임 정보. 입력값 검사 실패(INVALID_INPUT_EXCEPTION)면 칸과 이유 (예: { password: "비밀번호는 8~64자..." }),
+//   닉네임을 일주일 안에 또 바꾸면 { changeableAt: "2026-12-17T09:42:40" } 처럼 다른 값이 올 수도 있다
 export type ErrorResponse = {
   code: string
   message: string
@@ -103,8 +104,10 @@ export function toErrorMessage(error: unknown): string {
   if (response === undefined) {
     return '서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.'
   }
-  const firstFieldError = Object.values(response.errors ?? {})[0]
-  return firstFieldError ?? response.message
+  if (response.code === 'INVALID_INPUT_EXCEPTION') {
+    return Object.values(response.errors ?? {})[0] ?? response.message
+  }
+  return response.message
 }
 
 // 실패한 요청에서 서버의 실패 응답(ErrorResponse)을 꺼낸다. 서버에 닿지 못했으면 undefined

@@ -77,3 +77,12 @@ export async function signup(request: SignupRequest): Promise<Member> {
   )
   return response.data
 }
+
+// PATCH /api/members/me/nickname (PRIV-02). 바꾼 내 정보를 돌려준다.
+// 일주일 안에 또 바꾸면 429 "닉네임은 일주일에 한 번만 바꿀 수 있습니다."
+export async function changeNickname(nickname: string): Promise<Member> {
+  const response = await apiClient.patch<Member>('/api/members/me/nickname', {
+    nickname,
+  })
+  return response.data
+}

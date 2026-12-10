@@ -19,7 +19,12 @@ import { SearchView } from './SearchView'
 import { StatusBar } from './StatusBar'
 import { TitleBar } from './TitleBar'
 import { useDirtyFiles } from './useDirtyFiles'
-import { SETTINGS_TAB_ID, useEditorTabs, WELCOME_TAB_ID } from './useEditorTabs'
+import {
+  MY_PAGE_TAB_ID,
+  SETTINGS_TAB_ID,
+  useEditorTabs,
+  WELCOME_TAB_ID,
+} from './useEditorTabs'
 import { useExplorerTree, type ExplorerNodeKind } from './useExplorerTree'
 import { useNewsCategories } from '../domains/news/useNewsCategories'
 import { useAuth } from '../domains/member/useAuth'
@@ -92,6 +97,9 @@ export function Workbench() {
   const dirtyFiles = useDirtyFiles()
   // 로그인 상태(비로그인 / 로그인 + 내 정보)와 로그인·로그아웃 함수
   const auth = useAuth()
+  // 로그인한 내 정보. 비로그인(또는 확인 중)이면 undefined
+  const member =
+    auth.authState.status === 'signedIn' ? auth.authState.member : undefined
   // 로그인 선택창 (화면 위쪽 Quick Pick). step이 있을 때만 화면에 보인다
   const signInFlow = useSignInFlow({
     signIn: auth.signIn,
@@ -316,12 +324,9 @@ export function Workbench() {
             onOpenSettings={openSettings}
             onSignIn={signInFlow.open}
             onSignUp={signUpFlow.open}
-            isSignedIn={auth.authState.status === 'signedIn'}
-            accountName={
-              auth.authState.status === 'signedIn'
-                ? auth.authState.member.nickname
-                : undefined
-            }
+            isSignedIn={member !== undefined}
+            accountName={member?.nickname}
+            onOpenMyPage={() => editorTabs.openTab(MY_PAGE_TAB_ID)}
             onSignOut={() => void auth.signOut()}
           />
           {/* [React] 조건 && <컴포넌트>: 조건이 true일 때만 그린다. 사이드바를 닫으면 경계선도 같이 사라진다 */}
@@ -394,6 +399,8 @@ export function Workbench() {
                 onRevealModeChange: setRevealMode,
                 onResetLayout: resetLayout,
               }}
+              member={member}
+              onNicknameChange={auth.changeNickname}
             />
             {layout.isPanelVisible && (
               <>
