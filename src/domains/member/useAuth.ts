@@ -1,0 +1,66 @@
+import { useEffect, useState } from 'react'
+import { onSessionExpired, reissueAccessToken } from '../../api/client'
+import { getMyInfo, login, logout, type Member } from '../../api/member'
+
+// 로그인 상태.
+// - checking: 화면을 막 열어 Refresh Token 쿠키로 로그인이 남아 있는지 확인하는 중
+// - signedOut: 비로그인
+// - signedIn: 로그인 (member에 내 정보)
+export type AuthState =
+  | { status: 'checking' }
+  | { status: 'signedOut' }
+  | { status: 'signedIn'; member: Member }
+
+// 로그인 상태와 로그인·로그아웃 함수. Workbench가 한 번 부르고, 메뉴·선택창에 나눠 준다
+export function useAuth() {
+  // [React] useState: 로그인 상태. 바뀌면 계정·톱니바퀴 메뉴가 다시 그려진다
+  const [authState, setAuthState] = useState<AuthState>({ status: 'checking' })
+
+  // [React] useEffect + []: 화면이 처음 그려진 뒤 한 번만 실행된다.
+  // Access Token은 새로고침하면 사라지므로, Refresh Token 쿠키가 남아 있으면 다시 받아 로그인 상태로 돌려놓는다
+  useEffect(() => {
+    // 확인하는 사이에 화면이 사라졌으면 결과를 버린다
+    let isCancelled = false
+    const restoreSession = async () => {
+      try {
+        await reissueAccessToken()
+        const member = await getMyInfo()
+        if (!isCancelled) {
+          setAuthState({ status: 'signedIn', member })
+        }
+      } catch {
+        // 쿠키가 없거나 만료됐으면 비로그인으로 시작한다 (처음 온 사람도 여기로 온다)
+        if (!isCancelled) {
+          setAuthState({ status: 'signedOut' })
+        }
+      }
+    }
+    void restoreSession()
+
+    // 쓰는 중에 재발급까지 실패하면(14일 지남, 다른 곳에서 로그아웃) 비로그인으로 바꾼다
+    onSessionExpired(() => setAuthState({ status: 'signedOut' }))
+    // [React] return 함수: 화면이 사라질 때 실행된다. 등록한 함수를 지운다
+    return () => {
+      isCancelled = true
+      onSessionExpired(undefined)
+    }
+  }, [])
+
+  // 이메일 로그인 → 내 정보 받기. 실패하면 에러를 그대로 던져 선택창이 메시지를 보여 주게 한다
+  const signIn = async (email: string, password: string) => {
+    await login(email, password)
+    const member = await getMyInfo()
+    setAuthState({ status: 'signedIn', member })
+  }
+
+  const signOut = async () => {
+    // 서버 요청이 실패해도 화면은 로그아웃 상태로 바꾼다 (logout 함수 설명)
+    try {
+      await logout()
+    } finally {
+      setAuthState({ status: 'signedOut' })
+    }
+  }
+
+  return { authState, signIn, signOut }
+}
