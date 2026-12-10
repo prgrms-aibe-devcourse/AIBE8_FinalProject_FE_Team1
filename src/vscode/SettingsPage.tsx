@@ -4,6 +4,7 @@ import {
   COLOR_THEMES,
   type ColorTheme,
 } from './colorThemes'
+import { ICON_THEME_LABELS, ICON_THEMES, type IconTheme } from './useIconTheme'
 import type { Platform } from './platform'
 import type { RevealMode } from './useRevealKey'
 import styles from './SettingsPage.module.css'
@@ -12,6 +13,8 @@ import styles from './SettingsPage.module.css'
 export type SettingsValues = {
   colorTheme: ColorTheme
   onColorThemeChange: (colorTheme: ColorTheme) => void
+  iconTheme: IconTheme
+  onIconThemeChange: (iconTheme: IconTheme) => void
   fontSize: number
   onFontSizeChange: (fontSize: number) => void
   platform: Platform
@@ -192,7 +195,36 @@ function getSettingItems(settings: SettingsValues): SettingItem[] {
       </button>
     ),
   }
-  return [colorTheme, fontSize, revealMode, titleBarStyle, resetLayout]
+  const fileIconTheme: SettingItem = {
+    sections: ['Appearance'],
+    title: 'File Icon Theme',
+    description:
+      'Specifies the file icon theme used in the workbench. (Seti: 파일에만 아이콘 / Material: 폴더에도 아이콘)',
+    control: (
+      <select
+        className={styles.select}
+        value={settings.iconTheme}
+        onChange={(event) =>
+          settings.onIconThemeChange(event.target.value as IconTheme)
+        }
+      >
+        {/* [React] 배열.map: 아이콘 테마마다 <option>을 하나씩 만든다 */}
+        {ICON_THEMES.map((theme) => (
+          <option key={theme} value={theme}>
+            {ICON_THEME_LABELS[theme]}
+          </option>
+        ))}
+      </select>
+    ),
+  }
+  return [
+    colorTheme,
+    fileIconTheme,
+    fontSize,
+    revealMode,
+    titleBarStyle,
+    resetLayout,
+  ]
 }
 
 type FontSizeInputProps = {

@@ -1,6 +1,6 @@
 import { Fragment, useRef, useState, type MouseEvent } from 'react'
 import { ContextMenu, type ContextMenuItem } from './ContextMenu'
-import { FileIcon } from './FileIcon'
+import { FileIcon, FolderIcon } from './FileIcon'
 import { IconButton } from './IconButton'
 import {
   ROOT_PATH,
@@ -346,9 +346,13 @@ function NodeIcon({
   name: string
   isOpen: boolean
 }) {
+  // 폴더: 펼침 화살표 + (Material일 때만) 폴더 아이콘
   if (kind === 'folder') {
     return (
-      <i className={`codicon codicon-chevron-${isOpen ? 'down' : 'right'}`} />
+      <>
+        <i className={`codicon codicon-chevron-${isOpen ? 'down' : 'right'}`} />
+        <FolderIcon folderName={name} isOpen={isOpen} />
+      </>
     )
   }
   return (

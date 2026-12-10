@@ -9,6 +9,12 @@ import { MyPage } from './MyPage'
 import { SettingsPage, type SettingSection } from './SettingsPage'
 import { COLOR_THEMES, DEFAULT_COLOR_THEME } from './colorThemes'
 import { useColorTheme } from './useColorTheme'
+import {
+  DEFAULT_ICON_THEME,
+  ICON_THEMES,
+  MaterialIconsContext,
+  useLoadedMaterialIcons,
+} from './useIconTheme'
 import { MAX_FONT_SIZE, MIN_FONT_SIZE } from './SettingsPage'
 import { ExplorerView } from './ExplorerView'
 import { Panel } from './Panel'
@@ -130,6 +136,13 @@ export function Workbench() {
     DEFAULT_COLOR_THEME,
     isOneOf(COLOR_THEMES),
   )
+  // 파일 아이콘 테마 (#71). Material이면 이름표를 받아 아이콘 찾기 함수를 화면 전체에 나눠 준다
+  const [iconTheme, setIconTheme] = useStoredState(
+    'iconTheme',
+    DEFAULT_ICON_THEME,
+    isOneOf(ICON_THEMES),
+  )
+  const materialIcons = useLoadedMaterialIcons(iconTheme)
   // 화면 색을 바꾸고 터미널 색을 돌려준다 (useColorTheme.ts)
   const terminalColors = useColorTheme(colorTheme)
   const [fontSize, setFontSize] = useStoredState(
@@ -299,208 +312,219 @@ export function Workbench() {
   return (
     // [React] Provider로 감싼 안쪽 컴포넌트는 모두 usePlatform()으로 platform 값을 꺼내 쓸 수 있다
     <PlatformContext.Provider value={platform}>
-      <div className={styles.workbench}>
-        <TitleBar
-          isSideBarVisible={layout.isSideBarVisible}
-          isPanelVisible={layout.isPanelVisible}
-          isSecondarySideBarVisible={layout.isSecondarySideBarVisible}
-          onToggleSideBar={layout.toggleSideBar}
-          onTogglePanel={layout.togglePanel}
-          onToggleSecondarySideBar={layout.toggleSecondarySideBar}
-          onOpenCommandPalette={layout.openCommandPalette}
-          onNewTerminal={layout.showPanel}
-          onOpenWelcome={() => editorTabs.openTab(WELCOME_TAB_ID)}
-          onRun={() => setIsServiceIntroOpen(true)}
-          onOpenTermsOfService={() =>
-            editorTabs.openTab(TERMS_OF_SERVICE_TAB_ID)
-          }
-          onOpenPrivacyPolicy={() => editorTabs.openTab(PRIVACY_POLICY_TAB_ID)}
-        />
-        <div className={styles.main}>
-          <ActivityBar
-            activeView={layout.isSideBarVisible ? layout.activeView : undefined}
-            onSelectView={layout.selectView}
-            dirtyFileCount={dirtyFiles.dirtyPaths.size}
-            onOpenClaudeCode={() => openAgent('claude-code')}
+      {/* [React] Provider 안쪽의 FileIcon·FolderIcon이 useMaterialIcons()로 이 값을 꺼낸다 */}
+      <MaterialIconsContext.Provider value={materialIcons}>
+        <div className={styles.workbench}>
+          <TitleBar
+            isSideBarVisible={layout.isSideBarVisible}
+            isPanelVisible={layout.isPanelVisible}
+            isSecondarySideBarVisible={layout.isSecondarySideBarVisible}
+            onToggleSideBar={layout.toggleSideBar}
+            onTogglePanel={layout.togglePanel}
+            onToggleSecondarySideBar={layout.toggleSecondarySideBar}
             onOpenCommandPalette={layout.openCommandPalette}
-            onOpenSettings={openSettings}
-            onSignIn={signInFlow.open}
-            onSignUp={signUpFlow.open}
-            isSignedIn={member !== undefined}
-            accountName={member?.nickname}
-            onOpenMyPage={() => setOpenModal({ kind: 'myPage' })}
-            onSignOut={() => void auth.signOut()}
+            onNewTerminal={layout.showPanel}
+            onOpenWelcome={() => editorTabs.openTab(WELCOME_TAB_ID)}
+            onRun={() => setIsServiceIntroOpen(true)}
+            onOpenTermsOfService={() =>
+              editorTabs.openTab(TERMS_OF_SERVICE_TAB_ID)
+            }
+            onOpenPrivacyPolicy={() =>
+              editorTabs.openTab(PRIVACY_POLICY_TAB_ID)
+            }
           />
-          {/* [React] 조건 && <컴포넌트>: 조건이 true일 때만 그린다. 사이드바를 닫으면 경계선도 같이 사라진다 */}
-          {/* [React] <>...</>(Fragment): 감싸는 태그 없이 여러 요소를 한 번에 돌려줄 때 쓴다 */}
-          {layout.isSideBarVisible && (
-            <>
-              <SideBar
-                width={sideBarWidth.size}
-                activeView={layout.activeView}
-                explorer={
-                  <ExplorerView
-                    activeTabId={editorTabs.activeTabId}
-                    getChildren={explorerTree.getChildren}
-                    isProtected={explorerTree.isProtected}
-                    onOpenFile={editorTabs.openTab}
-                    onCreateNode={createExplorerNode}
-                    onRenameNode={renameExplorerNode}
-                    onDeleteNode={deleteExplorerNode}
-                  />
-                }
-                search={
-                  <SearchView
-                    newsCategories={news.categories}
-                    input={searchViewInput}
-                    onInputChange={setSearchViewInput}
-                    onSelectMatch={revealSearchMatch}
-                  />
-                }
-              />
-              {/* 사이드바 | 에디터 경계. 오른쪽으로 끌면 사이드바가 넓어진다 */}
-              <Sash
-                orientation="vertical"
-                size={sideBarWidth.size}
-                growDirection={1}
-                onResize={sideBarWidth.resize}
-              />
-            </>
-          )}
-          <div className={styles.center}>
-            <EditorArea
-              newsCategories={news.categories}
-              openTabIds={editorTabs.openTabIds}
-              activeTabId={editorTabs.activeTabId}
-              onOpenFile={editorTabs.openTab}
-              onSelectTab={editorTabs.selectTab}
-              onCloseTab={closeEditorTab}
-              dirtyPaths={dirtyFiles.dirtyPaths}
-              searchReveal={searchReveal}
-              onCursorChange={setCursorPosition}
-              onContentChange={dirtyFiles.changeContent}
-              onSave={dirtyFiles.saveFile}
-              onRun={layout.showPanel}
-              onOpenAgent={openAgent}
-              isNewsRevealed={isNewsRevealed}
-              onLoadMoreNews={news.loadMore}
-              techBlog={techBlog.techBlog}
-              onLoadMoreTechBlog={techBlog.loadMore}
-              geekNews={techFeed.geekNews}
-              hackerNews={techFeed.hackerNews}
-              onLoadMoreGeekNews={techFeed.loadMoreGeekNews}
-              fontSize={fontSize}
-              colorTheme={colorTheme}
+          <div className={styles.main}>
+            <ActivityBar
+              activeView={
+                layout.isSideBarVisible ? layout.activeView : undefined
+              }
+              onSelectView={layout.selectView}
+              dirtyFileCount={dirtyFiles.dirtyPaths.size}
+              onOpenClaudeCode={() => openAgent('claude-code')}
+              onOpenCommandPalette={layout.openCommandPalette}
+              onOpenSettings={openSettings}
+              onSignIn={signInFlow.open}
+              onSignUp={signUpFlow.open}
+              isSignedIn={member !== undefined}
+              accountName={member?.nickname}
+              onOpenMyPage={() => setOpenModal({ kind: 'myPage' })}
+              onSignOut={() => void auth.signOut()}
             />
-            {layout.isPanelVisible && (
+            {/* [React] 조건 && <컴포넌트>: 조건이 true일 때만 그린다. 사이드바를 닫으면 경계선도 같이 사라진다 */}
+            {/* [React] <>...</>(Fragment): 감싸는 태그 없이 여러 요소를 한 번에 돌려줄 때 쓴다 */}
+            {layout.isSideBarVisible && (
               <>
-                {/* 에디터 / 터미널 경계. 아래로 끌면 터미널이 낮아진다 */}
-                <Sash
-                  orientation="horizontal"
-                  size={panelHeight.size}
-                  growDirection={-1}
-                  onResize={panelHeight.resize}
+                <SideBar
+                  width={sideBarWidth.size}
+                  activeView={layout.activeView}
+                  explorer={
+                    <ExplorerView
+                      activeTabId={editorTabs.activeTabId}
+                      getChildren={explorerTree.getChildren}
+                      isProtected={explorerTree.isProtected}
+                      onOpenFile={editorTabs.openTab}
+                      onCreateNode={createExplorerNode}
+                      onRenameNode={renameExplorerNode}
+                      onDeleteNode={deleteExplorerNode}
+                    />
+                  }
+                  search={
+                    <SearchView
+                      newsCategories={news.categories}
+                      input={searchViewInput}
+                      onInputChange={setSearchViewInput}
+                      onSelectMatch={revealSearchMatch}
+                    />
+                  }
                 />
-                <Panel
-                  height={panelHeight.size}
-                  newsCategories={news.categories}
-                  fileSystem={terminalFileSystem}
-                  terminalColors={terminalColors}
-                  onClose={layout.togglePanel}
+                {/* 사이드바 | 에디터 경계. 오른쪽으로 끌면 사이드바가 넓어진다 */}
+                <Sash
+                  orientation="vertical"
+                  size={sideBarWidth.size}
+                  growDirection={1}
+                  onResize={sideBarWidth.resize}
+                />
+              </>
+            )}
+            <div className={styles.center}>
+              <EditorArea
+                newsCategories={news.categories}
+                openTabIds={editorTabs.openTabIds}
+                activeTabId={editorTabs.activeTabId}
+                onOpenFile={editorTabs.openTab}
+                onSelectTab={editorTabs.selectTab}
+                onCloseTab={closeEditorTab}
+                dirtyPaths={dirtyFiles.dirtyPaths}
+                searchReveal={searchReveal}
+                onCursorChange={setCursorPosition}
+                onContentChange={dirtyFiles.changeContent}
+                onSave={dirtyFiles.saveFile}
+                onRun={layout.showPanel}
+                onOpenAgent={openAgent}
+                isNewsRevealed={isNewsRevealed}
+                onLoadMoreNews={news.loadMore}
+                techBlog={techBlog.techBlog}
+                onLoadMoreTechBlog={techBlog.loadMore}
+                geekNews={techFeed.geekNews}
+                hackerNews={techFeed.hackerNews}
+                onLoadMoreGeekNews={techFeed.loadMoreGeekNews}
+                fontSize={fontSize}
+                colorTheme={colorTheme}
+              />
+              {layout.isPanelVisible && (
+                <>
+                  {/* 에디터 / 터미널 경계. 아래로 끌면 터미널이 낮아진다 */}
+                  <Sash
+                    orientation="horizontal"
+                    size={panelHeight.size}
+                    growDirection={-1}
+                    onResize={panelHeight.resize}
+                  />
+                  <Panel
+                    height={panelHeight.size}
+                    newsCategories={news.categories}
+                    fileSystem={terminalFileSystem}
+                    terminalColors={terminalColors}
+                    onClose={layout.togglePanel}
+                  />
+                </>
+              )}
+            </div>
+            {layout.isSecondarySideBarVisible && (
+              <>
+                {/* 에디터 | AI agent 창 경계. 오른쪽으로 끌면 AI agent 창이 좁아진다 */}
+                <Sash
+                  orientation="vertical"
+                  size={secondarySideBarWidth.size}
+                  growDirection={-1}
+                  onResize={secondarySideBarWidth.resize}
+                />
+                <SecondarySideBar
+                  width={secondarySideBarWidth.size}
+                  activeTab={agentTab}
+                  onSelectTab={setAgentTab}
+                  onClose={layout.toggleSecondarySideBar}
                 />
               </>
             )}
           </div>
-          {layout.isSecondarySideBarVisible && (
-            <>
-              {/* 에디터 | AI agent 창 경계. 오른쪽으로 끌면 AI agent 창이 좁아진다 */}
-              <Sash
-                orientation="vertical"
-                size={secondarySideBarWidth.size}
-                growDirection={-1}
-                onResize={secondarySideBarWidth.resize}
-              />
-              <SecondarySideBar
-                width={secondarySideBarWidth.size}
-                activeTab={agentTab}
-                onSelectTab={setAgentTab}
-                onClose={layout.toggleSecondarySideBar}
-              />
-            </>
+          {layout.isCommandPaletteOpen && (
+            <CommandPalette
+              newsCategories={news.categories}
+              onOpenFile={openFileFromPalette}
+              onOpenFileKeepingPalette={editorTabs.openTab}
+              onSelectMatch={revealSearchMatch}
+              onClose={layout.closeCommandPalette}
+            />
           )}
+          {/* 로그인·회원가입 선택창. 한 번에 하나만 열린다 */}
+          {signInFlow.step && (
+            <QuickInput
+              step={signInFlow.step}
+              isBusy={signInFlow.isBusy}
+              onClose={signInFlow.close}
+            />
+          )}
+          {signUpFlow.step && (
+            <QuickInput
+              step={signUpFlow.step}
+              isBusy={signUpFlow.isBusy}
+              onClose={signUpFlow.close}
+            />
+          )}
+          {/* [React] isServiceIntroOpen이 true일 때만 서비스 소개 창을 그린다 */}
+          {/* [React] 열린 모달 종류에 맞춰 설정 또는 마이페이지 모달 하나만 그린다 */}
+          {openModal?.kind === 'settings' && (
+            <ModalEditor
+              icon="settings-gear"
+              title="Settings"
+              onClose={closeModal}
+            >
+              {/* [React] key: 다른 목차로 다시 열면(⌘, → Themes) 설정 화면을 그 목차로 새로 그린다 */}
+              <SettingsPage
+                key={openModal.section}
+                initialSection={openModal.section}
+                colorTheme={colorTheme}
+                onColorThemeChange={setColorTheme}
+                iconTheme={iconTheme}
+                onIconThemeChange={setIconTheme}
+                fontSize={fontSize}
+                onFontSizeChange={setFontSize}
+                platform={platform}
+                onPlatformChange={setPlatform}
+                revealMode={revealMode}
+                onRevealModeChange={setRevealMode}
+                onResetLayout={resetLayout}
+              />
+            </ModalEditor>
+          )}
+          {openModal?.kind === 'myPage' && (
+            <ModalEditor icon="account" title="My Page" onClose={closeModal}>
+              <MyPage
+                member={member}
+                onNicknameChange={auth.changeNickname}
+                onWithdraw={auth.withdraw}
+              />
+            </ModalEditor>
+          )}
+          {isServiceIntroOpen && (
+            <ServiceIntroDialog onClose={() => setIsServiceIntroOpen(false)} />
+          )}
+          <StatusBar
+            activeTabId={editorTabs.activeTabId}
+            cursorPosition={cursorPosition}
+            hasNewsLoadError={
+              news.hasLoadError ||
+              techBlog.hasLoadError ||
+              techFeed.hasLoadError
+            }
+            revealMode={revealMode}
+            onToggleRevealMode={() =>
+              setRevealMode(revealMode === 'hold' ? 'toggle' : 'hold')
+            }
+          />
         </div>
-        {layout.isCommandPaletteOpen && (
-          <CommandPalette
-            newsCategories={news.categories}
-            onOpenFile={openFileFromPalette}
-            onOpenFileKeepingPalette={editorTabs.openTab}
-            onSelectMatch={revealSearchMatch}
-            onClose={layout.closeCommandPalette}
-          />
-        )}
-        {/* 로그인·회원가입 선택창. 한 번에 하나만 열린다 */}
-        {signInFlow.step && (
-          <QuickInput
-            step={signInFlow.step}
-            isBusy={signInFlow.isBusy}
-            onClose={signInFlow.close}
-          />
-        )}
-        {signUpFlow.step && (
-          <QuickInput
-            step={signUpFlow.step}
-            isBusy={signUpFlow.isBusy}
-            onClose={signUpFlow.close}
-          />
-        )}
-        {/* [React] isServiceIntroOpen이 true일 때만 서비스 소개 창을 그린다 */}
-        {/* [React] 열린 모달 종류에 맞춰 설정 또는 마이페이지 모달 하나만 그린다 */}
-        {openModal?.kind === 'settings' && (
-          <ModalEditor
-            icon="settings-gear"
-            title="Settings"
-            onClose={closeModal}
-          >
-            {/* [React] key: 다른 목차로 다시 열면(⌘, → Themes) 설정 화면을 그 목차로 새로 그린다 */}
-            <SettingsPage
-              key={openModal.section}
-              initialSection={openModal.section}
-              colorTheme={colorTheme}
-              onColorThemeChange={setColorTheme}
-              fontSize={fontSize}
-              onFontSizeChange={setFontSize}
-              platform={platform}
-              onPlatformChange={setPlatform}
-              revealMode={revealMode}
-              onRevealModeChange={setRevealMode}
-              onResetLayout={resetLayout}
-            />
-          </ModalEditor>
-        )}
-        {openModal?.kind === 'myPage' && (
-          <ModalEditor icon="account" title="My Page" onClose={closeModal}>
-            <MyPage
-              member={member}
-              onNicknameChange={auth.changeNickname}
-              onWithdraw={auth.withdraw}
-            />
-          </ModalEditor>
-        )}
-        {isServiceIntroOpen && (
-          <ServiceIntroDialog onClose={() => setIsServiceIntroOpen(false)} />
-        )}
-        <StatusBar
-          activeTabId={editorTabs.activeTabId}
-          cursorPosition={cursorPosition}
-          hasNewsLoadError={
-            news.hasLoadError || techBlog.hasLoadError || techFeed.hasLoadError
-          }
-          revealMode={revealMode}
-          onToggleRevealMode={() =>
-            setRevealMode(revealMode === 'hold' ? 'toggle' : 'hold')
-          }
-        />
-      </div>
+      </MaterialIconsContext.Provider>
     </PlatformContext.Provider>
   )
 }
