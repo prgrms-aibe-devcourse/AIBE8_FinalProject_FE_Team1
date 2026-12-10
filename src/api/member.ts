@@ -115,3 +115,7 @@ export async function restore(email: string, password: string): Promise<void> {
   )
   setAccessToken(response.data.accessToken)
 }
+
+// 구글 로그인 시작 주소 (USER-03). axios 요청이 아니라 브라우저가 이 주소로 페이지를 이동해야 한다.
+// 백엔드가 구글 로그인 화면으로 보내고, 끝나면 Refresh Token 쿠키를 심은 채 프론트 /oauth2/callback 으로 돌려보낸다
+export const GOOGLE_LOGIN_URL = `${import.meta.env.VITE_API_BASE_URL}/oauth2/authorization/google`
