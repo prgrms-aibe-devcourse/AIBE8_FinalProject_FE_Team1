@@ -11,7 +11,6 @@ import {
   type GeekNews,
 } from '../domains/techfeed/techFeedFiles'
 import type { HackerNewsItems } from '../api/techFeed'
-import { toDisguiseCode } from './disguiseCode'
 import { toNewsFileContentByPath } from './newsFileContent'
 import { FileIcon } from './FileIcon'
 import { getFileType } from './fileTypes'
@@ -194,7 +193,8 @@ function FileEditor({
   // 약관 탭이면 약관 글, 프로젝트 파일이면 가짜 코드, 아니면 빈 파일
   const toFileContent = () => {
     if (isNewsFile && !isShowingNews) {
-      return toDisguiseCode(fileName)
+      // 위장 코드 모양은 폴더 구조 테마마다 다르다 (React 컴포넌트, Spring 서비스 …)
+      return layout.toDisguiseCode(path)
     }
     // 뉴스 배열은 터미널 cat과 같은 함수로 만든다 (newsFileContent.ts)
     const newsContent = toNewsFileContentByPath(

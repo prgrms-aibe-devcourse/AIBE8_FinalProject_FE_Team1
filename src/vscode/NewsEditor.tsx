@@ -64,11 +64,14 @@ const HIGHLIGHT_LANGUAGES = [
   'python',
   'sql',
   'yaml',
+  // 폴더 구조 테마(#70): Vue 파일, Spring의 build.gradle
+  'vue',
+  'groovy',
 ]
 
-// Monaco에는 jsx·tsx 언어가 따로 없어서 등록해야 Shiki가 JSX 문법으로 색을 칠한다.
+// Monaco에는 jsx·tsx·vue·groovy 언어가 따로 없어서 등록해야 Shiki가 그 문법으로 색을 칠한다.
 // 괄호 색 구분·자동 닫기가 되도록 괄호 규칙도 같이 넣는다
-const EXTRA_MONACO_LANGUAGES = ['jsx', 'tsx']
+const EXTRA_MONACO_LANGUAGES = ['jsx', 'tsx', 'vue', 'groovy']
 const JSX_LANGUAGE_CONFIGURATION: monaco.languages.LanguageConfiguration = {
   comments: { lineComment: '//', blockComment: ['/*', '*/'] },
   brackets: [

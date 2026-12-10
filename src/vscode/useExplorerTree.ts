@@ -27,10 +27,11 @@ function toBuiltInNodes(
     ...categories.map(layout.newsFilePath),
   ]
   // 뉴스가 아직 안 와도 뉴스 폴더는 보이게 한다
+  // 빈 폴더도 부모 폴더까지 만든다 ('src/test/java' → src, src/test)
+  const leafFolderPaths = [...layout.emptyFolderPaths, layout.newsFolderPath]
   const folderPaths = new Set([
-    ...layout.emptyFolderPaths,
-    layout.newsFolderPath,
-    ...filePaths.flatMap(toAncestorPaths),
+    ...leafFolderPaths,
+    ...[...leafFolderPaths, ...filePaths].flatMap(toAncestorPaths),
   ])
   return [
     ...[...folderPaths].map((path): ExplorerNode => ({
@@ -131,7 +132,22 @@ export function useExplorerTree(
   const isProtected = (path: string) =>
     builtInNodes.some((node) => node.path === path)
 
-  return { getChildren, createNode, renameNode, deleteNode, isProtected }
+  // 사용자가 탐색기에서 직접 만든 파일·폴더인지
+  const isCreatedNode = (path: string) =>
+    createdNodes.some((node) => node.path === path)
+
+  // 직접 만든 파일·폴더를 모두 지운다. 폴더 구조 테마를 바꾸면 다른 프로젝트가 되므로 지운다 (#70)
+  const clearCreatedNodes = () => setCreatedNodes([])
+
+  return {
+    getChildren,
+    createNode,
+    renameNode,
+    deleteNode,
+    isProtected,
+    isCreatedNode,
+    clearCreatedNodes,
+  }
 }
 
 export function getParentPath(path: string): string {

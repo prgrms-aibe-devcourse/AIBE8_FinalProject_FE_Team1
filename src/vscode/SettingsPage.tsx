@@ -5,6 +5,11 @@ import {
   type ColorTheme,
 } from './colorThemes'
 import { ICON_THEME_LABELS, ICON_THEMES, type IconTheme } from './useIconTheme'
+import {
+  FOLDER_STRUCTURE_THEMES,
+  WORKSPACE_LAYOUTS,
+  type FolderStructureTheme,
+} from './workspaceLayout'
 import type { Platform } from './platform'
 import type { RevealMode } from './useRevealKey'
 import styles from './SettingsPage.module.css'
@@ -15,6 +20,8 @@ export type SettingsValues = {
   onColorThemeChange: (colorTheme: ColorTheme) => void
   iconTheme: IconTheme
   onIconThemeChange: (iconTheme: IconTheme) => void
+  folderStructureTheme: FolderStructureTheme
+  onFolderStructureThemeChange: (theme: FolderStructureTheme) => void
   fontSize: number
   onFontSizeChange: (fontSize: number) => void
   platform: Platform
@@ -217,8 +224,33 @@ function getSettingItems(settings: SettingsValues): SettingItem[] {
       </select>
     ),
   }
+  const folderStructureTheme: SettingItem = {
+    sections: ['Appearance'],
+    title: 'Folder Structure Theme',
+    description:
+      '탐색기 폴더 구조, 파일 확장자, 위장 코드가 그 프로젝트 모양으로 바뀝니다. 뉴스 내용과 검색 경로(news/ai)는 그대로입니다.',
+    control: (
+      <select
+        className={styles.select}
+        value={settings.folderStructureTheme}
+        onChange={(event) =>
+          settings.onFolderStructureThemeChange(
+            event.target.value as FolderStructureTheme,
+          )
+        }
+      >
+        {/* [React] 배열.map: 테마마다 <option>을 하나씩 만든다. 이름은 테마 정의(folderThemes/)의 label */}
+        {FOLDER_STRUCTURE_THEMES.map((theme) => (
+          <option key={theme} value={theme}>
+            {WORKSPACE_LAYOUTS[theme].label}
+          </option>
+        ))}
+      </select>
+    ),
+  }
   return [
     colorTheme,
+    folderStructureTheme,
     fileIconTheme,
     fontSize,
     revealMode,

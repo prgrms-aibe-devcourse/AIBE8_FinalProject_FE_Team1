@@ -50,7 +50,14 @@ import {
   toNewsFileContentByPath,
   type NewsFileSources,
 } from './newsFileContent'
-import { REACT_LAYOUT, WorkspaceLayoutContext } from './workspaceLayout'
+import {
+  createPathMover,
+  DEFAULT_FOLDER_STRUCTURE_THEME,
+  FOLDER_STRUCTURE_THEMES,
+  WORKSPACE_LAYOUTS,
+  WorkspaceLayoutContext,
+  type FolderStructureTheme,
+} from './workspaceLayout'
 import type { NewsLineMatch } from '../domains/news/searchNews'
 import styles from './Workbench.module.css'
 
@@ -90,8 +97,14 @@ export function Workbench() {
   const techFeed = useTechFeed()
   const layout = useWorkbenchLayout()
   const editorTabs = useEditorTabs()
-  // 탐색기에 보이는 가짜 프로젝트의 파일 배치 (#137). 폴더 구조 테마(#70)가 생기면 고른 테마의 배치로 바뀐다
-  const workspaceLayout = REACT_LAYOUT
+  // 폴더 구조 테마 (#70). 설정 모달 Appearance에서 고르고, 브라우저에 저장한다
+  const [folderStructureTheme, setFolderStructureTheme] = useStoredState(
+    'folderStructureTheme',
+    DEFAULT_FOLDER_STRUCTURE_THEME,
+    isOneOf(FOLDER_STRUCTURE_THEMES),
+  )
+  // 탐색기에 보이는 가짜 프로젝트의 파일 배치 (#137). 고른 폴더 구조 테마를 따른다
+  const workspaceLayout = WORKSPACE_LAYOUTS[folderStructureTheme]
   const explorerTree = useExplorerTree(news.categories, workspaceLayout)
   const dirtyFiles = useDirtyFiles()
   // 로그인 상태(비로그인 / 로그인 + 내 정보)와 로그인·로그아웃 함수
@@ -194,6 +207,35 @@ export function Workbench() {
     window.addEventListener('keydown', openSettingsByShortcut)
     return () => window.removeEventListener('keydown', openSettingsByShortcut)
   }, [])
+
+  // 폴더 구조 테마 바꾸기 (#70). 다른 프로젝트를 연 것처럼 바꾸되 보던 탭은 그대로 둔다
+  // - 뉴스·기술 블로그·테크 피드 탭: 새 테마의 같은 파일 경로로 옮긴다 (ai.tsx → Ai.java)
+  // - 프로젝트 파일 탭(package.json 등): 새 테마에도 같은 파일이 있으면 두고, 없으면 닫는다
+  // - 탐색기에서 직접 만든 파일·폴더: 지우고 탭도 닫는다
+  // - Welcome·약관 탭: 그대로
+  const changeFolderStructureTheme = (nextTheme: FolderStructureTheme) => {
+    const nextLayout = WORKSPACE_LAYOUTS[nextTheme]
+    const moveNewsFile = createPathMover(
+      workspaceLayout,
+      nextLayout,
+      news.categories,
+    )
+    editorTabs.replaceTabs((tabId) => {
+      const movedPath = moveNewsFile(tabId)
+      if (movedPath !== undefined) {
+        return movedPath
+      }
+      if (workspaceLayout.findProjectFile(tabId) !== undefined) {
+        return nextLayout.findProjectFile(tabId) === undefined
+          ? undefined
+          : tabId
+      }
+      return explorerTree.isCreatedNode(tabId) ? undefined : tabId
+    })
+    explorerTree.clearCreatedNodes()
+    dirtyFiles.forgetAllFiles()
+    setFolderStructureTheme(nextTheme)
+  }
 
   // 설정 탭 Reset Layout: 끌어서 바꾼 크기를 처음으로, 닫은 영역은 다시 연다
   const resetLayout = () => {
@@ -366,6 +408,8 @@ export function Workbench() {
                     activeView={layout.activeView}
                     explorer={
                       <ExplorerView
+                        // [React] key: 테마가 바뀌면 탐색기를 새로 만들어, 펼친 폴더를 새 테마의 처음 상태로 되돌린다
+                        key={folderStructureTheme}
                         activeTabId={editorTabs.activeTabId}
                         getChildren={explorerTree.getChildren}
                         isProtected={explorerTree.isProtected}
@@ -428,6 +472,8 @@ export function Workbench() {
                       onResize={panelHeight.resize}
                     />
                     <Panel
+                      // [React] key: 테마가 바뀌면 터미널을 새로 연다. 지금 폴더(cd)가 새 테마에는 없을 수 있어서다
+                      key={folderStructureTheme}
                       height={panelHeight.size}
                       newsCategories={news.categories}
                       fileSystem={terminalFileSystem}
@@ -495,6 +541,8 @@ export function Workbench() {
                   onColorThemeChange={setColorTheme}
                   iconTheme={iconTheme}
                   onIconThemeChange={setIconTheme}
+                  folderStructureTheme={folderStructureTheme}
+                  onFolderStructureThemeChange={changeFolderStructureTheme}
                   fontSize={fontSize}
                   onFontSizeChange={setFontSize}
                   platform={platform}

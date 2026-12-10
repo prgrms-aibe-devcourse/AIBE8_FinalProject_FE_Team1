@@ -59,6 +59,20 @@ const FILE_TYPES: Record<string, FileType> = {
   },
   yaml: YAML,
   yml: YAML,
+  // 폴더 구조 테마(#70)의 Vue 파일. Monaco에는 vue 언어가 없어서 NewsEditor가 등록하고 Shiki가 색을 칠한다
+  vue: {
+    languageId: 'vue',
+    languageLabel: 'Vue',
+    iconText: 'V',
+    iconColor: '#8dc149',
+  },
+  // Spring 테마의 build.gradle·settings.gradle
+  gradle: {
+    languageId: 'groovy',
+    languageLabel: 'Groovy',
+    iconText: 'G',
+    iconColor: '#519aba',
+  },
   ts: {
     languageId: 'typescript',
     languageLabel: 'TypeScript',
