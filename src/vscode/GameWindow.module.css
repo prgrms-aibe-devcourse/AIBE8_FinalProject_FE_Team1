@@ -16,8 +16,11 @@
   overflow: hidden;
 }
 
-/* 제목 줄: 아이콘 · 게임 이름 · (오른쪽) 닫기 */
+/* 제목 줄: 아이콘 · 게임 이름 · (오른쪽) 닫기. 끌어서 창을 옮긴다 (#151)
+   touch-action: none → 터치 화면에서 끌 때 페이지가 스크롤되지 않게 */
 .titleBar {
+  cursor: move;
+  touch-action: none;
   display: flex;
   flex-shrink: 0;
   align-items: center;
