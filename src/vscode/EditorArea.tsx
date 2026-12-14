@@ -22,7 +22,13 @@ import {
 import type { AgentTab } from './SecondarySideBar'
 import { EditorTabs } from './EditorTabs'
 import type { ColorTheme } from './colorThemes'
-import { isFileTab, WELCOME_TAB_ID } from './useEditorTabs'
+import {
+  isFileTab,
+  toWebTab,
+  WELCOME_TAB_ID,
+  type WebPage,
+} from './useEditorTabs'
+import { WebPageView } from './WebPageView'
 import { useShortcutFormatter } from './usePlatform'
 import { WelcomePage } from './WelcomePage'
 import { useWorkspaceLayout } from './workspaceLayout'
@@ -58,6 +64,10 @@ type EditorAreaProps = {
   // 설정 모달의 Font Size·Color Theme. 에디터 글자 크기와 색에 쓴다
   fontSize: number
   colorTheme: ColorTheme
+  // 작은 창으로 떠 있는 화면 (#143). 창이 없으면 undefined
+  windowContent: WebPage | undefined
+  // 웹 페이지 탭의 창 모드 버튼을 누르면 그 화면을 작은 창으로 띄운다
+  onOpenWindow: (page: WebPage) => void
 }
 
 export function EditorArea({
@@ -83,7 +93,11 @@ export function EditorArea({
   onLoadMoreGeekNews,
   fontSize,
   colorTheme,
+  windowContent,
+  onOpenWindow,
 }: EditorAreaProps) {
+  // 보고 있는 탭이 웹 페이지 탭이면 { kind: 'web', page }, 아니면 undefined
+  const webTab = toWebTab(activeTabId)
   return (
     <section className={styles.editorArea}>
       <EditorTabs
@@ -97,6 +111,14 @@ export function EditorArea({
       />
       {activeTabId === WELCOME_TAB_ID && (
         <WelcomePage newsCategories={newsCategories} onOpenFile={onOpenFile} />
+      )}
+      {/* [React] webTab이 있을 때만(웹 페이지 탭) 게임 화면을 그린다 */}
+      {webTab && (
+        <WebPageView
+          webTab={webTab}
+          isInWindow={windowContent === webTab.page}
+          onOpenWindow={() => onOpenWindow(webTab.page)}
+        />
       )}
       {isFileTab(activeTabId) && (
         <FileEditor

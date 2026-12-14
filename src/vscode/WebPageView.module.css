@@ -1,0 +1,32 @@
+.webPageView {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--vscode-editor-background);
+}
+
+/* 브라우저 주소 줄 모양: 지구본 · 주소 · (오른쪽) 창 모드 버튼 */
+.addressBar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 8px 0 12px;
+  border-bottom: 1px solid var(--vscode-widget-border);
+  color: var(--vscode-descriptionForeground);
+}
+
+.address {
+  flex: 1;
+}
+
+.windowMessage {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  color: var(--vscode-descriptionForeground);
+}

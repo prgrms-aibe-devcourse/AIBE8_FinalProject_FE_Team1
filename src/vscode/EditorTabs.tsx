@@ -5,7 +5,8 @@ import { IconButton } from './IconButton'
 import { FileIcon } from './FileIcon'
 import { getNodeName } from './useExplorerTree'
 import type { AgentTab } from './SecondarySideBar'
-import { WELCOME_TAB_ID } from './useEditorTabs'
+import { GAMES } from '../domains/game/games'
+import { toWebTab, WELCOME_TAB_ID } from './useEditorTabs'
 import { useShortcutFormatter } from './usePlatform'
 import styles from './EditorTabs.module.css'
 
@@ -92,6 +93,17 @@ function TabLabel({ tabId }: { tabId: string }) {
       <span className={styles.welcomeLabel}>
         <AppLogoIcon />
         Welcome
+      </span>
+    )
+  }
+  // 웹 페이지 탭은 파일 아이콘 대신 게임 아이콘과 게임 이름을 보여 준다
+  const webTab = toWebTab(tabId)
+  if (webTab) {
+    const game = GAMES[webTab.page]
+    return (
+      <span className={styles.label}>
+        <i className={`codicon codicon-${game.icon}`} />
+        {game.name}
       </span>
     )
   }
