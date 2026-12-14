@@ -102,3 +102,11 @@
 .hoverWhite {
   fill: #fff;
 }
+
+/* 작은 창 (#148): 판이 작아 좌표 글자가 읽히지 않을 만큼 작아져서 숨긴다.
+   기준 크기는 OmokScreen의 container (웹 페이지 탭 / 작은 창) */
+@container (max-width: 480px) {
+  .coord {
+    display: none;
+  }
+}
