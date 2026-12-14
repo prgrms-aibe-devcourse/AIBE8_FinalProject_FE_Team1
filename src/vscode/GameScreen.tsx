@@ -1,4 +1,5 @@
 import { GAMES, type GamePage } from '../domains/game/games'
+import { OmokScreen } from './OmokScreen'
 import styles from './GameScreen.module.css'
 
 type GameScreenProps = {
@@ -6,8 +7,11 @@ type GameScreenProps = {
 }
 
 // 게임 화면 (#143). 웹 페이지 탭과 작은 창이 같이 쓴다.
-// 지금은 임시 화면이고, 오목 옮기기부터 게임마다 다음 이슈에서 실제 화면으로 바꾼다
+// 오목은 실제 화면(#147), 나머지는 게임마다 다음 이슈에서 실제 화면으로 바꾼다
 export function GameScreen({ page }: GameScreenProps) {
+  if (page === 'omok') {
+    return <OmokScreen />
+  }
   const game = GAMES[page]
   return (
     <div className={styles.gameScreen}>
