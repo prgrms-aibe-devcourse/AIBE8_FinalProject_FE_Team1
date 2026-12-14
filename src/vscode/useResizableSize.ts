@@ -18,8 +18,13 @@ export function useResizableSize({
   max,
 }: SizeLimits) {
   // [React] useState: 컴포넌트가 기억하는 값. setSize를 부르면 값이 바뀌고 화면을 다시 그린다
-  // 새로고침해도 크기가 남도록 브라우저에 저장한다 (useStoredState.ts)
-  const [size, setSize] = useStoredState(storageKey, initial, isNumber)
+  // 새로고침해도 크기가 남도록 브라우저에 저장한다 (useStoredState.ts).
+  // 저장된 크기가 지금 범위를 벗어나면(최소 크기를 올린 뒤 등) 처음 크기로 시작한다
+  const [size, setSize] = useStoredState(
+    storageKey,
+    initial,
+    (value): value is number => isNumber(value) && value >= min && value <= max,
+  )
 
   // 너무 작으면 min, 너무 크면 max로 맞춘다
   const resize = (newSize: number) => {

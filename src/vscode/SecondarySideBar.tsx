@@ -87,16 +87,17 @@ export function SecondarySideBar({
             </button>
           ))}
         </div>
+        {/* 창이 좁아지면 이 버튼들이 뒤에서부터 다음 줄로 밀려나 가려진다 (탭과 닫기 버튼은 늘 보인다) */}
         <div className={styles.actions}>
           <IconButton icon="add" label="New Chat" />
           <IconButton icon="history" label="Show Chats..." />
           <IconButton icon="ellipsis" label="More Actions..." />
-          <IconButton
-            icon="close"
-            label={`Hide Secondary Side Bar (${shortcut('Cmd+Alt+B')})`}
-            onClick={onClose}
-          />
         </div>
+        <IconButton
+          icon="close"
+          label={`Hide Secondary Side Bar (${shortcut('Cmd+Alt+B')})`}
+          onClick={onClose}
+        />
       </div>
 
       <div className={styles.messages}>
