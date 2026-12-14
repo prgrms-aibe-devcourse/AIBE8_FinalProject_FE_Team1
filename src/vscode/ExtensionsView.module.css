@@ -1,0 +1,110 @@
+.extensionsView {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.input {
+  height: 26px;
+  margin: 4px 20px 8px 12px;
+  padding: 0 6px;
+  border: 1px solid var(--vscode-input-border);
+  border-radius: 2px;
+  outline: none;
+  background: var(--vscode-input-background);
+  color: var(--vscode-foreground);
+  font: inherit;
+}
+
+.input::placeholder {
+  color: var(--vscode-input-placeholderForeground);
+}
+
+.input:focus {
+  border-color: var(--vscode-focusBorder);
+}
+
+/* VSCode 확장 목록의 INSTALLED 접기 줄 모양 */
+.sectionTitle {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 22px;
+  padding: 0 8px 0 2px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.count {
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--vscode-activityBarBadge-background);
+  color: var(--vscode-activityBarBadge-foreground);
+  font-weight: 400;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 게임 한 칸: 아이콘 | 이름 · 설명 · 만든 곳 */
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 72px;
+  padding: 0 12px 0 16px;
+  border: none;
+  background: none;
+  color: var(--vscode-foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.item:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+
+.item:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+}
+
+/* Codicon 크기는 Monaco CSS가 덮어써서 클래스를 겹쳐 더 세게 지정한다 */
+.icon:global(.codicon[class*='codicon-']) {
+  flex-shrink: 0;
+  font-size: 36px;
+}
+
+.texts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.name {
+  font-weight: 700;
+}
+
+.description,
+.publisher {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.description {
+  color: var(--vscode-foreground);
+}
+
+.publisher {
+  color: var(--vscode-descriptionForeground);
+  font-size: 12px;
+}

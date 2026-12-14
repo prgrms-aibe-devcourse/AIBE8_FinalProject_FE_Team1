@@ -17,6 +17,8 @@ import {
 } from './useIconTheme'
 import { MAX_FONT_SIZE, MIN_FONT_SIZE } from './SettingsPage'
 import { ExplorerView } from './ExplorerView'
+import { ExtensionsView } from './ExtensionsView'
+import { GameWindow, type GameWindowState } from './GameWindow'
 import { Panel } from './Panel'
 import { Sash } from './Sash'
 import { QuickInput } from './QuickInput'
@@ -27,7 +29,7 @@ import { SearchView } from './SearchView'
 import { StatusBar } from './StatusBar'
 import { TitleBar } from './TitleBar'
 import { useDirtyFiles } from './useDirtyFiles'
-import { useEditorTabs, WELCOME_TAB_ID } from './useEditorTabs'
+import { toWebTabId, useEditorTabs, WELCOME_TAB_ID } from './useEditorTabs'
 import { useExplorerTree, type ExplorerNodeKind } from './useExplorerTree'
 import { useNewsCategories } from '../domains/news/useNewsCategories'
 import { useAuth } from '../domains/member/useAuth'
@@ -195,6 +197,9 @@ export function Workbench() {
     setOpenModal({ kind: 'settings', section })
   }
   const closeModal = () => setOpenModal(undefined)
+
+  // 작은 창 정보 (#143). 열린 탭 목록 밖에 따로 둔다. undefined면 창이 닫혀 있다
+  const [gameWindow, setGameWindow] = useState<GameWindowState>()
 
   // ⌘,(윈도우는 Ctrl+,)로 설정 모달을 연다
   // [React] useEffect + []: 화면이 처음 그려질 때 한 번 키 이벤트를 등록하고, 사라질 때 지운다
@@ -433,6 +438,13 @@ export function Workbench() {
                         onSelectMatch={revealSearchMatch}
                       />
                     }
+                    extensions={
+                      <ExtensionsView
+                        onOpenGame={(page) =>
+                          editorTabs.openTab(toWebTabId(page))
+                        }
+                      />
+                    }
                   />
                   {/* 사이드바 | 에디터 경계. 오른쪽으로 끌면 사이드바가 넓어진다 */}
                   <Sash
@@ -467,6 +479,8 @@ export function Workbench() {
                   onLoadMoreGeekNews={techFeed.loadMoreGeekNews}
                   fontSize={fontSize}
                   colorTheme={colorTheme}
+                  windowContent={gameWindow?.content}
+                  onOpenWindow={(page) => setGameWindow({ content: page })}
                 />
                 {layout.isPanelVisible && (
                   <>
@@ -567,6 +581,13 @@ export function Workbench() {
                   onWithdraw={auth.withdraw}
                 />
               </ModalEditor>
+            )}
+            {/* [React] 창 정보가 있을 때만 작은 창을 그린다. 닫으면 창 정보를 비운다 */}
+            {gameWindow && (
+              <GameWindow
+                gameWindow={gameWindow}
+                onClose={() => setGameWindow(undefined)}
+              />
             )}
             {isServiceIntroOpen && (
               <ServiceIntroDialog

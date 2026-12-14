@@ -9,6 +9,7 @@ type SideBarProps = {
   activeView: SideBarView
   explorer: ReactNode
   search: ReactNode
+  extensions: ReactNode
 }
 
 const VIEW_TITLES: Record<SideBarView, string> = {
@@ -20,9 +21,17 @@ const VIEW_TITLES: Record<SideBarView, string> = {
   containers: 'Containers',
 }
 
-// 탐색기·검색 외의 화면은 VSCode 모양만 보여준다
+// 내용이 있는 화면: 탐색기·검색·Extensions(미니게임 목록)
+const VIEWS_WITH_CONTENT = ['explorer', 'search', 'extensions'] as const
+type ViewWithContent = (typeof VIEWS_WITH_CONTENT)[number]
+
+function isViewWithContent(view: SideBarView): view is ViewWithContent {
+  return (VIEWS_WITH_CONTENT as readonly SideBarView[]).includes(view)
+}
+
+// 그 밖의 화면은 VSCode 모양만 보여준다
 const PLACEHOLDER_CONTENTS: Record<
-  Exclude<SideBarView, 'explorer' | 'search'>,
+  Exclude<SideBarView, ViewWithContent>,
   PlaceholderViewContent
 > = {
   'source-control': {
@@ -33,11 +42,16 @@ const PLACEHOLDER_CONTENTS: Record<
     message: 'Open a file which can be debugged or run.',
     buttonLabel: 'Run and Debug',
   },
-  extensions: { inputPlaceholder: 'Search Extensions in Marketplace' },
   containers: { message: 'No containers are running.' },
 }
 
-export function SideBar({ width, activeView, explorer, search }: SideBarProps) {
+export function SideBar({
+  width,
+  activeView,
+  explorer,
+  search,
+  extensions,
+}: SideBarProps) {
   return (
     // [React] style={{ ... }}: CSS 값을 코드에서 바로 넣는다. 크기가 바뀔 때마다 다시 그려진다
     <aside className={styles.sideBar} style={{ width }}>
@@ -47,7 +61,8 @@ export function SideBar({ width, activeView, explorer, search }: SideBarProps) {
       </div>
       {activeView === 'explorer' && explorer}
       {activeView === 'search' && search}
-      {activeView !== 'explorer' && activeView !== 'search' && (
+      {activeView === 'extensions' && extensions}
+      {!isViewWithContent(activeView) && (
         <PlaceholderView content={PLACEHOLDER_CONTENTS[activeView]} />
       )}
     </aside>

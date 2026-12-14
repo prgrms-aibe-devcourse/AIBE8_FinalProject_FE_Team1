@@ -1,13 +1,41 @@
 import { useState } from 'react'
 import { isInside } from './useExplorerTree'
+import { isGamePage, type GamePage } from '../domains/game/games'
 
 // 탭 id는 파일 경로다. 파일 이름에는 '/'를 쓸 수 없으므로 이 값은 어떤 경로와도 겹치지 않는다
 export const WELCOME_TAB_ID = 'welcome://'
 
-// 파일 내용을 에디터로 보여 주는 탭인지 (Welcome 탭이 아니면 파일이다).
+// 웹 페이지 탭 id 앞에 붙는 표시 (#143). 예) 'web://omok'
+// 'policy://'처럼 앞 표시로 탐색기 파일 경로와 겹치지 않게 한다
+const WEB_TAB_PREFIX = 'web://'
+
+// 웹 페이지 탭에 그릴 수 있는 화면. 지금은 미니게임만 있고, 커뮤니티·채용공고가 생기면 여기에 더한다
+export type WebPage = GamePage
+
+// 웹 페이지 탭이 기억하는 것: 탭 종류(web)와 무엇을 그릴지(page)
+export type WebTab = { kind: 'web'; page: WebPage }
+
+export function toWebTabId(page: WebPage): string {
+  return WEB_TAB_PREFIX + page
+}
+
+// 탭 id를 풀어 읽는다. 'web://omok' → { kind: 'web', page: 'omok' }, 웹 페이지 탭이 아니면 undefined
+export function toWebTab(tabId: string | undefined): WebTab | undefined {
+  if (tabId === undefined || !tabId.startsWith(WEB_TAB_PREFIX)) {
+    return undefined
+  }
+  const page = tabId.slice(WEB_TAB_PREFIX.length)
+  return isGamePage(page) ? { kind: 'web', page } : undefined
+}
+
+// 파일 내용을 에디터로 보여 주는 탭인지 (Welcome 탭·웹 페이지 탭이 아니면 파일이다).
 // 설정·마이페이지는 탭이 아니라 모달(ModalEditor)로 연다 (#134)
 export function isFileTab(tabId: string | undefined): tabId is string {
-  return tabId !== undefined && tabId !== WELCOME_TAB_ID
+  return (
+    tabId !== undefined &&
+    tabId !== WELCOME_TAB_ID &&
+    toWebTab(tabId) === undefined
+  )
 }
 
 // 에디터에 열린 탭 목록과 지금 보고 있는 탭
