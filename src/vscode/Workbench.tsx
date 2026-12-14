@@ -90,7 +90,8 @@ const PANEL_HEIGHT: SizeLimits = {
 const SECONDARY_SIDE_BAR_WIDTH: SizeLimits = {
   storageKey: 'secondarySideBarWidth',
   initial: 380,
-  min: 220,
+  // 가장 좁을 때 위쪽 줄에 Codex·Claude Code 탭과 닫기 버튼이 다 들어가는 너비 (#144)
+  min: 250,
   max: 700,
 }
 
