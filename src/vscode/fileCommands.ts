@@ -1,3 +1,4 @@
+import { toNewsCodeStyle, type NewsCodeStyle } from './newsCodeStyles'
 import {
   getNodeName,
   getParentPath,
@@ -59,9 +60,6 @@ const YELLOW = '\x1b[33m'
 const RED_BOLD = '\x1b[1;31m'
 const DIM = '\x1b[2m'
 const RESET = '\x1b[0m'
-
-// 뉴스 배열에서 기사 제목·요약 줄. 그룹 1은 'title'/'content', 그룹 2는 따옴표 안의 값
-const ARTICLE_TEXT_LINE = /^\s*(title|content): "((?:[^"\\]|\\.)*)"/
 
 // cd·ls·cat 결과. cd는 이동한 폴더(nextDirectory)를 같이 돌려준다
 export type FileCommandResult = CommandResult & { nextDirectory?: string }
@@ -148,7 +146,9 @@ async function showFile(
     return failure(`cat: Is a directory: ${target}`)
   }
   const content = await fileSystem.readFile(path)
-  return success(content.split('\n').map(colorizeLine))
+  // 파일 언어(.tsx·.java·.py …)에 따라 주석 기호가 달라서 그 언어 모양으로 색칠한다 (#157)
+  const style = toNewsCodeStyle(path)
+  return success(content.split('\n').map((line) => colorizeLine(line, style)))
 }
 
 // head <파일>: 뉴스 파일이면 기사 제목만 최신 10개, 아니면 진짜 head처럼 앞 10줄 (12/8 결정)
@@ -171,9 +171,15 @@ async function showHead(
   const newsContent = fileSystem.readLoadedNewsFile(path)
   if (newsContent === undefined) {
     const content = await fileSystem.readFile(path)
-    return success(content.split('\n').slice(0, HEAD_COUNT).map(colorizeLine))
+    const style = toNewsCodeStyle(path)
+    return success(
+      content
+        .split('\n')
+        .slice(0, HEAD_COUNT)
+        .map((line) => colorizeLine(line, style)),
+    )
   }
-  const titles = findArticleTexts(newsContent)
+  const titles = findArticleTexts(newsContent, toNewsCodeStyle(path))
     .filter((text) => text.field === 'title')
     .slice(0, HEAD_COUNT)
   if (titles.length === 0) {
@@ -213,7 +219,7 @@ function searchArticles(
     if (newsContent === undefined) {
       return []
     }
-    return findArticleTexts(newsContent)
+    return findArticleTexts(newsContent, toNewsCodeStyle(path))
       .filter((text) => text.text.toLowerCase().includes(lowerKeyword))
       .map(
         (text) =>
@@ -232,17 +238,21 @@ type ArticleText = {
   lineNumber: number
 }
 
-// 뉴스 배열 글에서 기사 제목·요약 줄만 뽑는다. 줄 번호는 에디터와 같다
-function findArticleTexts(content: string): ArticleText[] {
+// 뉴스 배열 글에서 기사 제목·요약 줄만 뽑는다. 줄 번호는 에디터와 같다.
+// style: 파일 언어마다 제목 줄 모양이 달라서(title: "…", .title("…"), "title": "…") 그 언어 모양으로 찾는다 (#157)
+function findArticleTexts(
+  content: string,
+  style: NewsCodeStyle,
+): ArticleText[] {
   return content.split('\n').flatMap((line, index) => {
-    const match = ARTICLE_TEXT_LINE.exec(line)
+    const match = style.articleTextLine.exec(line)
     if (match === null) {
       return []
     }
     return [
       {
-        field: match[1] as ArticleText['field'],
-        text: JSON.parse(`"${match[2]}"`) as string,
+        field: match[2] as ArticleText['field'],
+        text: JSON.parse(`"${match[3]}"`) as string,
         lineNumber: index + 1,
       },
     ]
@@ -318,9 +328,10 @@ function findKind(
     .find((node) => node.path === path)?.kind
 }
 
-// cat 결과를 에디터처럼 색칠한다: 주석은 초록, 문자열은 주황, 'title:' 같은 키는 하늘색, const는 파랑
-function colorizeLine(line: string): string {
-  if (line.trimStart().startsWith('//')) {
+// cat 결과를 에디터처럼 색칠한다: 주석은 초록, 문자열은 주황, 'title:' 같은 키는 하늘색, const는 파랑.
+// 주석 기호는 파일 언어를 따른다 (Python은 #, 나머지는 //)
+function colorizeLine(line: string, style: NewsCodeStyle): string {
+  if (line.trimStart().startsWith(style.commentPrefix)) {
     return `${GREEN}${line}${RESET}`
   }
   return line

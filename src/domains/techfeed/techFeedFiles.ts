@@ -3,6 +3,11 @@ import type {
   HackerNewsItem,
   HackerNewsItems,
 } from '../../api/techFeed'
+import {
+  toComment,
+  type ArticleField,
+  type NewsCodeStyle,
+} from '../../vscode/newsCodeStyles'
 
 // 테크 피드 파일은 탐색기의 techfeed 폴더 안 언어별 폴더(ko·en)에 하나씩 있다 (요구사항 FEED-01, 서비스 정책 POL-FEED-10).
 // 파일 경로는 폴더 구조 테마마다 달라서 vscode/workspaceLayout.ts가 정한다 (#137)
@@ -23,19 +28,24 @@ export type GeekNews = {
 //   // GeekNews · 최근 7일 · 최신순
 //   const 긱뉴스 = [ { title, content, link, source, date }, ... ]
 // 뉴스와 같은 모양이다: content는 요약, link는 원문 주소 (서비스 정책 POL-FEED-12)
-export function toGeekNewsFileContent(geekNews: GeekNews): string {
+// style: 파일 언어(.ts·.java·.py …)에 맞는 배열 모양 (#157). 위 예시는 JS 모양이다
+export function toGeekNewsFileContent(
+  geekNews: GeekNews,
+  style: NewsCodeStyle,
+): string {
   const lines = [
-    '// GeekNews · 최근 7일 · 최신순',
+    toComment(style, 'GeekNews · 최근 7일 · 최신순'),
     ...toArrayLines(
       GEEKNEWS_VARIABLE_NAME,
-      geekNews.articles.map(toGeekNewsArticleBlock),
+      geekNews.articles.map(toGeekNewsArticleFields),
+      style,
     ),
   ]
   // 아직 불러올 글이 남아 있으면 맨 아래에서 알려 준다
   if (geekNews.nextCursor !== undefined) {
-    lines.push('', '// 스크롤하면 20개씩 더 불러옵니다')
+    lines.push('', toComment(style, '스크롤하면 20개씩 더 불러옵니다'))
   }
-  return [...lines, ''].join('\n')
+  return [...style.wrapFile(lines), ''].join('\n')
 }
 
 // Hacker News 글을 에디터에 열 파일 내용으로 바꾼다. 인기글·최신글 두 블록이다 (서비스 정책 POL-FEED-11).
@@ -43,60 +53,65 @@ export function toGeekNewsFileContent(geekNews: GeekNews): string {
 //   const 인기글 = [ { title, link, discussion, source, date }, ... ]
 //   // Hacker News — 최신글 30개 · 최신순
 //   const 최신글 = [ ... ]
-export function toHackerNewsFileContent(hackerNews: HackerNewsItems): string {
-  return [
-    '// Hacker News — 인기글 10개 · 인기 순위순',
+export function toHackerNewsFileContent(
+  hackerNews: HackerNewsItems,
+  style: NewsCodeStyle,
+): string {
+  const lines = [
+    toComment(style, 'Hacker News — 인기글 10개 · 인기 순위순'),
     ...toArrayLines(
       HACKER_NEWS_TOP_VARIABLE_NAME,
-      hackerNews.top.map(toHackerNewsItemBlock),
+      hackerNews.top.map(toHackerNewsItemFields),
+      style,
     ),
     '',
-    '// Hacker News — 최신글 30개 · 최신순',
+    toComment(style, 'Hacker News — 최신글 30개 · 최신순'),
     ...toArrayLines(
       HACKER_NEWS_LATEST_VARIABLE_NAME,
-      hackerNews.latest.map(toHackerNewsItemBlock),
+      hackerNews.latest.map(toHackerNewsItemFields),
+      style,
     ),
-    '',
-  ].join('\n')
+  ]
+  return [...style.wrapFile(lines), ''].join('\n')
 }
 
 // 배열 줄들. 글이 없으면 빈 배열과 안내 주석을 보여 준다 (서비스 정책 테크 피드 예외 「블록에 글이 없다」)
-function toArrayLines(variableName: string, blocks: string[]): string[] {
-  if (blocks.length === 0) {
-    return [`const ${variableName} = []`, '// 아직 수집한 글이 없습니다']
+function toArrayLines(
+  variableName: string,
+  articles: ArticleField[][],
+  style: NewsCodeStyle,
+): string[] {
+  const lines = style.toArrayLines(variableName, articles)
+  if (articles.length === 0) {
+    lines.push(toComment(style, '아직 수집한 글이 없습니다'))
   }
-  return [`const ${variableName} = [`, ...blocks, ']']
+  return lines
 }
 
-// GeekNews 글 하나를 { title, content, link, source, date } 블록으로 바꾼다.
-// JSON.stringify로 감싸면 따옴표가 들어간 제목도 깨지지 않는 문자열이 된다
-function toGeekNewsArticleBlock(article: GeekNewsArticle): string {
+// GeekNews 글 하나를 { title, content, link, source, date } 필드로 바꾼다
+function toGeekNewsArticleFields(article: GeekNewsArticle): ArticleField[] {
   return [
-    '  {',
-    `    title: ${JSON.stringify(article.title)},`,
-    `    content: ${JSON.stringify(article.content)},`,
-    `    link: ${JSON.stringify(article.link)},`,
-    `    source: ${JSON.stringify(article.source)},`,
-    `    date: ${JSON.stringify(article.date)},`,
-    '  },',
-  ].join('\n')
+    { name: 'title', value: article.title },
+    { name: 'content', value: article.content },
+    { name: 'link', value: article.link },
+    { name: 'source', value: article.source },
+    { name: 'date', value: article.date },
+  ]
 }
 
-// HN 글 하나를 { title, link, discussion, source, date } 블록으로 바꾼다.
-// 요약은 없고 토론 링크가 있다. 원문이 없는 글(Ask HN)은 link가 곧 토론 링크라 discussion 줄을 빼고 한 번만 보여 준다
-function toHackerNewsItemBlock(item: HackerNewsItem): string {
-  const lines = [
-    '  {',
-    `    title: ${JSON.stringify(item.title)},`,
-    `    link: ${JSON.stringify(item.link)},`,
+// HN 글 하나를 { title, link, discussion, source, date } 필드로 바꾼다.
+// 요약은 없고 토론 링크가 있다. 원문이 없는 글(Ask HN)은 link가 곧 토론 링크라 discussion을 빼고 한 번만 보여 준다
+function toHackerNewsItemFields(item: HackerNewsItem): ArticleField[] {
+  const fields = [
+    { name: 'title', value: item.title },
+    { name: 'link', value: item.link },
   ]
   if (item.discussionLink !== null) {
-    lines.push(`    discussion: ${JSON.stringify(item.discussionLink)},`)
+    fields.push({ name: 'discussion', value: item.discussionLink })
   }
-  lines.push(
-    `    source: ${JSON.stringify('Hacker News')},`,
-    `    date: ${JSON.stringify(item.date)},`,
-    '  },',
+  fields.push(
+    { name: 'source', value: 'Hacker News' },
+    { name: 'date', value: item.date },
   )
-  return lines.join('\n')
+  return fields
 }

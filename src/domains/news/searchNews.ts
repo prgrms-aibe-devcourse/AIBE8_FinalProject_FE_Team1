@@ -1,3 +1,7 @@
+import {
+  toNewsCodeStyle,
+  type NewsCodeStyle,
+} from '../../vscode/newsCodeStyles'
 import type { NewsCategory } from './useNewsCategories'
 import { toNewsFileContent } from './toNewsFileContent'
 
@@ -64,10 +68,6 @@ export function findPathCategories(
   return categories.filter((category) => toNewsSearchPath(category) === path)
 }
 
-// 키워드를 찾을 줄: 기사의 제목(title)·요약(content) 줄만 (요구사항 KEYWORD-01).
-// 링크·출처·날짜 줄과 주석은 찾지 않는다. 그룹 1은 '    title: '처럼 값 앞부분이다
-const SEARCHABLE_LINE = /^(\s*(?:title|content): )/
-
 // 에디터에 보이는 내용과 똑같은 텍스트에서 찾아야 줄 번호가 맞는다.
 // toFilePath: 카테고리 파일이 탐색기의 어디에 있는지. 폴더 구조 테마마다 달라서 화면(vscode)이 넘겨준다 (#137)
 // maxCount: Command Palette는 50줄까지, 사이드바 Search는 전부 보여 준다
@@ -85,14 +85,16 @@ export function searchNewsLines(
   return categories
     .flatMap((category) => {
       const path = toFilePath(category)
-      return toNewsFileContent(category)
+      // 파일 언어(.tsx·.java·.py …)마다 배열 모양이 달라서, 그 파일에 보이는 모양 그대로 찾는다 (#157)
+      const style = toNewsCodeStyle(path)
+      return toNewsFileContent(category, style)
         .split('\n')
         .map((lineText, index) => ({
           path,
           // 경로의 마지막 부분 (예: src/news/ai.tsx → ai.tsx)
           fileName: path.slice(path.lastIndexOf('/') + 1),
           lineNumber: index + 1,
-          column: findValueColumn(lineText, lowerKeyword),
+          column: findValueColumn(lineText, lowerKeyword, style),
           lineText: lineText.trim(),
         }))
     })
@@ -100,10 +102,16 @@ export function searchNewsLines(
     .slice(0, maxCount)
 }
 
+// 키워드를 찾을 줄: 기사의 제목(title)·요약(content) 줄만 (요구사항 KEYWORD-01).
+// 링크·출처·날짜 줄과 주석은 찾지 않는다.
 // 제목·요약 줄의 값 안에서 키워드가 시작하는 칸 번호 (1부터). 못 찾으면 0.
-// 값 앞부분('title: ')은 빼고 찾아서, 'title'을 검색해도 모든 제목 줄이 걸리지 않게 한다
-function findValueColumn(lineText: string, lowerKeyword: string): number {
-  const fieldPrefix = SEARCHABLE_LINE.exec(lineText)?.[1]
+// 값 앞부분('title: ', '.title(')은 빼고 찾아서, 'title'을 검색해도 모든 제목 줄이 걸리지 않게 한다
+function findValueColumn(
+  lineText: string,
+  lowerKeyword: string,
+  style: NewsCodeStyle,
+): number {
+  const fieldPrefix = style.articleTextLine.exec(lineText)?.[1]
   if (fieldPrefix === undefined) {
     return 0
   }
