@@ -272,7 +272,7 @@ function FileEditor({
         ))}
         <FileIcon fileName={fileName} />
         <span>{fileName}</span>
-        {/* [React] 뉴스를 보여주는 동안만 경로 표시줄 끝에 배열 이름('실시간_뉴스' / '기술_블로그' / '긱뉴스' / '인기글')을 붙인다 (위장 중에는 숨긴다) */}
+        {/* [React] 뉴스를 보여주는 동안만 경로 표시줄 끝에 배열 이름('realTimeNews' / '기술_블로그' / '긱뉴스' / '인기글')을 붙인다 (위장 중에는 숨긴다) */}
         {isShowingNews && (
           <>
             <i className="codicon codicon-chevron-right" />
