@@ -150,7 +150,7 @@ function bookmarkArticle(
 function getNumberedArticles(categories: NewsCategory[]): NumberedArticle[] {
   return categories
     .flatMap((category) =>
-      // 실시간_뉴스와 뉴스 블록에서 지금까지 불러온 기사를 이어서 번호를 매긴다
+      // realTimeNews와 news 블록에서 지금까지 불러온 기사를 이어서 번호를 매긴다
       [...category.articles, ...category.newsArticles].map((article) => ({
         categoryName: toCategoryName(category.fileName),
         article,
