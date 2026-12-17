@@ -1,4 +1,9 @@
 import type { TechBlogArticle } from '../../api/techBlog'
+import {
+  toComment,
+  type ArticleField,
+  type NewsCodeStyle,
+} from '../../vscode/newsCodeStyles'
 
 // 기술 블로그 파일은 탐색기의 tech-blog 폴더 안에 하나만 있다 (요구사항 BLOG-01).
 // 파일 경로는 폴더 구조 테마마다 달라서 vscode/workspaceLayout.ts가 정한다 (#137)
@@ -17,40 +22,41 @@ export type TechBlog = {
 //   // 기술 블로그 9곳 · 최신순
 //   const 기술_블로그 = [ { title, content, link, source, date }, ... ]
 // 뉴스와 같은 모양이다: content는 요약, source는 회사 이름, link는 원문 주소
-export function toTechBlogFileContent(techBlog: TechBlog): string {
-  const lines = ['// 기술 블로그 9곳 · 최신순', ...toArticleLines(techBlog)]
+// style: 파일 언어(.tsx·.java·.py …)에 맞는 배열 모양 (#157). 위 예시는 JS 모양이다
+export function toTechBlogFileContent(
+  techBlog: TechBlog,
+  style: NewsCodeStyle,
+): string {
+  const lines = [
+    toComment(style, '기술 블로그 9곳 · 최신순'),
+    ...toArticleLines(techBlog, style),
+  ]
   // 아직 불러올 글이 남아 있으면 맨 아래에서 알려 준다
   if (techBlog.nextCursor !== undefined) {
-    lines.push('', '// 스크롤하면 20개씩 더 불러옵니다')
+    lines.push('', toComment(style, '스크롤하면 20개씩 더 불러옵니다'))
   }
-  return [...lines, ''].join('\n')
+  return [...style.wrapFile(lines), ''].join('\n')
 }
 
 // 글이 없으면 빈 배열과 안내 주석을 보여 준다 (API 명세서 BLOG-02 화면 처리)
-function toArticleLines(techBlog: TechBlog): string[] {
+function toArticleLines(techBlog: TechBlog, style: NewsCodeStyle): string[] {
+  const lines = style.toArrayLines(
+    TECH_BLOG_VARIABLE_NAME,
+    techBlog.articles.map(toTechBlogArticleFields),
+  )
   if (techBlog.articles.length === 0) {
-    return [
-      `const ${TECH_BLOG_VARIABLE_NAME} = []`,
-      '// 아직 수집한 글이 없습니다',
-    ]
+    lines.push(toComment(style, '아직 수집한 글이 없습니다'))
   }
-  return [
-    `const ${TECH_BLOG_VARIABLE_NAME} = [`,
-    ...techBlog.articles.map(toTechBlogArticleBlock),
-    ']',
-  ]
+  return lines
 }
 
-// 글 하나를 { title, content, link, source, date } 블록으로 바꾼다. 뉴스 파일과 같은 모양이다.
-// JSON.stringify로 감싸면 따옴표가 들어간 제목도 깨지지 않는 문자열이 된다
-function toTechBlogArticleBlock(article: TechBlogArticle): string {
+// 글 하나를 { title, content, link, source, date } 필드로 바꾼다. 뉴스 파일과 같은 모양이다
+function toTechBlogArticleFields(article: TechBlogArticle): ArticleField[] {
   return [
-    '  {',
-    `    title: ${JSON.stringify(article.title)},`,
-    `    content: ${JSON.stringify(article.content)},`,
-    `    link: ${JSON.stringify(article.link)},`,
-    `    source: ${JSON.stringify(article.source)},`,
-    `    date: ${JSON.stringify(article.date)},`,
-    '  },',
-  ].join('\n')
+    { name: 'title', value: article.title },
+    { name: 'content', value: article.content },
+    { name: 'link', value: article.link },
+    { name: 'source', value: article.source },
+    { name: 'date', value: article.date },
+  ]
 }
