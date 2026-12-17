@@ -8,7 +8,13 @@ export type ExplorerNode = {
   path: string
   name: string
   kind: ExplorerNodeKind
+  // true면 같은 폴더에서 이름순과 상관없이 맨 아래에 둔다 (뉴스 폴더의 기타 카테고리 파일)
+  sortLast?: boolean
 }
+
+// 기타 카테고리는 주제가 아니라 다른 카테고리에 안 맞는 기사를 모은 곳이라 뉴스 폴더 맨 아래에 둔다 (#155).
+// 파일 이름(etc.tsx, Etc.java)은 테마마다 달라서 서버가 주는 카테고리 값으로 고른다
+const SORT_LAST_NEWS_CATEGORY = 'ETC'
 
 // 워크스페이스 맨 위의 경로. 'src/news/ai.tsx'의 부모는 'src/news', 'src'의 부모는 ''
 export const ROOT_PATH = ''
@@ -19,12 +25,24 @@ function toBuiltInNodes(
   categories: NewsCategory[],
   layout: WorkspaceLayout,
 ): ExplorerNode[] {
-  const filePaths = [
+  const newsFileNodes = categories.map((category): ExplorerNode => {
+    const path = layout.newsFilePath(category)
+    return {
+      path,
+      name: getNodeName(path),
+      kind: 'file',
+      sortLast: category.category === SORT_LAST_NEWS_CATEGORY,
+    }
+  })
+  const otherFilePaths = [
     ...layout.projectFiles.map((file) => file.path),
     layout.techBlogFilePath,
     layout.geekNewsFilePath,
     layout.hackerNewsFilePath,
-    ...categories.map(layout.newsFilePath),
+  ]
+  const filePaths = [
+    ...otherFilePaths,
+    ...newsFileNodes.map((node) => node.path),
   ]
   // 뉴스가 아직 안 와도 뉴스 폴더는 보이게 한다
   // 빈 폴더도 부모 폴더까지 만든다 ('src/test/java' → src, src/test)
@@ -39,11 +57,12 @@ function toBuiltInNodes(
       name: getNodeName(path),
       kind: 'folder',
     })),
-    ...filePaths.map((path): ExplorerNode => ({
+    ...otherFilePaths.map((path): ExplorerNode => ({
       path,
       name: getNodeName(path),
       kind: 'file',
     })),
+    ...newsFileNodes,
   ]
 }
 
@@ -171,9 +190,13 @@ function isValidName(name: string): boolean {
   return name !== '' && !name.includes('/')
 }
 
+// 폴더가 먼저, 그다음 맨 아래 표시(sortLast)가 없는 것이 먼저, 마지막으로 이름순
 function compareFoldersFirst(left: ExplorerNode, right: ExplorerNode): number {
   if (left.kind !== right.kind) {
     return left.kind === 'folder' ? -1 : 1
+  }
+  if (Boolean(left.sortLast) !== Boolean(right.sortLast)) {
+    return left.sortLast ? 1 : -1
   }
   return left.name.localeCompare(right.name)
 }
