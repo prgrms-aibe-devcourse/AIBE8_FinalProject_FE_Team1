@@ -12,7 +12,7 @@ export type ExplorerNode = {
   sortLast?: boolean
 }
 
-// 기타 카테고리는 주제가 아니라 다른 카테고리에 안 맞는 기사를 모은 곳이라 뉴스 폴더 맨 아래에 둔다 (#155).
+// 기타 카테고리는 주제가 아니라 다른 카테고리에 안 맞는 기사를 모은 곳이라 뉴스 폴더 맨 아래에 둔다 (#153).
 // 파일 이름(etc.tsx, Etc.java)은 테마마다 달라서 서버가 주는 카테고리 값으로 고른다
 const SORT_LAST_NEWS_CATEGORY = 'ETC'
 
