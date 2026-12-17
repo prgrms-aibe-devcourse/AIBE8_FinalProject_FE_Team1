@@ -16,7 +16,7 @@ type NextPage = {
 
 // 화면이 들고 있는 카테고리 파일 하나: 카테고리 정보 + 지금까지 불러온 기사
 export type NewsCategory = NewsCategoryResponse & {
-  // 실시간_뉴스 블록에서 지금까지 불러온 기사
+  // realTimeNews 블록에서 지금까지 불러온 기사
   articles: NewsArticle[]
   // 뉴스 블록(NewsData.io)에서 지금까지 불러온 기사. 실시간을 다 불러온 뒤부터 채워진다
   newsArticles: NewsArticle[]
@@ -24,7 +24,7 @@ export type NewsCategory = NewsCategoryResponse & {
   nextPage: NextPage | undefined
 }
 
-// 화면이 열릴 때 카테고리 목록과 카테고리마다 실시간_뉴스 첫 20개를 받아 온다.
+// 화면이 열릴 때 카테고리 목록과 카테고리마다 realTimeNews 첫 20개를 받아 온다.
 // 뉴스 파일을 끝까지 스크롤하면 loadMore로 다음 20개를 이어 붙인다 (서비스 정책 NEWS-P02·P03)
 export function useNewsCategories() {
   // [React] useState: 불러온 카테고리와 기사. 바뀌면 탐색기·에디터·검색이 다시 그려진다
@@ -42,7 +42,7 @@ export function useNewsCategories() {
     const loadCategories = async () => {
       try {
         const categoryResponses = await getNewsCategories()
-        // 카테고리마다 실시간_뉴스 첫 페이지를 동시에 요청한다
+        // 카테고리마다 realTimeNews 첫 페이지를 동시에 요청한다
         const firstPages = await Promise.all(
           categoryResponses.map((response) =>
             getNewsArticles(response.category, 'REALTIME'),

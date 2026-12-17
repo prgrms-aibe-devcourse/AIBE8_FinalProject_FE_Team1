@@ -31,8 +31,8 @@ export type NewsCategoryResponse = {
 }
 
 // 카테고리 파일 안의 두 블록 (서비스 정책 NEWS-P02)
-// - REALTIME: 실시간_뉴스 (이투데이·TechCrunch). 먼저 끝까지 불러온다
-// - NEWS: 뉴스 (NewsData.io, 12시간 늦게 들어옴). 실시간을 다 불러온 뒤 이어서 불러온다
+// - REALTIME: realTimeNews (이투데이·TechCrunch). 먼저 끝까지 불러온다
+// - NEWS: news (NewsData.io, 12시간 늦게 들어옴). 실시간을 다 불러온 뒤 이어서 불러온다
 export type NewsBlock = 'REALTIME' | 'NEWS'
 
 // 백엔드 뉴스 API가 생기면 아래 두 함수 안만 apiClient 호출로 바꾼다
