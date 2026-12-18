@@ -404,9 +404,10 @@ export function Workbench() {
                 onSignUp={signUpFlow.open}
                 onSignInWithGoogle={startGoogleLogin}
                 isSignedIn={member !== undefined}
+                // 닉네임 대신 이메일: 구글 회원 닉네임은 user000000으로 만들어져 어느 계정인지 알아보기 어렵다 (#161)
                 accountName={
                   member &&
-                  `${member.nickname} (${SIGN_IN_METHOD_LABELS[member.signInMethod]})`
+                  `${member.email} (${SIGN_IN_METHOD_LABELS[member.signInMethod]})`
                 }
                 onOpenMyPage={() => setOpenModal({ kind: 'myPage' })}
                 onSignOut={() => void auth.signOut()}
