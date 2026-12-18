@@ -7,3 +7,6 @@ package-lock.json
 /README.md
 /.github
 /.claude
+
+# VSCode에서 그대로 가져온 Seti 아이콘 매핑표 (#159). 원본 모양을 바꾸지 않는다
+/src/vscode/icons/seti/vs-seti-icon-theme.json
