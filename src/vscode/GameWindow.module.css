@@ -1,0 +1,37 @@
+/* 오른쪽 아래(상태바 위)에 떠 있는 작은 창.
+   z-index: 경계선(10)보다 위, 메뉴(100)·모달(150)보다 아래 */
+.gameWindow {
+  position: fixed;
+  right: 16px;
+  bottom: 38px;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  width: 360px;
+  height: 270px;
+  border: 1px solid var(--vscode-widget-border);
+  border-radius: 6px;
+  background: var(--vscode-editor-background);
+  box-shadow: 0 0 12px 2px rgb(0 0 0 / 50%);
+  overflow: hidden;
+}
+
+/* 제목 줄: 아이콘 · 게임 이름 · (오른쪽) 닫기. 끌어서 창을 옮긴다 (#151)
+   touch-action: none → 터치 화면에서 끌 때 페이지가 스크롤되지 않게 */
+.titleBar {
+  cursor: move;
+  touch-action: none;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 4px 0 10px;
+  border-bottom: 1px solid var(--vscode-widget-border);
+  background: var(--vscode-editorGroupHeader-tabsBackground);
+}
+
+.title {
+  flex: 1;
+  font-weight: 600;
+}

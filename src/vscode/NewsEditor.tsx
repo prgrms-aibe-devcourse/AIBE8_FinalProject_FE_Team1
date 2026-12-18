@@ -1,0 +1,405 @@
+import { useEffect, useRef, useState } from 'react'
+import Editor, { loader, type OnMount } from '@monaco-editor/react'
+import { shikiToMonaco } from '@shikijs/monaco'
+import * as monaco from 'monaco-editor'
+import EditorWorker from 'monaco-editor/editor/editor.worker?worker'
+import CssWorker from 'monaco-editor/languages/features/css/css.worker?worker'
+import HtmlWorker from 'monaco-editor/languages/features/html/html.worker?worker'
+import JsonWorker from 'monaco-editor/languages/features/json/json.worker?worker'
+import TypeScriptWorker from 'monaco-editor/languages/features/typescript/ts.worker?worker'
+import { createHighlighter, type ThemeRegistration } from 'shiki'
+import {
+  EXTRA_COLOR_THEMES,
+  toEditorThemeName,
+  type ColorTheme,
+} from './colorThemes'
+import { bundledThemes } from 'shiki/themes'
+import styles from './NewsEditor.module.css'
+
+export type CursorPosition = {
+  lineNumber: number
+  column: number
+}
+
+// Command Palette에서 고른 검색 결과. requestId가 바뀔 때마다 그 줄로 이동한다
+export type SearchReveal = {
+  requestId: number
+  path: string
+  lineNumber: number
+  column: number
+  keyword: string
+}
+
+type NewsEditorProps = {
+  path: string
+  languageId: string
+  content: string
+  isReadOnly: boolean
+  // 설정 탭의 Font Size·Color Theme
+  fontSize: number
+  colorTheme: ColorTheme
+  searchReveal: SearchReveal | undefined
+  onCursorChange: (position: CursorPosition) => void
+  onContentChange: (path: string, content: string) => void
+  onSave: (path: string, content: string) => void
+  // 스크롤이 맨 아래에 닿았을 때 (뉴스 파일은 여기서 다음 20개를 불러온다).
+  // 내용이 짧아 스크롤할 것이 없을 때도 부른다
+  onScrollToEnd?: () => void
+}
+
+// 마지막 줄에서 이 줄 수 안쪽이 화면에 보이면 "끝에 닿았다"고 본다. 딱 끝에 닿기 전에 미리 불러오기 위해서다
+const SCROLL_END_THRESHOLD_LINES = 10
+
+const FONT_FAMILY = 'Menlo, Monaco, "Courier New", monospace'
+const HIGHLIGHT_LANGUAGES = [
+  'javascript',
+  'typescript',
+  'jsx',
+  'tsx',
+  'json',
+  'markdown',
+  'css',
+  'html',
+  'java',
+  'python',
+  'sql',
+  'yaml',
+  // 폴더 구조 테마(#70): Vue 파일, Spring의 build.gradle
+  'vue',
+  'groovy',
+]
+
+// Monaco에는 jsx·tsx·vue·groovy 언어가 따로 없어서 등록해야 Shiki가 그 문법으로 색을 칠한다.
+// 괄호 색 구분·자동 닫기가 되도록 괄호 규칙도 같이 넣는다
+const EXTRA_MONACO_LANGUAGES = ['jsx', 'tsx', 'vue', 'groovy']
+const JSX_LANGUAGE_CONFIGURATION: monaco.languages.LanguageConfiguration = {
+  comments: { lineComment: '//', blockComment: ['/*', '*/'] },
+  brackets: [
+    ['{', '}'],
+    ['[', ']'],
+    ['(', ')'],
+  ],
+  autoClosingPairs: [
+    { open: '{', close: '}' },
+    { open: '[', close: ']' },
+    { open: '(', close: ')' },
+    { open: '"', close: '"' },
+    { open: "'", close: "'" },
+    { open: '`', close: '`' },
+  ],
+}
+
+// CDN 대신 설치한 monaco-editor 패키지를 쓴다 (회사망·오프라인에서도 뜨게).
+// 언어마다 자동 완성·검사를 맡는 작업자(worker)가 따로 있다
+self.MonacoEnvironment = {
+  getWorker(_workerId, label) {
+    if (label === 'typescript' || label === 'javascript') {
+      return new TypeScriptWorker()
+    }
+    if (label === 'json') {
+      return new JsonWorker()
+    }
+    if (label === 'css') {
+      return new CssWorker()
+    }
+    if (label === 'html') {
+      return new HtmlWorker()
+    }
+    return new EditorWorker()
+  },
+}
+loader.config({ monaco })
+
+// 기사 파일은 코드처럼 보이기만 하면 되므로 타입 오류 밑줄을 끈다
+monaco.typescript.typescriptDefaults.setDiagnosticsOptions({
+  noSemanticValidation: true,
+  noSyntaxValidation: true,
+})
+monaco.typescript.javascriptDefaults.setDiagnosticsOptions({
+  noSemanticValidation: true,
+  noSyntaxValidation: true,
+})
+
+const editorReady = setupEditor()
+
+// Monaco 기본 색칠 규칙은 VSCode와 달라서, VSCode와 같은 TextMate 문법·테마를 쓰는 Shiki로 색을 칠한다
+async function setupEditor() {
+  const themes = await createThemes()
+  const highlighter = await createHighlighter({
+    themes,
+    langs: HIGHLIGHT_LANGUAGES,
+  })
+  EXTRA_MONACO_LANGUAGES.forEach((id) => {
+    monaco.languages.register({ id })
+    monaco.languages.setLanguageConfiguration(id, JSX_LANGUAGE_CONFIGURATION)
+  })
+  shikiToMonaco(highlighter, monaco)
+}
+
+// VSCode 기본 테마는 코드 색을 Dark+ / Light+에서 가져오고 화면 색만 다르다.
+// 그래서 Dark+ / Light+에 각 테마의 에디터 색을 덮어써서 기본 테마 3개를 만든다 (#68)
+async function createThemes(): Promise<ThemeRegistration[]> {
+  const darkPlus = (await bundledThemes['dark-plus']()).default
+  const lightPlus = (await bundledThemes['light-plus']()).default
+
+  // 추가 색 테마(#69)는 테마 파일 그대로 쓰고 이름만 바꾼다
+  const extraThemes = await Promise.all(
+    EXTRA_COLOR_THEMES.map(async (colorTheme) => ({
+      ...(await bundledThemes[colorTheme]()).default,
+      name: toEditorThemeName(colorTheme),
+    })),
+  )
+
+  return [
+    ...extraThemes,
+    {
+      ...darkPlus,
+      name: toEditorThemeName('dark-modern'),
+      colors: {
+        ...darkPlus.colors,
+        'editor.background': '#1F1F1F',
+        'editor.foreground': '#CCCCCC',
+        'editorLineNumber.foreground': '#6E7681',
+        'editorLineNumber.activeForeground': '#CCCCCC',
+        'editorIndentGuide.background1': '#404040',
+        'editorIndentGuide.activeBackground1': '#707070',
+        'editorBracketHighlight.foreground1': '#FFD700',
+        'editorBracketHighlight.foreground2': '#DA70D6',
+        'editorBracketHighlight.foreground3': '#179FFF',
+      },
+    },
+    {
+      ...lightPlus,
+      name: toEditorThemeName('light-modern'),
+      colors: {
+        ...lightPlus.colors,
+        'editor.background': '#FFFFFF',
+        'editor.foreground': '#3B3B3B',
+        'editorLineNumber.foreground': '#6E7681',
+        'editorLineNumber.activeForeground': '#171184',
+        'editorIndentGuide.background1': '#D3D3D3',
+        'editorIndentGuide.activeBackground1': '#939393',
+        'editorBracketHighlight.foreground1': '#0431FA',
+        'editorBracketHighlight.foreground2': '#319331',
+        'editorBracketHighlight.foreground3': '#7B3814',
+      },
+    },
+    {
+      ...darkPlus,
+      name: toEditorThemeName('dark-high-contrast'),
+      colors: {
+        ...darkPlus.colors,
+        'editor.background': '#000000',
+        'editor.foreground': '#FFFFFF',
+        'editorLineNumber.foreground': '#FFFFFF',
+        'editorLineNumber.activeForeground': '#F38518',
+        'editorIndentGuide.background1': '#7C7C7C',
+        'editorIndentGuide.activeBackground1': '#FFFFFF',
+        'editorBracketHighlight.foreground1': '#FFD700',
+        'editorBracketHighlight.foreground2': '#DA70D6',
+        'editorBracketHighlight.foreground3': '#87CEFA',
+      },
+    },
+  ]
+}
+
+function useEditorReady() {
+  const [isReady, setIsReady] = useState(false)
+
+  useEffect(() => {
+    editorReady.then(() => setIsReady(true))
+  }, [])
+
+  return isReady
+}
+
+const EDITOR_OPTIONS: monaco.editor.IStandaloneEditorConstructionOptions = {
+  automaticLayout: true,
+  fontFamily: FONT_FAMILY,
+  minimap: { enabled: true },
+  // VSCode 기본값: 괄호를 짝마다 다른 색으로, 들여쓰기 안내선 표시
+  bracketPairColorization: { enabled: true },
+  guides: { indentation: true, highlightActiveIndentation: true },
+  // 크롬에서는 기본으로 새 입력 방식(EditContext)을 쓰는데, 이 방식은 아래 domReadOnly를 따르지 않는다.
+  // 예전 입력 방식(textarea)으로 두어야 읽기 전용 파일에서 한글 조합이 막힌다 (#109)
+  editContext: false,
+}
+
+// Monaco Editor는 이 컴포넌트와 editorModels.ts에서만 쓴다 (CLEAN_CODE.md 6. 외부 코드와의 경계)
+export function NewsEditor({
+  path,
+  languageId,
+  content,
+  isReadOnly,
+  fontSize,
+  colorTheme,
+  searchReveal,
+  onCursorChange,
+  onContentChange,
+  onSave,
+  onScrollToEnd,
+}: NewsEditorProps) {
+  const isEditorReady = useEditorReady()
+  // Monaco 이벤트는 처음 띄울 때 한 번만 등록하므로, 탭을 바꿔도 지금 경로와 콜백을 쓰도록 ref에 둔다
+  const latestRef = useRef({
+    path,
+    isReadOnly,
+    onContentChange,
+    onSave,
+    onScrollToEnd,
+  })
+  useEffect(() => {
+    latestRef.current = {
+      path,
+      isReadOnly,
+      onContentChange,
+      onSave,
+      onScrollToEnd,
+    }
+  })
+  const [editor, setEditor] = useState<monaco.editor.IStandaloneCodeEditor>()
+  const lineHighlightRef =
+    useRef<monaco.editor.IEditorDecorationsCollection>(undefined)
+  // 다른 탭을 보고 돌아왔을 때 같은 검색 결과로 다시 이동하지 않게 한다
+  const handledRequestIdRef = useRef<number>(undefined)
+
+  // 검색한 줄로 이동해 줄 전체를 강조하고, 찾기 창(⌘F)에 키워드를 넣어 다음 일치로 이동할 수 있게 한다
+  useEffect(() => {
+    if (
+      editor === undefined ||
+      searchReveal?.path !== path ||
+      searchReveal.requestId === handledRequestIdRef.current
+    ) {
+      return
+    }
+    handledRequestIdRef.current = searchReveal.requestId
+    const { lineNumber, column, keyword } = searchReveal
+    const keywordRange = new monaco.Range(
+      lineNumber,
+      column,
+      lineNumber,
+      column + keyword.length,
+    )
+
+    lineHighlightRef.current?.clear()
+    lineHighlightRef.current = editor.createDecorationsCollection([
+      {
+        range: keywordRange,
+        options: { isWholeLine: true, className: styles.searchLine },
+      },
+    ])
+    editor.revealLineInCenter(lineNumber)
+    editor.setSelection(keywordRange)
+    editor.focus()
+    editor.trigger('command-palette', 'actions.findWithSelection', null)
+  }, [editor, path, searchReveal])
+
+  // 읽기 전용 파일(뉴스)은 내용이 바뀌면(다음 20개를 불러오면) 에디터 글도 바꾼다.
+  // 앞부분은 그대로 두고 달라진 뒷부분만 바꿔야 보고 있던 스크롤 위치가 움직이지 않는다
+  useEffect(() => {
+    const model = editor?.getModel()
+    if (model && isReadOnly && model.getValue() !== content) {
+      replaceChangedTail(model, content)
+    }
+  }, [editor, path, content, isReadOnly])
+
+  // 이름을 바꿔 확장자가 달라지면 문법 색도 새 언어로 바꾼다
+  useEffect(() => {
+    const model = editor?.getModel()
+    if (model && model.getLanguageId() !== languageId) {
+      monaco.editor.setModelLanguage(model, languageId)
+    }
+  }, [editor, path, languageId])
+
+  const handleMount: OnMount = (mountedEditor) => {
+    setEditor(mountedEditor)
+    mountedEditor.onDidChangeModelContent(() => {
+      const latest = latestRef.current
+      // 읽기 전용 파일은 사용자가 고친 것이 아니라 기사를 더 불러온 것이라 "저장 안 됨"으로 보지 않는다
+      if (latest.isReadOnly) {
+        return
+      }
+      latest.onContentChange(latest.path, mountedEditor.getValue())
+    })
+    // 스크롤하거나 내용 길이가 바뀔 때마다 맨 아래에 닿았는지 본다.
+    // 픽셀로 재지 않고 "화면에 보이는 마지막 줄"로 잰다. VSCode처럼 마지막 줄 아래에
+    // 빈 공간이 더 있어서(scrollBeyondLastLine) 픽셀로는 끝까지 내려도 거리가 0이 되지 않는다
+    const checkScrollEnd = () => {
+      const lineCount = mountedEditor.getModel()?.getLineCount() ?? 0
+      const lastVisibleLine =
+        mountedEditor.getVisibleRanges().at(-1)?.endLineNumber ?? 0
+      if (lastVisibleLine >= lineCount - SCROLL_END_THRESHOLD_LINES) {
+        latestRef.current.onScrollToEnd?.()
+      }
+    }
+    mountedEditor.onDidScrollChange(checkScrollEnd)
+    mountedEditor.onDidContentSizeChange(checkScrollEnd)
+    // ⌘S(윈도우는 Ctrl+S)로 저장
+    mountedEditor.addCommand(
+      monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS,
+      () => {
+        const latest = latestRef.current
+        latest.onSave(latest.path, mountedEditor.getValue())
+      },
+    )
+    mountedEditor.onDidChangeCursorPosition((event) => {
+      onCursorChange({
+        lineNumber: event.position.lineNumber,
+        column: event.position.column,
+      })
+    })
+  }
+
+  if (!isEditorReady) {
+    return null
+  }
+
+  return (
+    <Editor
+      theme={toEditorThemeName(colorTheme)}
+      path={path}
+      defaultLanguage={languageId}
+      defaultValue={content}
+      // domReadOnly: 읽기 전용 파일은 입력칸 자체를 브라우저 읽기 전용으로 만든다.
+      // 한글 입력 상태에서 Z를 누르면 'ㅋ' 조합이 시작돼 "Cannot edit in read-only editor" 알림이 뜨는데,
+      // 한글 조합은 keydown을 막아도 멈추지 않아서 입력칸에서 조합이 시작되지 않게 한다 (#109)
+      options={{
+        ...EDITOR_OPTIONS,
+        readOnly: isReadOnly,
+        domReadOnly: isReadOnly,
+        fontSize,
+        // 줄 높이는 VSCode처럼 글자 크기의 1.5배
+        lineHeight: Math.round(fontSize * 1.5),
+      }}
+      // 탭을 모두 닫아 에디터가 사라져도 파일 내용(모델)을 지우지 않는다
+      keepCurrentModel
+      onMount={handleMount}
+    />
+  )
+}
+
+// 지금 글과 새 글이 처음으로 달라지는 곳부터 끝까지만 바꾼다
+function replaceChangedTail(model: monaco.editor.ITextModel, newText: string) {
+  const oldText = model.getValue()
+  let sameLength = 0
+  while (
+    sameLength < oldText.length &&
+    sameLength < newText.length &&
+    oldText[sameLength] === newText[sameLength]
+  ) {
+    sameLength += 1
+  }
+  const start = model.getPositionAt(sameLength)
+  const end = model.getPositionAt(oldText.length)
+  model.applyEdits([
+    {
+      range: new monaco.Range(
+        start.lineNumber,
+        start.column,
+        end.lineNumber,
+        end.column,
+      ),
+      text: newText.slice(sameLength),
+    },
+  ])
+}

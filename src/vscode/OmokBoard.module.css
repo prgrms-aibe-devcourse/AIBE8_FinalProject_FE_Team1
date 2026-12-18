@@ -1,0 +1,112 @@
+/* 나무 바둑판. 색 테마와 상관없이 같은 나무색이다 (돌·판은 진짜 물건처럼 보이게) */
+.board {
+  --wood-line: #6b4e1f;
+  --win: #ff5c5c;
+
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #dcb35c, #c99d45);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 45%);
+  cursor: pointer;
+  user-select: none;
+}
+
+/* 끝난 판에서는 둘 수 없다는 뜻으로 기본 화살표 */
+.over {
+  cursor: default;
+}
+
+.line {
+  stroke: var(--wood-line);
+  stroke-width: 1.2;
+}
+
+.star {
+  fill: var(--wood-line);
+}
+
+.coord {
+  fill: var(--wood-line);
+  font-size: 13px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+/* 방금 둔 돌이 살짝 커졌다가 내려앉는다 */
+.stone {
+  animation: drop 0.14s ease-out;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes drop {
+  from {
+    opacity: 0.4;
+    transform: scale(1.25);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* 수 번호 (돌 위 숫자). 클릭은 판이 받아야 해서 숫자는 마우스를 무시한다 */
+.number {
+  font-size: 15px;
+  font-weight: 700;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.onBlack {
+  fill: #fff;
+}
+
+.onWhite {
+  fill: #111;
+}
+
+.lastNumber {
+  fill: var(--win);
+}
+
+/* 마지막 수 표시: 흑돌 위는 흰 점, 백돌 위는 검은 점 */
+.lastMarkOnBlack {
+  fill: #fff;
+}
+
+.lastMarkOnWhite {
+  fill: #111;
+}
+
+.winMark {
+  fill: none;
+  stroke: var(--win);
+  stroke-width: 3;
+}
+
+/* 미리 보이는 돌: 지금 차례 색의 반투명 돌 */
+.hoverBlack,
+.hoverWhite {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.hoverBlack {
+  fill: #111;
+}
+
+.hoverWhite {
+  fill: #fff;
+}
+
+/* 작은 창 (#148): 판이 작아 좌표 글자가 읽히지 않을 만큼 작아져서 숨긴다.
+   기준 크기는 OmokScreen의 container (웹 페이지 탭 / 작은 창) */
+@container (max-width: 480px) {
+  .coord {
+    display: none;
+  }
+}

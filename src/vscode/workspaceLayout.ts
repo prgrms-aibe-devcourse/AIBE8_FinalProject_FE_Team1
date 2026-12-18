@@ -1,0 +1,135 @@
+import { createContext, useContext } from 'react'
+import type { NewsCategoryResponse } from '../api/news'
+import { DJANGO_THEME } from './folderThemes/django'
+import { NEXTJS_THEME } from './folderThemes/nextjs'
+import { REACT_THEME } from './folderThemes/react'
+import { SPRING_THEME } from './folderThemes/spring'
+import type {
+  FolderStructureThemeDefinition,
+  ProjectFile,
+} from './folderThemes/types'
+import { VANILLA_THEME } from './folderThemes/vanilla'
+import { VUE_THEME } from './folderThemes/vue'
+
+// 탐색기에 보이는 "가짜 프로젝트"의 배치: 어떤 폴더·파일이 어디에 있는지 (#137).
+// 경로를 이 파일 한곳에서 정하고, 탐색기·탭·에디터·검색·Command Palette·Welcome·터미널이 모두 이 배치를 따른다.
+// 배치는 폴더 구조 테마(#70)마다 하나씩 있다. 테마별 폴더·파일·위장 코드는 folderThemes/ 폴더에 있다
+
+// 폴더 구조 테마 (와이어프레임 P-09b, THEME-02). 설정 모달 Appearance > Folder Structure Theme에서 고른다
+export const FOLDER_STRUCTURE_THEMES = [
+  'react',
+  'nextjs',
+  'vue',
+  'vanilla',
+  'spring',
+  'django',
+] as const
+export type FolderStructureTheme = (typeof FOLDER_STRUCTURE_THEMES)[number]
+export const DEFAULT_FOLDER_STRUCTURE_THEME: FolderStructureTheme = 'react'
+
+const THEME_DEFINITIONS: Record<
+  FolderStructureTheme,
+  FolderStructureThemeDefinition
+> = {
+  react: REACT_THEME,
+  nextjs: NEXTJS_THEME,
+  vue: VUE_THEME,
+  vanilla: VANILLA_THEME,
+  spring: SPRING_THEME,
+  django: DJANGO_THEME,
+}
+
+// 다른 코드가 쓰는 배치. 테마가 정한 값 + 그 값으로 경로를 계산하는 함수
+export type WorkspaceLayout = FolderStructureThemeDefinition & {
+  // 카테고리 파일 이름 (예: ai.tsx, Ai.java)
+  newsFileName: (category: NewsCategoryResponse) => string
+  // 카테고리 파일 경로 (예: src/news/ai.tsx)
+  newsFilePath: (category: NewsCategoryResponse) => string
+  // 경로로 카테고리를 찾는다. 카테고리 파일이 아니면 undefined
+  findNewsCategory: <T extends NewsCategoryResponse>(
+    categories: T[],
+    path: string,
+  ) => T | undefined
+  // 기술 블로그·테크 피드 파일인지 (위장 코드 + Z 키로 보는 파일)
+  isTechFile: (path: string) => boolean
+  // 경로로 프로젝트 파일을 찾는다. 프로젝트 파일이 아니면 undefined
+  findProjectFile: (path: string) => ProjectFile | undefined
+  // 처음부터 있는 파일(프로젝트·기술 블로그·테크 피드·뉴스 파일)의 경로 → 그 파일의 이름표.
+  // 테마를 바꿀 때 열린 탭을 같은 파일의 새 경로로 옮기는 데 쓴다 (#70)
+  toFileKeys: (categories: NewsCategoryResponse[]) => Map<string, string>
+}
+
+// 서버가 주는 파일 이름에서 확장자를 뗀다 ('ai.tsx' → 'ai'). 확장자는 배치(테마)가 붙인다
+export function toNewsBaseName(category: NewsCategoryResponse): string {
+  return category.fileName.replace(/\.[^.]+$/, '')
+}
+
+function createWorkspaceLayout(
+  definition: FolderStructureThemeDefinition,
+): WorkspaceLayout {
+  const newsFileName = (category: NewsCategoryResponse) =>
+    definition.toNewsFileName(toNewsBaseName(category))
+  const newsFilePath = (category: NewsCategoryResponse) =>
+    `${definition.newsFolderPath}/${newsFileName(category)}`
+  const techFilePaths = [
+    definition.techBlogFilePath,
+    definition.geekNewsFilePath,
+    definition.hackerNewsFilePath,
+  ]
+
+  return {
+    ...definition,
+    newsFileName,
+    newsFilePath,
+    findNewsCategory: (categories, path) =>
+      categories.find((category) => newsFilePath(category) === path),
+    isTechFile: (path) => techFilePaths.includes(path),
+    findProjectFile: (path) =>
+      definition.projectFiles.find((file) => file.path === path),
+    // 이름표: 뉴스는 'news:AI', 기술 블로그·테크 피드는 'techBlog' 등. 프로젝트 파일은 테마마다 달라서 이름표가 없다
+    toFileKeys: (categories) =>
+      new Map([
+        ...categories.map((category): [string, string] => [
+          newsFilePath(category),
+          `news:${category.category}`,
+        ]),
+        [definition.techBlogFilePath, 'techBlog'],
+        [definition.geekNewsFilePath, 'geekNews'],
+        [definition.hackerNewsFilePath, 'hackerNews'],
+      ]),
+  }
+}
+
+// 테마마다 배치를 한 번만 만들어 둔다
+export const WORKSPACE_LAYOUTS = Object.fromEntries(
+  FOLDER_STRUCTURE_THEMES.map((theme) => [
+    theme,
+    createWorkspaceLayout(THEME_DEFINITIONS[theme]),
+  ]),
+) as Record<FolderStructureTheme, WorkspaceLayout>
+
+// 테마를 바꿀 때 열린 탭을 옮길 새 경로를 알려 주는 함수를 만든다.
+// 앞 테마에서 이름표가 있던 파일(뉴스·기술 블로그·테크 피드)은 새 테마의 같은 파일 경로로, 아니면 undefined
+export function createPathMover(
+  from: WorkspaceLayout,
+  to: WorkspaceLayout,
+  categories: NewsCategoryResponse[],
+): (path: string) => string | undefined {
+  const keysByOldPath = from.toFileKeys(categories)
+  const newPathsByKey = new Map(
+    [...to.toFileKeys(categories)].map(([path, key]) => [key, path]),
+  )
+  return (path) => {
+    const key = keysByOldPath.get(path)
+    return key === undefined ? undefined : newPathsByKey.get(key)
+  }
+}
+
+// [React] Context: 배치는 탐색기·탭·에디터·검색 등 여러 컴포넌트가 쓴다. Workbench가 Provider로 넣고 useWorkspaceLayout()으로 꺼낸다
+export const WorkspaceLayoutContext = createContext<WorkspaceLayout>(
+  WORKSPACE_LAYOUTS[DEFAULT_FOLDER_STRUCTURE_THEME],
+)
+
+export function useWorkspaceLayout(): WorkspaceLayout {
+  return useContext(WorkspaceLayoutContext)
+}

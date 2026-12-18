@@ -1,0 +1,64 @@
+// Extensions 패널에 보이는 미니게임 목록 (#143).
+// 설치 단계가 없다. 모든 게임이 처음부터 들어 있고, 목록에서 누르면 웹 페이지 탭으로 바로 열린다.
+// 비로그인도 게임을 할 수 있다 (전적·랭킹 저장은 나중에 로그인 회원만)
+
+// 게임 이름표. 웹 페이지 탭 id('web://omok')와 작은 창 정보({ content: 'omok' })에 들어간다
+export const GAME_PAGES = [
+  'omok',
+  'forge',
+  'imported-1',
+  'imported-2',
+  'imported-3',
+] as const
+export type GamePage = (typeof GAME_PAGES)[number]
+
+export type Game = {
+  // 목록·탭·작은 창 제목에 보이는 이름
+  name: string
+  // 목록에서 이름 아래 한 줄 설명
+  description: string
+  // 목록에서 설명 아래 작게 보이는 만든 곳 (VSCode 확장의 게시자 자리)
+  publisher: string
+  // 목록 왼쪽·탭에 보이는 아이콘 (Codicon 이름)
+  icon: string
+}
+
+// 이름표로 게임 정보를 찾는다. 목록 순서는 GAME_PAGES 순서다.
+// 가져올 게임 3칸은 어떤 게임을 가져올지 정하는 이슈에서 이름을 바꾼다
+export const GAMES: Record<GamePage, Game> = {
+  omok: {
+    name: '오목',
+    description: '친구와 실시간으로 두는 오목',
+    publisher: 'README',
+    icon: 'circle-large-filled',
+  },
+  forge: {
+    name: '천년의 대장간',
+    description: '무기를 강화해 컬렉션을 모으는 게임',
+    publisher: 'README',
+    icon: 'tools',
+  },
+  'imported-1': {
+    name: '가져올 게임 1',
+    description: '준비 중인 게임',
+    publisher: 'Google',
+    icon: 'game',
+  },
+  'imported-2': {
+    name: '가져올 게임 2',
+    description: '준비 중인 게임',
+    publisher: 'Google',
+    icon: 'game',
+  },
+  'imported-3': {
+    name: '가져올 게임 3',
+    description: '준비 중인 게임',
+    publisher: 'Google',
+    icon: 'game',
+  },
+}
+
+// 문자열이 게임 이름표인지 (웹 페이지 탭 id를 풀어 읽을 때 쓴다)
+export function isGamePage(value: string): value is GamePage {
+  return (GAME_PAGES as readonly string[]).includes(value)
+}

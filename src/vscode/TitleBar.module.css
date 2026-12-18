@@ -1,0 +1,137 @@
+.titleBar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  flex-shrink: 0;
+  height: 35px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--vscode-titleBar-border);
+  background: var(--vscode-titleBar-activeBackground);
+  color: var(--vscode-titleBar-activeForeground);
+}
+
+.left,
+.center,
+.right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.right {
+  justify-content: flex-end;
+}
+
+.commandCenter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: min(600px, 38vw);
+  height: 22px;
+  margin-left: 4px;
+  border: 1px solid var(--vscode-commandCenter-border);
+  border-radius: 6px;
+  background: var(--vscode-commandCenter-background);
+  color: var(--vscode-titleBar-activeForeground);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.commandCenter :global(.codicon[class*='codicon-']) {
+  font-size: 14px;
+}
+
+/* Windows: 창 버튼(_ □ X)이 오른쪽 끝에 딱 붙도록 오른쪽 여백을 없앤다 */
+.windowsTitleBar {
+  composes: titleBar;
+  /* 창 버튼 칸이 타이틀바 높이를 꽉 채우도록 위아래로 늘린다 */
+  align-items: stretch;
+  padding-right: 0;
+}
+
+/* Mac 신호등: 지름 12px 동그라미 3개. 색은 macOS 창 버튼 색 */
+.trafficLights {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 12px 0 4px;
+}
+
+.closeLight,
+.minimizeLight,
+.maximizeLight {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.closeLight {
+  background: #ff5f57;
+}
+
+.minimizeLight {
+  background: #febc2e;
+}
+
+.maximizeLight {
+  background: #28c840;
+}
+
+/* Windows 앱 로고와 메뉴바 */
+.appLogo {
+  display: flex;
+  align-items: center;
+  margin: 0 6px 0 2px;
+}
+
+.menuBar {
+  display: flex;
+  align-items: center;
+}
+
+.menuItem {
+  height: 22px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  color: var(--vscode-titleBar-activeForeground);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.menuItem:hover,
+.openMenuItem {
+  background: var(--vscode-toolbar-hoverBackground);
+}
+
+/* 열린 메뉴의 이름 버튼: 기본 모양은 menuItem과 같고 배경만 계속 칠해 둔다 */
+.openMenuItem {
+  composes: menuItem;
+}
+
+/* Windows 창 버튼: VSCode처럼 타이틀바 높이를 꽉 채우는 46px 너비 칸 */
+.windowControls {
+  display: flex;
+  align-self: stretch;
+  margin-left: 8px;
+}
+
+.windowControl,
+.windowCloseControl {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+}
+
+.windowControl:hover {
+  background: var(--vscode-toolbar-hoverBackground);
+}
+
+/* 닫기 버튼은 Windows처럼 빨간 배경 */
+.windowCloseControl:hover {
+  background: #e81123;
+  color: #ffffff;
+}

@@ -1,0 +1,21 @@
+# 비밀 정보
+.env
+.env.*
+!.env.example
+
+# Node
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# 로그
+logs/
+*.log
+npm-debug.log*
+
+# IDE, OS
+.idea/
+*.iml
+.vscode/
+.DS_Store

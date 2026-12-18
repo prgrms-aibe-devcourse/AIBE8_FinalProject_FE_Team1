@@ -1,0 +1,83 @@
+/* 화면 전체를 어둡게 덮고 가운데에 큰 창을 띄운다.
+   z-index: 메뉴(100)보다 위, 확인 창·선택창(200)보다 아래 */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / 40%);
+}
+
+.modal,
+.maximizedModal {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--vscode-widget-border);
+  border-radius: 6px;
+  outline: none;
+  background: var(--vscode-editor-background);
+  box-shadow: 0 0 12px 2px rgb(0 0 0 / 50%);
+  overflow: hidden;
+}
+
+/* VSCode Profiles 창처럼 화면을 거의 다 덮되 가장자리를 조금 남긴다 */
+.modal {
+  width: min(1400px, calc(100vw - 48px));
+  height: calc(100vh - 80px);
+}
+
+.maximizedModal {
+  width: 100vw;
+  height: 100vh;
+  border-radius: 0;
+}
+
+/* 제목 줄: 아이콘 · 이름 · (오른쪽) 최대화 · 닫기 */
+.titleBar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  height: 35px;
+  padding: 0 8px 0 12px;
+  border-bottom: 1px solid var(--vscode-widget-border);
+  background: var(--vscode-editorGroupHeader-tabsBackground);
+}
+
+.title {
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.actionButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--vscode-icon-foreground);
+  cursor: pointer;
+}
+
+.actionButton:hover {
+  background: var(--vscode-toolbar-hoverBackground);
+}
+
+/* 안쪽 내용(설정 목록, 마이페이지)이 남은 높이를 다 쓰고, 넘치면 안쪽에서 스크롤한다 */
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
