@@ -308,6 +308,8 @@ function FileEditor({
           onSave={onSave}
           // 뉴스를 보여주는 중일 때만 끝까지 스크롤하면 다음 20개를 불러온다 (위장 코드에서는 안 부른다)
           onScrollToEnd={isShowingNews ? toLoadMore() : undefined}
+          // 기술 블로그 요약(content)은 150자까지라 회사 파일에서만 긴 줄을 접어서 보여 준다
+          wordWrap={techBlogCompany !== undefined}
         />
       </div>
     </>
