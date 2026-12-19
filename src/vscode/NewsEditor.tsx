@@ -45,6 +45,8 @@ type NewsEditorProps = {
   // 스크롤이 맨 아래에 닿았을 때 (뉴스 파일은 여기서 다음 20개를 불러온다).
   // 내용이 짧아 스크롤할 것이 없을 때도 부른다
   onScrollToEnd?: () => void
+  // 긴 줄을 에디터 폭에 맞춰 접어서 보여 준다 (파일 내용은 한 줄 그대로라 검색은 그대로 된다)
+  wordWrap?: boolean
 }
 
 // 마지막 줄에서 이 줄 수 안쪽이 화면에 보이면 "끝에 닿았다"고 본다. 딱 끝에 닿기 전에 미리 불러오기 위해서다
@@ -238,6 +240,7 @@ export function NewsEditor({
   onContentChange,
   onSave,
   onScrollToEnd,
+  wordWrap = false,
 }: NewsEditorProps) {
   const isEditorReady = useEditorReady()
   // Monaco 이벤트는 처음 띄울 때 한 번만 등록하므로, 탭을 바꿔도 지금 경로와 콜백을 쓰도록 ref에 둔다
@@ -370,6 +373,7 @@ export function NewsEditor({
         fontSize,
         // 줄 높이는 VSCode처럼 글자 크기의 1.5배
         lineHeight: Math.round(fontSize * 1.5),
+        wordWrap: wordWrap ? 'on' : 'off',
       }}
       // 탭을 모두 닫아 에디터가 사라져도 파일 내용(모델)을 지우지 않는다
       keepCurrentModel
