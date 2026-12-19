@@ -110,7 +110,11 @@ export function Workbench() {
   )
   // 탐색기에 보이는 가짜 프로젝트의 파일 배치 (#137). 고른 폴더 구조 테마를 따른다
   const workspaceLayout = WORKSPACE_LAYOUTS[folderStructureTheme]
-  const explorerTree = useExplorerTree(news.categories, workspaceLayout)
+  const explorerTree = useExplorerTree(
+    news.categories,
+    techBlog.companies,
+    workspaceLayout,
+  )
   const dirtyFiles = useDirtyFiles()
   // 로그인 상태(비로그인 / 로그인 + 내 정보)와 로그인·로그아웃 함수
   const auth = useAuth()
@@ -169,7 +173,7 @@ export function Workbench() {
   // 지금 보고 있는 탭이 뉴스 파일(카테고리 파일·기술 블로그 파일·테크 피드 파일)인지. 이때만 Z 키로 내용을 볼 수 있다
   const isNewsFileActive =
     editorTabs.activeTabId !== undefined &&
-    (workspaceLayout.isTechFile(editorTabs.activeTabId) ||
+    (workspaceLayout.isTechFile(editorTabs.activeTabId, techBlog.companies) ||
       workspaceLayout.findNewsCategory(
         news.categories,
         editorTabs.activeTabId,
@@ -227,6 +231,7 @@ export function Workbench() {
       workspaceLayout,
       nextLayout,
       news.categories,
+      techBlog.companies,
     )
     editorTabs.replaceTabs((tabId) => {
       const movedPath = moveNewsFile(tabId)
@@ -260,16 +265,21 @@ export function Workbench() {
     const newsCategory = workspaceLayout.findNewsCategory(news.categories, path)
     const loadedCategory =
       newsCategory && (await news.loadAll(newsCategory.category))
+    const techBlogCompany = workspaceLayout.findTechBlogCompany(
+      techBlog.companies,
+      path,
+    )
+    const loadedCompany =
+      techBlogCompany && (await techBlog.loadAll(techBlogCompany.sourceId))
     return {
       newsCategories: news.categories.map((category) =>
         category.category === loadedCategory?.category
           ? loadedCategory
           : category,
       ),
-      techBlog:
-        path === workspaceLayout.techBlogFilePath
-          ? await techBlog.loadAll()
-          : techBlog.techBlog,
+      techBlogCompanies: techBlog.companies.map((company) =>
+        company.sourceId === loadedCompany?.sourceId ? loadedCompany : company,
+      ),
       geekNews:
         path === workspaceLayout.geekNewsFilePath
           ? await techFeed.loadAllGeekNews()
@@ -295,7 +305,7 @@ export function Workbench() {
         path,
         {
           newsCategories: news.categories,
-          techBlog: techBlog.techBlog,
+          techBlogCompanies: techBlog.companies,
           geekNews: techFeed.geekNews,
           hackerNews: techFeed.hackerNews,
         },
@@ -474,7 +484,7 @@ export function Workbench() {
                   onOpenAgent={openAgent}
                   isNewsRevealed={isNewsRevealed}
                   onLoadMoreNews={news.loadMore}
-                  techBlog={techBlog.techBlog}
+                  techBlogCompanies={techBlog.companies}
                   onLoadMoreTechBlog={techBlog.loadMore}
                   geekNews={techFeed.geekNews}
                   hackerNews={techFeed.hackerNews}
