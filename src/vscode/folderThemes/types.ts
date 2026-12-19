@@ -21,8 +21,9 @@ export type FolderStructureThemeDefinition = {
   newsFolderPath: string
   // 카테고리 이름('ai')으로 파일 이름을 만든다 (예: ai.tsx, Ai.java)
   toNewsFileName: (baseName: string) => string
-  // 기술 블로그 파일 (BLOG-01), 테크 피드 파일 (FEED-01)
-  techBlogFilePath: string
+  // 기술 블로그 회사 파일이 들어가는 폴더 (BLOG-01, #166). 회사 파일 이름은 뉴스와 같은 규칙(toNewsFileName)으로 만든다
+  techBlogFolderPath: string
+  // 테크 피드 파일 (FEED-01)
   geekNewsFilePath: string
   hackerNewsFilePath: string
   // 뉴스처럼 보는 파일을 열었을 때 처음 보이는 위장 코드 (UI-14). 파일 경로를 받아 그 언어의 평범한 코드를 만든다

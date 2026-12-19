@@ -183,7 +183,7 @@ export const NEXTJS_THEME: FolderStructureThemeDefinition = {
   initiallyOpenFolderPaths: ['app', 'app/news'],
   newsFolderPath: 'app/news',
   toNewsFileName: (baseName) => `${baseName}.tsx`,
-  techBlogFilePath: 'app/tech-blog/techBlog.tsx',
+  techBlogFolderPath: 'app/tech-blog',
   geekNewsFilePath: 'app/techfeed/ko/geeknews.ts',
   hackerNewsFilePath: 'app/techfeed/en/hackernews.ts',
   toDisguiseCode: toNextDisguiseCode,

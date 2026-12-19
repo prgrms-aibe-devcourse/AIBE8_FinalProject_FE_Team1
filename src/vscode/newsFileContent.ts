@@ -1,7 +1,7 @@
 import type { HackerNewsItems } from '../api/techFeed'
 import {
   toTechBlogFileContent,
-  type TechBlog,
+  type TechBlogCompany,
 } from '../domains/blog/techBlogFile'
 import { toNewsFileContent } from '../domains/news/toNewsFileContent'
 import type { NewsCategory } from '../domains/news/useNewsCategories'
@@ -16,7 +16,7 @@ import type { WorkspaceLayout } from './workspaceLayout'
 // 뉴스처럼 보는 파일(카테고리 파일·기술 블로그 파일·테크 피드 파일)의 내용을 만들 재료
 export type NewsFileSources = {
   newsCategories: NewsCategory[]
-  techBlog: TechBlog
+  techBlogCompanies: TechBlogCompany[]
   geekNews: GeekNews
   hackerNews: HackerNewsItems
 }
@@ -35,8 +35,12 @@ export function toNewsFileContentByPath(
   if (newsCategory) {
     return toNewsFileContent(newsCategory, style)
   }
-  if (path === layout.techBlogFilePath) {
-    return toTechBlogFileContent(sources.techBlog, style)
+  const techBlogCompany = layout.findTechBlogCompany(
+    sources.techBlogCompanies,
+    path,
+  )
+  if (techBlogCompany) {
+    return toTechBlogFileContent(techBlogCompany, style)
   }
   if (path === layout.geekNewsFilePath) {
     return toGeekNewsFileContent(sources.geekNews, style)

@@ -51,7 +51,7 @@ src/
 | 폴더 | 도메인 | VSCode 화면에서 보이는 곳 | 담당 |
 | --- | --- | --- | --- |
 | `domains/news/` | 뉴스 카테고리 파일, 키워드 검색·구독, `keywords.ts`, 터미널 `news` 명령어 | 탐색기 `src/news/`, 에디터, 터미널, Command Palette | 태민 (검색·터미널은 영서) |
-| `domains/blog/` | 기술 블로그 | 탐색기 `src/tech-blog/techBlog.tsx` | 현정 |
+| `domains/blog/` | 기술 블로그 | 탐색기 `src/tech-blog/toss.tsx` 등 회사 파일 | 현정 |
 | `domains/techfeed/` | 테크 피드 (GeekNews·Hacker News) | 탐색기 `src/techfeed/ko·en/` | 지웅 |
 | `domains/job/` | 채용공고 | 탐색기 `src/jobs/` | 지웅 |
 | `domains/member/` | 로그인·회원가입, 마이페이지, 설정 저장 | 화면 위쪽 선택창(Quick Pick), 왼쪽 아래 계정 메뉴 | 영서 |

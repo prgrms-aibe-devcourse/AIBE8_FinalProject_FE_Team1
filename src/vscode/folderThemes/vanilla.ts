@@ -114,7 +114,7 @@ export const VANILLA_THEME: FolderStructureThemeDefinition = {
   initiallyOpenFolderPaths: ['js', 'js/news'],
   newsFolderPath: 'js/news',
   toNewsFileName: (baseName) => `${baseName}.js`,
-  techBlogFilePath: 'js/tech-blog/techBlog.js',
+  techBlogFolderPath: 'js/tech-blog',
   geekNewsFilePath: 'js/techfeed/ko/geeknews.js',
   hackerNewsFilePath: 'js/techfeed/en/hackernews.js',
   toDisguiseCode: toVanillaDisguiseCode,

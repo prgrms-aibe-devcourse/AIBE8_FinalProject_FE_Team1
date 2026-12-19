@@ -3,7 +3,7 @@ import { findPolicyDocument } from '../domains/policy/policyDocuments'
 import { REALTIME_NEWS_VARIABLE_NAME } from '../domains/news/toNewsFileContent'
 import {
   TECH_BLOG_VARIABLE_NAME,
-  type TechBlog,
+  type TechBlogCompany,
 } from '../domains/blog/techBlogFile'
 import {
   GEEKNEWS_VARIABLE_NAME,
@@ -52,10 +52,10 @@ type EditorAreaProps = {
   isNewsRevealed: boolean
   // 뉴스를 끝까지 스크롤하면 그 카테고리의 다음 20개를 불러온다
   onLoadMoreNews: (category: string) => void
-  // 기술 블로그 파일(techBlog.tsx)에 보여줄 글
-  techBlog: TechBlog
-  // 기술 블로그를 끝까지 스크롤하면 다음 20개를 불러온다
-  onLoadMoreTechBlog: () => void
+  // 기술 블로그 회사 파일(toss.tsx 등)에 보여줄 회사와 글
+  techBlogCompanies: TechBlogCompany[]
+  // 회사 파일을 끝까지 스크롤하면 그 회사의 다음 20개를 불러온다
+  onLoadMoreTechBlog: (sourceId: number) => void
   // 테크 피드 파일(geeknews.ts·hackernews.ts)에 보여줄 글
   geekNews: GeekNews
   hackerNews: HackerNewsItems
@@ -86,7 +86,7 @@ export function EditorArea({
   onOpenAgent,
   isNewsRevealed,
   onLoadMoreNews,
-  techBlog,
+  techBlogCompanies,
   onLoadMoreTechBlog,
   geekNews,
   hackerNews,
@@ -126,7 +126,7 @@ export function EditorArea({
           path={activeTabId}
           isNewsRevealed={isNewsRevealed}
           onLoadMoreNews={onLoadMoreNews}
-          techBlog={techBlog}
+          techBlogCompanies={techBlogCompanies}
           onLoadMoreTechBlog={onLoadMoreTechBlog}
           geekNews={geekNews}
           hackerNews={hackerNews}
@@ -149,8 +149,8 @@ type FileEditorProps = {
   path: string
   isNewsRevealed: boolean
   onLoadMoreNews: (category: string) => void
-  techBlog: TechBlog
-  onLoadMoreTechBlog: () => void
+  techBlogCompanies: TechBlogCompany[]
+  onLoadMoreTechBlog: (sourceId: number) => void
   geekNews: GeekNews
   hackerNews: HackerNewsItems
   onLoadMoreGeekNews: () => void
@@ -173,7 +173,7 @@ function FileEditor({
   path,
   isNewsRevealed,
   onLoadMoreNews,
-  techBlog,
+  techBlogCompanies,
   onLoadMoreTechBlog,
   geekNews,
   hackerNews,
@@ -188,13 +188,13 @@ function FileEditor({
   // 지금 폴더 구조 테마의 파일 배치. 이 경로가 어떤 파일인지(뉴스·기술 블로그·테크 피드·프로젝트 파일) 여기서 알아낸다
   const layout = useWorkspaceLayout()
   const newsCategory = layout.findNewsCategory(newsCategories, path)
-  const isTechBlogFile = path === layout.techBlogFilePath
+  const techBlogCompany = layout.findTechBlogCompany(techBlogCompanies, path)
   const isGeekNewsFile = path === layout.geekNewsFilePath
   const isHackerNewsFile = path === layout.hackerNewsFilePath
   // 위장 코드 + Z 키로 보는 파일인지: 뉴스 카테고리 파일, 기술 블로그 파일, 테크 피드 파일
   const isNewsFile =
     newsCategory !== undefined ||
-    isTechBlogFile ||
+    techBlogCompany !== undefined ||
     isGeekNewsFile ||
     isHackerNewsFile
   // 뉴스 파일이고 Z를 누르고 있을 때만 뉴스 배열을 보여준다. 그 밖에는 위장 코드(또는 일반 파일 내용)
@@ -221,7 +221,7 @@ function FileEditor({
     // 뉴스 배열은 터미널 cat과 같은 함수로 만든다 (newsFileContent.ts)
     const newsContent = toNewsFileContentByPath(
       path,
-      { newsCategories, techBlog, geekNews, hackerNews },
+      { newsCategories, techBlogCompanies, geekNews, hackerNews },
       layout,
     )
     if (newsContent !== undefined) {
@@ -235,7 +235,7 @@ function FileEditor({
 
   // 뉴스를 보여줄 때 경로 표시줄 끝에 붙일 배열 이름 (파일 안 첫 번째 배열)
   const toVariableName = () => {
-    if (isTechBlogFile) {
+    if (techBlogCompany) {
       return TECH_BLOG_VARIABLE_NAME
     }
     if (isGeekNewsFile) {
@@ -252,8 +252,8 @@ function FileEditor({
     if (newsCategory) {
       return () => onLoadMoreNews(newsCategory.category)
     }
-    if (isTechBlogFile) {
-      return onLoadMoreTechBlog
+    if (techBlogCompany) {
+      return () => onLoadMoreTechBlog(techBlogCompany.sourceId)
     }
     if (isGeekNewsFile) {
       return onLoadMoreGeekNews
