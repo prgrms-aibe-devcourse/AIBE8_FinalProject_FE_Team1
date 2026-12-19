@@ -45,7 +45,7 @@ export const COLOR_THEME_LABELS: Record<ColorTheme, string> = {
 
 // Monaco에 등록하는 테마 이름
 export function toEditorThemeName(colorTheme: ColorTheme): string {
-  return `readme-${colorTheme}`
+  return `teum-${colorTheme}`
 }
 
 export type TerminalColors = {

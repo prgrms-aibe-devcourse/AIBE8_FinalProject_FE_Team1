@@ -29,13 +29,13 @@ export const GAMES: Record<GamePage, Game> = {
   omok: {
     name: '오목',
     description: '친구와 실시간으로 두는 오목',
-    publisher: 'README',
+    publisher: 'teum',
     icon: 'circle-large-filled',
   },
   forge: {
     name: '천년의 대장간',
     description: '무기를 강화해 컬렉션을 모으는 게임',
-    publisher: 'README',
+    publisher: 'teum',
     icon: 'tools',
   },
   'imported-1': {

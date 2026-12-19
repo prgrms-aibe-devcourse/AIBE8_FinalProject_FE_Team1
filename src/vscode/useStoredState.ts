@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 // 브라우저 저장소(localStorage)에 넣을 때 다른 사이트 값과 섞이지 않게 붙이는 앞부분
-const STORAGE_PREFIX = 'readme.'
+const STORAGE_PREFIX = 'teum.'
 
 // useState와 같지만, 값을 브라우저에 저장해 두고 새로고침해도 다시 불러온다 (#72, 와이어프레임 P-09)
 // isValid: 저장된 값이 지금 코드에서 쓸 수 있는 값인지. 아니면(예전 형식, 누가 고친 값) 처음 값을 쓴다

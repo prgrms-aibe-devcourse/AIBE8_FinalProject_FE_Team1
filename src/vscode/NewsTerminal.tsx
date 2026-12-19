@@ -11,13 +11,13 @@ import { WORKSPACE_NAME } from './workspaceFiles'
 import type { TerminalColors } from './colorThemes'
 import styles from './NewsTerminal.module.css'
 
-// zsh 프롬프트처럼 지금 폴더 이름만 보여 준다: 'dev@readme readme % ' → cd src/news → 'dev@readme news % '
+// zsh 프롬프트처럼 지금 폴더 이름만 보여 준다: 'dev@teum teum % ' → cd src/news → 'dev@teum news % '
 function toPrompt(currentDirectory: string): string {
   const folderName =
     currentDirectory === ROOT_PATH
       ? WORKSPACE_NAME
       : getNodeName(currentDirectory)
-  return `dev@readme ${folderName} % `
+  return `dev@teum ${folderName} % `
 }
 const WELCOME_MESSAGE = '\x1b[2mType "help" to see commands.\x1b[0m'
 
