@@ -1,6 +1,6 @@
 import { GOOGLE_LOGIN_URL } from '../../api/member'
 
-// 구글 로그인이 끝나면 백엔드가 돌려보내는 프론트 주소 (백엔드 readme.oauth2.redirect-uri)
+// 구글 로그인이 끝나면 백엔드가 돌려보내는 프론트 주소 (백엔드 teum.oauth2.redirect-uri)
 const CALLBACK_PATH = '/oauth2/callback'
 
 // 백엔드가 ?error= 로 붙여 보내는 에러 코드와 화면에 보여 줄 문장 (백엔드 #91)

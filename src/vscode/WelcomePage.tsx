@@ -62,7 +62,7 @@ export function WelcomePage({ newsCategories, onOpenFile }: WelcomePageProps) {
 
   return (
     <div className={styles.welcomePage}>
-      <h1 className={styles.title}>README</h1>
+      <h1 className={styles.title}>teum</h1>
       <p className={styles.subtitle}>Welcome back</p>
 
       <div className={styles.columns}>
