@@ -144,7 +144,7 @@ export const SPRING_THEME: FolderStructureThemeDefinition = {
   ],
   newsFolderPath: `${JAVA_ROOT}/news`,
   toNewsFileName: (baseName) => `${toPascalCase(baseName)}.java`,
-  techBlogFilePath: `${JAVA_ROOT}/techblog/TechBlog.java`,
+  techBlogFolderPath: `${JAVA_ROOT}/techblog`,
   geekNewsFilePath: `${JAVA_ROOT}/techfeed/ko/GeekNews.java`,
   hackerNewsFilePath: `${JAVA_ROOT}/techfeed/en/HackerNews.java`,
   toDisguiseCode: toSpringDisguiseCode,
