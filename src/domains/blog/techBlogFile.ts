@@ -34,9 +34,11 @@ export function toTechBlogFileContent(
     toComment(style, `${company.name} 기술 블로그 · 최신순`),
     ...toArticleLines(company, style),
   ]
-  // 아직 불러올 글이 남아 있으면 맨 아래에서 알려 준다
+  // 맨 아래에서 더 불러올 글이 남았는지 알려 준다. 글이 없을 때는 toArticleLines가 따로 알려 준다
   if (company.nextCursor !== undefined) {
     lines.push('', toComment(style, '스크롤하면 20개씩 더 불러옵니다'))
+  } else if (company.articles.length > 0) {
+    lines.push('', toComment(style, '마지막 글입니다'))
   }
   return [...style.wrapFile(lines), ''].join('\n')
 }

@@ -13,7 +13,7 @@
 | api | `GET /api/public/tech-blogs` (BLOG-01 · BE #236): 회사 목록 `{ sourceId, name, fileName }` |
 | api | `GET /api/public/tech-blogs/{sourceId}/articles?cursor=` (BLOG-02 · BE #237): 회사 글 20개씩 `{ items, nextCursor, hasNext }` |
 | 바뀐 것 | `useTechBlog`: 회사 배열을 들고 `loadMore(sourceId)` · `loadAll(sourceId)`로 회사 하나씩 더 불러온다. |
-| 바뀐 것 | `techBlogFile.ts`: `TechBlog` 타입을 `TechBlogCompany`(회사 정보 + 글 + 커서)로 바꿨다. 파일 맨 위 주석이 `// 토스 기술 블로그 · 최신순`이 된다. |
+| 바뀐 것 | `techBlogFile.ts`: `TechBlog` 타입을 `TechBlogCompany`(회사 정보 + 글 + 커서)로 바꿨다. 파일 맨 위 주석이 `// 토스 기술 블로그 · 최신순`이 된다. 글을 끝까지 불러오면 맨 아래에 `// 마지막 글입니다`를 보여 준다. |
 | 바뀐 것 | 폴더 구조 테마: `techBlogFilePath` 대신 `techBlogFolderPath`를 둔다. 회사 파일 이름은 뉴스와 같은 `toNewsFileName` 규칙으로 만든다. |
 | 바뀐 것 | `workspaceLayout`: `techBlogFilePath(company)` · `findTechBlogCompany()`를 더했다. 테마 전환 이름표는 `techBlog:913`처럼 회사마다 다르다. |
 | 바뀐 것 | `useExplorerTree` · `newsFileContent` · `EditorArea` · `Workbench`: 회사 목록을 받아 회사 파일 노드와 내용과 `loadMore`를 연결한다. |
@@ -69,6 +69,7 @@
 ## 헷갈리기 쉬운 것
 
 - 개발 모드(StrictMode)에서는 처음 화면을 열 때 회사 목록과 첫 페이지 요청이 두 번씩 나간다. 뉴스도 같고 배포 빌드에서는 한 번이다.
+- 로컬 DB에 글이 20개 이하인 회사(카카오 · 카카오페이 · 우아한형제들)는 스크롤해도 더 불러오지 않는다. 이때는 `// 마지막 글입니다`가 보인다.
 - 탐색기는 파일을 이름순으로 그려서 회사 파일이 서버가 준 id 순서가 아니라 알파벳 순서로 보인다.
 
 ## 한계·다음 이슈
@@ -84,4 +85,5 @@
 | --- | --- | --- |
 | 회사 파일 목록 | 로컬 백엔드 + `npm run dev` 화면 | tech-blog 폴더에 banksalad.tsx부터 woowahan.tsx까지 9개 |
 | 회사 글 | toss.tsx를 열고 Z | `// 토스 기술 블로그 · 최신순`과 토스 실제 글이 최신순으로 보임 |
-| 무한 스크롤 | 끝까지 스크롤한 뒤 네트워크 요청 | `/913/articles?cursor=...` 요청이 한 번 나가고 200 |
+| 무한 스크롤 | 올리브영(글 213개) 파일을 끝까지 스크롤한 뒤 네트워크 요청 | `/920/articles?cursor=...` 요청이 한 번 나가고 200. 다음 20개가 이어 붙음 |
+| 마지막 글 안내 | 카카오(글 11개) 파일 맨 아래 | `// 마지막 글입니다`가 보임 |
