@@ -92,7 +92,7 @@ export function useOmokBattle() {
     isBoolean,
   )
   const [isSoundOn, setIsSoundOn] = useStoredState(
-    'omok.sound',
+    'omok.soundOn',
     false,
     isBoolean,
   )
