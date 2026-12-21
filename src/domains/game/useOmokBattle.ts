@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { OmokGame, Position } from '../../api/game'
-import { isBoolean, useStoredState } from '../../vscode/useStoredState'
+import { isBoolean, useStoredState } from '../../shared/useStoredState'
 import {
   acceptOmokUndo,
   cancelOmokMatch,

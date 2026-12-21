@@ -6,7 +6,7 @@ import {
   toComment,
   type ArticleField,
   type NewsCodeStyle,
-} from '../../vscode/newsCodeStyles'
+} from '../../shared/newsCodeStyles'
 
 // 기술 블로그 폴더(tech-blog) 안에 회사마다 파일이 하나씩 있다 (요구사항 BLOG-01, #166).
 // 파일 경로는 폴더 구조 테마마다 달라서 vscode/workspaceLayout.ts가 정한다 (#137)
