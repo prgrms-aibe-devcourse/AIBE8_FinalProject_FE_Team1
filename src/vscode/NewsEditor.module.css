@@ -27,3 +27,12 @@
 .breakpointHint::before {
   opacity: 0.4;
 }
+
+/* 마우스를 올리면 창이 뜨는 글자 자리 (테크 피드 구독한 글 파일의 변수 이름, "더 보기" 줄) */
+.hotspot {
+  cursor: pointer;
+}
+
+.hotspot:hover {
+  text-decoration: underline dotted;
+}
