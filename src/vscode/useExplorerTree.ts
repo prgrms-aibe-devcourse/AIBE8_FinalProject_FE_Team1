@@ -43,6 +43,8 @@ function toBuiltInNodes(
     layout.hackerNewsFilePath,
     // 뉴스 폴더 안 subscription 폴더에 있다. 로그인 전에도 파일은 보인다
     layout.subscribedNewsFilePath,
+    // 같은 subscription 폴더의 키워드 파일 (#177). 로그인 전에도 보이고, 키워드 목록도 보인다
+    layout.keywordFilePath,
   ]
   const filePaths = [
     ...otherFilePaths,
