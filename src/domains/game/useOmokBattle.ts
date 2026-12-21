@@ -85,7 +85,7 @@ export function useOmokBattle() {
   const [isResignArmed, setIsResignArmed] = useState(false)
   // [React] useState: 지금 시각. 두는 중에는 짧은 간격으로 바꿔 남은 시간을 다시 그린다
   const [now, setNow] = useState(() => Date.now())
-  // 설정: 돌 위에 수 번호 보기, 효과음. 새로고침해도 유지
+  // 설정: 돌 위에 수 번호 보기, 효과음. 둘 다 처음에는 꺼져 있고, 바꾸면 새로고침해도 유지
   const [showsMoveNumbers, setShowsMoveNumbers] = useStoredState(
     'omok.showMoveNumbers',
     false,
@@ -93,7 +93,7 @@ export function useOmokBattle() {
   )
   const [isSoundOn, setIsSoundOn] = useStoredState(
     'omok.sound',
-    true,
+    false,
     isBoolean,
   )
   // [React] useRef: 바로 전에 그린 판. 판이 바뀐 것이 "돌이 놓인 것"인지, "끝난 것"인지 비교하는 데만 쓴다
