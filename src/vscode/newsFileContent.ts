@@ -4,6 +4,10 @@ import {
   type TechBlogCompany,
 } from '../domains/blog/techBlogFile'
 import { toNewsFileContent } from '../domains/news/toNewsFileContent'
+import {
+  toSubscribedNewsFileContent,
+  type SubscribedNews,
+} from '../domains/news/subscribedNewsFile'
 import type { NewsCategory } from '../domains/news/useNewsCategories'
 import {
   toGeekNewsFileContent,
@@ -13,9 +17,10 @@ import {
 import { toNewsCodeStyle } from './newsCodeStyles'
 import type { WorkspaceLayout } from './workspaceLayout'
 
-// 뉴스처럼 보는 파일(카테고리 파일·기술 블로그 파일·테크 피드 파일)의 내용을 만들 재료
+// 뉴스처럼 보는 파일(카테고리 파일·구독한 키워드 기사 파일·기술 블로그 파일·테크 피드 파일)의 내용을 만들 재료
 export type NewsFileSources = {
   newsCategories: NewsCategory[]
+  subscribedNews: SubscribedNews
   techBlogCompanies: TechBlogCompany[]
   geekNews: GeekNews
   hackerNews: HackerNewsItems
@@ -34,6 +39,9 @@ export function toNewsFileContentByPath(
   const newsCategory = layout.findNewsCategory(sources.newsCategories, path)
   if (newsCategory) {
     return toNewsFileContent(newsCategory, style)
+  }
+  if (path === layout.subscribedNewsFilePath) {
+    return toSubscribedNewsFileContent(sources.subscribedNews, style)
   }
   const techBlogCompany = layout.findTechBlogCompany(
     sources.techBlogCompanies,

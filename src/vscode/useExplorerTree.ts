@@ -20,7 +20,7 @@ const SORT_LAST_NEWS_CATEGORY = 'ETC'
 // 워크스페이스 맨 위의 경로. 'src/news/ai.tsx'의 부모는 'src/news', 'src'의 부모는 ''
 export const ROOT_PATH = ''
 
-// 처음부터 있는 폴더·파일: 프로젝트 파일, 기술 블로그 회사 파일, 테크 피드 파일, 뉴스 카테고리 파일 (경로는 workspaceLayout.ts).
+// 처음부터 있는 폴더·파일: 프로젝트 파일, 기술 블로그 회사 파일, 테크 피드 파일, 뉴스 카테고리 파일, 구독한 키워드 기사 파일 (경로는 workspaceLayout.ts).
 // 폴더는 따로 적지 않아도 파일 경로에서 만든다 ('src/news/ai.tsx' → src, src/news 폴더)
 function toBuiltInNodes(
   categories: NewsCategory[],
@@ -41,6 +41,8 @@ function toBuiltInNodes(
     ...companies.map(layout.techBlogFilePath),
     layout.geekNewsFilePath,
     layout.hackerNewsFilePath,
+    // 뉴스 폴더 안 subscription 폴더에 있다. 로그인 전에도 파일은 보인다
+    layout.subscribedNewsFilePath,
   ]
   const filePaths = [
     ...otherFilePaths,

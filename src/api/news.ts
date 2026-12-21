@@ -55,3 +55,16 @@ export async function getNewsArticles(
   )
   return response.data
 }
+
+// GET /api/news/subscriptions?cursor= (BE #252, KEYWORD-05). 로그인이 필요하고(비로그인 401), 한 번에 20개.
+// 구독한 키워드가 붙은 대표 기사를 실시간과 뉴스 블록 구분 없이 발행 시각 최신순으로 준다. 구독이 없으면 빈 목록
+// cursor: 첫 페이지는 비우고, 다음 페이지는 앞 응답의 nextCursor를 그대로 넣는다
+export async function getSubscribedNews(
+  cursor?: string,
+): Promise<CursorResponse<NewsArticle>> {
+  const response = await apiClient.get<CursorResponse<NewsArticle>>(
+    '/api/news/subscriptions',
+    { params: { cursor } },
+  )
+  return response.data
+}
