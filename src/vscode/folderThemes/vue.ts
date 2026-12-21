@@ -207,7 +207,9 @@ export const VUE_THEME: FolderStructureThemeDefinition = {
   newsFolderPath: 'src/news',
   toNewsFileName: (baseName) => `${baseName}.vue`,
   techBlogFolderPath: 'src/tech-blog',
-  geekNewsFilePath: 'src/techfeed/ko/geeknews.ts',
-  hackerNewsFilePath: 'src/techfeed/en/hackernews.ts',
+  hackerNewsFilePath: 'src/techfeed/hackernews/hackernews.ts',
+  geekNewsFilePath: 'src/techfeed/geeknews/geeknews.ts',
+  techFeedKeywordsFilePath: 'src/techfeed/subscribe/keywords.ts',
+  techFeedSubscribedFilePath: 'src/techfeed/subscribe/subscribed.ts',
   toDisguiseCode: toVueDisguiseCode,
 }
