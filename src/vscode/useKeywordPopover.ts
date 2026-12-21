@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { HotspotAnchor } from './NewsEditor'
 
 // 창 크기. 화면 끝에 닿지 않게 위치를 정할 때 쓴다
 export const POPOVER_WIDTH = 540
 export const POPOVER_HEIGHT = 380
+// 단어와 창 사이 간격, 창과 화면 끝 사이 최소 간격
+const ANCHOR_GAP = 2
+const SCREEN_MARGIN = 8
 // 변수 이름에 마우스를 이만큼 올려 두면 창을 연다
 const OPEN_DELAY_MS = 1000
 // 변수 이름이나 창 밖으로 나가면 이만큼 뒤에 닫는다. 그 사이에 창 안으로 들어오면 닫지 않는다
@@ -30,18 +34,36 @@ export function useKeywordPopover() {
   // [React] useRef: 열기, 닫기 타이머. 화면에 보일 값이 아니라 ref에 둔다
   const openTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined)
   const closeTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined)
+  // [React] useRef: 지금 마우스가 창 위에 있는지. 닫기 예약이 실행되는 순간 한 번 더 확인한다.
+  // 클릭으로 연 뒤에는 Monaco의 "에디터에서 나감" 알림이 "창에 들어옴"보다 늦게 와서,
+  // 순서만 믿으면 마우스가 창 안에 있는데도 닫힌다
+  const isOverPopoverRef = useRef(false)
 
   const clearTimers = () => {
     clearTimeout(openTimerRef.current)
     clearTimeout(closeTimerRef.current)
   }
 
-  // 마우스 위치 바로 아래에 창을 연다. 화면 오른쪽, 아래 끝을 넘지 않게 당긴다
-  const openAt = (target: PopoverTarget, clientX: number, clientY: number) => {
-    clearTimers()
-    const x = Math.min(clientX + 8, window.innerWidth - POPOVER_WIDTH - 16)
-    const y = Math.min(clientY + 10, window.innerHeight - POPOVER_HEIGHT - 16)
-    setPopover({ ...target, x: Math.max(12, x), y: Math.max(12, y) })
+  // VSCode hover처럼 단어 바로 아래, 단어 시작과 왼쪽을 맞춰 창을 연다.
+  // 아래 공간이 모자라면 단어 위에 띄우고, 오른쪽 끝을 넘으면 왼쪽으로 당긴다
+  const openAt = (target: PopoverTarget, anchor: HotspotAnchor) => {
+    clearTimeout(openTimerRef.current)
+    clearTimeout(closeTimerRef.current)
+    const fitsBelow =
+      anchor.bottom + ANCHOR_GAP + POPOVER_HEIGHT <=
+      window.innerHeight - SCREEN_MARGIN
+    const y = fitsBelow
+      ? anchor.bottom + ANCHOR_GAP
+      : anchor.top - ANCHOR_GAP - POPOVER_HEIGHT
+    const x = Math.min(
+      anchor.left,
+      window.innerWidth - POPOVER_WIDTH - SCREEN_MARGIN,
+    )
+    setPopover({
+      ...target,
+      x: Math.max(SCREEN_MARGIN, x),
+      y: Math.max(SCREEN_MARGIN, y),
+    })
   }
 
   // [React] useCallback: 그릴 때마다 새 함수를 만들지 않고 같은 함수를 쓴다.
@@ -49,6 +71,7 @@ export function useKeywordPopover() {
   const close = useCallback(() => {
     clearTimeout(openTimerRef.current)
     clearTimeout(closeTimerRef.current)
+    isOverPopoverRef.current = false
     setPopover(undefined)
   }, [])
 
@@ -72,25 +95,38 @@ export function useKeywordPopover() {
   return {
     popover,
     // 자리에 마우스가 들어왔을 때: 1초 뒤 연다
-    hoverStart: (target: PopoverTarget, clientX: number, clientY: number) => {
+    hoverStart: (target: PopoverTarget, anchor: HotspotAnchor) => {
       clearTimers()
       openTimerRef.current = setTimeout(
-        () => openAt(target, clientX, clientY),
+        () => openAt(target, anchor),
         OPEN_DELAY_MS,
       )
     },
     // 자리를 눌렀을 때: 바로 연다
     clickOpen: openAt,
-    // 자리나 창 밖으로 나갔을 때: 열기 예약은 취소하고 잠시 뒤 닫는다
+    // 자리에서 나갔을 때: 열기 예약은 취소하고 잠시 뒤 닫는다. 그때 마우스가 창 위에 있으면 닫지 않는다
     scheduleClose: () => {
+      clearTimers()
+      closeTimerRef.current = setTimeout(() => {
+        if (!isOverPopoverRef.current) {
+          setPopover(undefined)
+        }
+      }, CLOSE_DELAY_MS)
+    },
+    // 마우스가 창 안에 들어오거나 창 안에서 움직일 때: 창 위에 있다고 적고 닫기 예약을 취소한다
+    enterPopover: () => {
+      isOverPopoverRef.current = true
+      clearTimeout(closeTimerRef.current)
+    },
+    // 마우스가 창 밖으로 나갔을 때: 창 위에 없다고 적고 잠시 뒤 닫는다
+    leavePopover: () => {
+      isOverPopoverRef.current = false
       clearTimers()
       closeTimerRef.current = setTimeout(
         () => setPopover(undefined),
         CLOSE_DELAY_MS,
       )
     },
-    // 창 안으로 들어왔을 때: 닫기 예약을 취소한다
-    cancelClose: () => clearTimeout(closeTimerRef.current),
     close,
   }
 }

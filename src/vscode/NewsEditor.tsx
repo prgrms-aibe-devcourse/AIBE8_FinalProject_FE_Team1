@@ -54,12 +54,20 @@ export type EditorHotspot = {
 
 export type EditorHotspots = {
   spots: EditorHotspot[]
-  // 마우스가 자리에 들어왔을 때. 화면 좌표(clientX·clientY)를 같이 넘겨 그 근처에 창을 띄울 수 있게 한다
-  onEnter: (id: string, clientX: number, clientY: number) => void
+  // 마우스가 자리에 들어왔을 때. 그 자리 글자의 왼쪽 아래 화면 좌표를 같이 넘긴다.
+  // VSCode hover처럼 단어 바로 아래에 창을 띄울 수 있게 한다
+  onEnter: (id: string, anchor: HotspotAnchor) => void
   // 마우스가 자리에서 나갔을 때 (다른 자리로 옮겨 가도 먼저 부른다)
   onLeave: () => void
   // 자리를 눌렀을 때
-  onClick: (id: string, clientX: number, clientY: number) => void
+  onClick: (id: string, anchor: HotspotAnchor) => void
+}
+
+// 자리 글자의 화면 좌표 (브라우저 창 기준 px). left는 글자 시작, top·bottom은 그 줄의 위·아래
+export type HotspotAnchor = {
+  left: number
+  top: number
+  bottom: number
 }
 
 type NewsEditorProps = {
@@ -487,9 +495,9 @@ export function NewsEditor({
       }
       // 마우스를 올릴 수 있는 자리를 누르면 onClick (기다리지 않고 바로 창을 띄운다)
       const spot = toTargetHotspot(event, latestRef.current.hotspots)
-      if (spot !== undefined) {
-        const { clientX, clientY } = event.event.browserEvent
-        latestRef.current.hotspots?.onClick(spot.id, clientX, clientY)
+      const anchor = spot && toHotspotAnchor(mountedEditor, spot)
+      if (spot !== undefined && anchor !== undefined) {
+        latestRef.current.hotspots?.onClick(spot.id, anchor)
       }
     })
     mountedEditor.onMouseMove((event) => {
@@ -506,9 +514,9 @@ export function NewsEditor({
         hotspots?.onLeave()
       }
       hoveredSpotIdRef.current = spot?.id
-      if (spot !== undefined) {
-        const { clientX, clientY } = event.event.browserEvent
-        hotspots?.onEnter(spot.id, clientX, clientY)
+      const anchor = spot && toHotspotAnchor(mountedEditor, spot)
+      if (spot !== undefined && anchor !== undefined) {
+        hotspots?.onEnter(spot.id, anchor)
       }
     })
     mountedEditor.onMouseLeave(() => {
@@ -574,6 +582,27 @@ function toTargetGlyphLine(
     return undefined
   }
   return lineNumber
+}
+
+// 자리 글자의 왼쪽 아래 화면 좌표. 그 줄이 화면에 안 보이면 undefined
+function toHotspotAnchor(
+  editor: monaco.editor.IStandaloneCodeEditor,
+  spot: EditorHotspot,
+): HotspotAnchor | undefined {
+  const position = editor.getScrolledVisiblePosition({
+    lineNumber: spot.lineNumber,
+    column: spot.startColumn,
+  })
+  const editorRect = editor.getDomNode()?.getBoundingClientRect()
+  if (position === null || editorRect === undefined) {
+    return undefined
+  }
+  const top = editorRect.top + position.top
+  return {
+    left: editorRect.left + position.left,
+    top,
+    bottom: top + position.height,
+  }
 }
 
 // 마우스가 글자 자리 위에 있으면 그 자리, 아니면 undefined

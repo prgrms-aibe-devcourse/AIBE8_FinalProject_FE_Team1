@@ -409,11 +409,9 @@ function FileEditor({
     return {
       // 자리 id는 keywordSpots 안의 위치
       spots: spots.map((spot, index) => ({ ...spot, id: String(index) })),
-      onEnter: (id, clientX, clientY) =>
-        keywordPopover.hoverStart(toTarget(id), clientX, clientY),
+      onEnter: (id, anchor) => keywordPopover.hoverStart(toTarget(id), anchor),
       onLeave: keywordPopover.scheduleClose,
-      onClick: (id, clientX, clientY) =>
-        keywordPopover.clickOpen(toTarget(id), clientX, clientY),
+      onClick: (id, anchor) => keywordPopover.clickOpen(toTarget(id), anchor),
     }
   }
 
@@ -495,8 +493,8 @@ function FileEditor({
       {isPopoverVisible && keywordPopover.popover && (
         <KeywordArticlesPopover
           popover={keywordPopover.popover}
-          onMouseEnter={keywordPopover.cancelClose}
-          onMouseLeave={keywordPopover.scheduleClose}
+          onMouseEnter={keywordPopover.enterPopover}
+          onMouseLeave={keywordPopover.leavePopover}
         />
       )}
     </>

@@ -51,14 +51,17 @@ export function KeywordArticlesPopover({
       role="dialog"
       aria-label={`${popover.word} 글 전체`}
       onMouseEnter={onMouseEnter}
+      // 창 안에서 움직일 때도 "창 위에 있음"을 다시 알린다 (들어옴 알림을 놓쳐도 닫히지 않게)
+      onMouseMove={onMouseEnter}
       onMouseLeave={onMouseLeave}
       // 창 안의 휠은 창 안에서만 쓴다 (뒤 에디터가 같이 스크롤되지 않게)
       onWheel={(event) => event.stopPropagation()}
     >
       <div className={styles.header}>
         <span className={styles.keyword}>const</span>{' '}
-        <span className={styles.variable}>{popover.word}</span>
-        <span className={styles.type}>: Article[] ({popover.totalCount})</span>
+        <span className={styles.variable}>{popover.word}</span>:{' '}
+        <span className={styles.type}>Article</span>[]{' '}
+        <span className={styles.count}>({popover.totalCount})</span>
       </div>
       <div className={styles.list} onScroll={handleScroll}>
         {/* [React] map: 받은 글마다 객체 하나를 코드 모양으로 그린다 */}
