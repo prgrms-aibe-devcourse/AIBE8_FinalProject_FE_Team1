@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import type { OmokGame, Position } from '../../api/game'
+import type { OmokGame, Position, Stone } from '../../api/game'
 import { isBoolean, useStoredState } from '../../shared/useStoredState'
 import {
   acceptOmokUndo,
@@ -12,6 +12,7 @@ import {
   rejectOmokUndo,
   requestOmokUndo,
   resignOmokGame,
+  resumeOmokBattle,
   subscribeOmokBattle,
 } from './omokBattleStore'
 import { playStoneSound, playWinSound } from './omokSound'
@@ -40,6 +41,20 @@ function toWaitingSeconds(
   return Math.max(0, Math.floor(((matchedAt ?? now) - waitingStartedAt) / 1000))
 }
 
+// 상대가 다시 접속해야 하는 남은 초. 상대 연결이 끊기지 않았거나 판이 없으면 undefined (BE #178)
+function toOpponentReconnectSeconds(
+  game: OmokGame | undefined,
+  myStone: Stone | undefined,
+  now: number,
+) {
+  if (game === undefined || myStone === undefined) {
+    return undefined
+  }
+  const deadline =
+    game.reconnectDeadlines[myStone === 'BLACK' ? 'WHITE' : 'BLACK']
+  return deadline === undefined ? undefined : toRemainingSeconds(deadline, now)
+}
+
 // 내가 무르기를 요청할 수 있는지 (서버 규칙과 같다, BE #257):
 // 두는 중이고, 지금 상대 차례이고, 마지막 돌이 내 것이고, 아직 요청하지 않았고, 이 수로 거절당하지 않았을 때
 function canRequestUndo(game: OmokGame, myStone: string | undefined) {
@@ -61,7 +76,7 @@ function canRequestUndo(game: OmokGame, myStone: string | undefined) {
 export function useOmokBattle() {
   // [React] useSyncExternalStore: React 바깥(omokBattleStore)의 값을 구독한다. 값이 바뀌면 화면을 다시 그린다
   const battle = useSyncExternalStore(subscribeOmokBattle, getOmokBattleState)
-  const { game, myStone } = battle
+  const { game, myStone, matchedAt } = battle
   // 승패 팝업을 띄울지. [판 보기]를 누르면 닫고 끝난 판을 그대로 본다
   const [isResultOpen, setIsResultOpen] = useState(false)
   // 매칭 직후 "상대를 찾았습니다"를 보여 주는 중인지. 잠깐 뒤 판으로 넘어간다
@@ -86,9 +101,11 @@ export function useOmokBattle() {
 
   const isPlaying = game?.status === 'PLAYING'
 
-  // [React] useEffect + []: 오목 화면이 처음 그려질 때 한 번 내 전적을 받는다
+  // [React] useEffect + []: 오목 화면이 처음 그려질 때 한 번 내 전적을 받고,
+  // 새로고침 전에 두던 대국이 있으면 이어서 둘 수 있게 서버에 접속한다
   useEffect(() => {
     void loadMyOmokRecord()
+    resumeOmokBattle()
   }, [])
 
   // [React] useEffect + [game]: 판이 바뀔 때마다 실행된다.
@@ -98,8 +115,13 @@ export function useOmokBattle() {
     previousGameRef.current = game
     if (game === undefined || previous?.id !== game.id) {
       setIsResultOpen(false)
-      // 판이 없다가(대전 찾는 중) 새 판이 생겼으면 방금 매칭된 것이다
-      if (previous === undefined && game !== undefined) {
+      // 판이 없다가(대전 찾는 중) 새 판이 생겼으면 방금 매칭된 것이다.
+      // 다시 접속해 이어받은 판(RESUMED)은 매칭 시각이 없어서 "상대를 찾았습니다"를 띄우지 않는다
+      if (
+        previous === undefined &&
+        game !== undefined &&
+        matchedAt !== undefined
+      ) {
         setIsMatchFoundShown(true)
       }
       return
@@ -116,7 +138,7 @@ export function useOmokBattle() {
         playWinSound()
       }
     }
-  }, [game, isSoundOn])
+  }, [game, isSoundOn, matchedAt])
 
   // [React] useEffect + [isMatchFoundShown]: "상대를 찾았습니다"를 띄웠으면 잠깐 뒤 내린다(판이 보인다).
   // 그 전에 화면이 사라지면 타이머를 지운다(clearTimeout)
@@ -173,6 +195,10 @@ export function useOmokBattle() {
     isMyTurn,
     remainingSeconds:
       game === undefined ? 0 : toRemainingSeconds(game.deadline, now),
+    // 상대 연결이 끊겼으면 이 초 안에 돌아오지 않을 때 내가 이긴다. 끊기지 않았으면 undefined
+    opponentReconnectSeconds: isPlaying
+      ? toOpponentReconnectSeconds(game, myStone, now)
+      : undefined,
     // 상대를 기다린 초. 매칭되면 매칭된 시각에서 멈춘다
     waitingSeconds: toWaitingSeconds(battle, now),
     isMatchFoundShown,
@@ -198,8 +224,6 @@ export function useOmokBattle() {
     acceptUndo: acceptOmokUndo,
     rejectUndo: rejectOmokUndo,
     resign,
-    // 새로고침으로 판을 잃었는데 서버에 대국이 남아 있을 때, 그 대국을 기권으로 끝낸다
-    resignLostGame: resignOmokGame,
     showsMoveNumbers,
     setShowsMoveNumbers,
     isSoundOn,

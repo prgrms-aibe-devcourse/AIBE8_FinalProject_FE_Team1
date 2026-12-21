@@ -24,7 +24,7 @@ function toOpposite(stone: Stone): Stone {
   return stone === 'BLACK' ? 'WHITE' : 'BLACK'
 }
 
-// 결과 한 줄. 예) "흑 승리!", "백 기권승", "흑 시간승", "무승부"
+// 결과 한 줄. 예) "흑 승리!", "백 기권승", "흑 시간승", "백 연결 끊김승", "무승부"
 function toResultText(game: OmokGame) {
   const winner = findWinner(game)
   if (winner === undefined) {
@@ -35,6 +35,9 @@ function toResultText(game: OmokGame) {
   }
   if (game.timedOut) {
     return `${STONE_LABEL[winner]} 시간승`
+  }
+  if (game.disconnected) {
+    return `${STONE_LABEL[winner]} 연결 끊김승`
   }
   return `${STONE_LABEL[winner]} 승리!`
 }
@@ -51,6 +54,9 @@ function toResultDetail(game: OmokGame) {
   }
   if (game.timedOut) {
     return `${loser}이 3번 연속 시간을 넘겼습니다.`
+  }
+  if (game.disconnected) {
+    return `${loser}이 연결이 끊긴 뒤 30초 안에 돌아오지 않았습니다.`
   }
   return `${game.moves.length}수 만에 다섯 개를 이었습니다.`
 }
@@ -106,6 +112,12 @@ export function OmokScreen() {
                 <span className={`${styles.dot} ${styles[game.turn]}`} />
                 {omok.isMyTurn ? '내 차례' : '상대 차례'}
                 <span className={styles.count}>{omok.remainingSeconds}초</span>
+                {/* [React] &&: 상대 연결이 끊겼을 때만. 이 시간 안에 돌아오지 않으면 내가 이긴다 */}
+                {omok.opponentReconnectSeconds !== undefined && (
+                  <span className={styles.count}>
+                    상대 연결 끊김 {omok.opponentReconnectSeconds}초
+                  </span>
+                )}
               </>
             ) : (
               <b>{toResultText(game)}</b>
