@@ -32,6 +32,7 @@ import { useDirtyFiles } from './useDirtyFiles'
 import { toWebTabId, useEditorTabs, WELCOME_TAB_ID } from './useEditorTabs'
 import { useExplorerTree, type ExplorerNodeKind } from './useExplorerTree'
 import { useNewsCategories } from '../domains/news/useNewsCategories'
+import { useSubscribedNews } from '../domains/news/useSubscribedNews'
 import { useAuth } from '../domains/member/useAuth'
 import { useSignInFlow } from '../domains/member/useSignInFlow'
 import { SIGN_IN_METHOD_LABELS } from '../api/member'
@@ -121,6 +122,8 @@ export function Workbench() {
   // 로그인한 내 정보. 비로그인(또는 확인 중)이면 undefined
   const member =
     auth.authState.status === 'signedIn' ? auth.authState.member : undefined
+  // 구독한 키워드 기사 (KEYWORD-05). 로그인했을 때만 불러오고, 로그인, 로그아웃할 때마다 다시 불러온다
+  const subscription = useSubscribedNews(auth.authState.status === 'signedIn')
   // 로그인 선택창 (화면 위쪽 Quick Pick). step이 있을 때만 화면에 보인다
   const signInFlow = useSignInFlow({
     signIn: auth.signIn,
@@ -170,10 +173,11 @@ export function Workbench() {
   )
   // 서비스 소개·후원 창(메뉴 Run)이 열려 있는지
   const [isServiceIntroOpen, setIsServiceIntroOpen] = useState(false)
-  // 지금 보고 있는 탭이 뉴스 파일(카테고리 파일·기술 블로그 파일·테크 피드 파일)인지. 이때만 Z 키로 내용을 볼 수 있다
+  // 지금 보고 있는 탭이 뉴스 파일(카테고리 파일·구독한 키워드 기사 파일·기술 블로그 파일·테크 피드 파일)인지. 이때만 Z 키로 내용을 볼 수 있다
   const isNewsFileActive =
     editorTabs.activeTabId !== undefined &&
     (workspaceLayout.isTechFile(editorTabs.activeTabId, techBlog.companies) ||
+      editorTabs.activeTabId === workspaceLayout.subscribedNewsFilePath ||
       workspaceLayout.findNewsCategory(
         news.categories,
         editorTabs.activeTabId,
@@ -277,6 +281,10 @@ export function Workbench() {
           ? loadedCategory
           : category,
       ),
+      subscribedNews:
+        path === workspaceLayout.subscribedNewsFilePath
+          ? await subscription.loadAll()
+          : subscription.subscribedNews,
       techBlogCompanies: techBlog.companies.map((company) =>
         company.sourceId === loadedCompany?.sourceId ? loadedCompany : company,
       ),
@@ -305,6 +313,7 @@ export function Workbench() {
         path,
         {
           newsCategories: news.categories,
+          subscribedNews: subscription.subscribedNews,
           techBlogCompanies: techBlog.companies,
           geekNews: techFeed.geekNews,
           hackerNews: techFeed.hackerNews,
@@ -484,6 +493,8 @@ export function Workbench() {
                   onOpenAgent={openAgent}
                   isNewsRevealed={isNewsRevealed}
                   onLoadMoreNews={news.loadMore}
+                  subscribedNews={subscription.subscribedNews}
+                  onLoadMoreSubscribedNews={subscription.loadMore}
                   techBlogCompanies={techBlog.companies}
                   onLoadMoreTechBlog={techBlog.loadMore}
                   geekNews={techFeed.geekNews}
@@ -611,6 +622,7 @@ export function Workbench() {
               cursorPosition={cursorPosition}
               hasNewsLoadError={
                 news.hasLoadError ||
+                subscription.hasLoadError ||
                 techBlog.hasLoadError ||
                 techFeed.hasLoadError
               }
