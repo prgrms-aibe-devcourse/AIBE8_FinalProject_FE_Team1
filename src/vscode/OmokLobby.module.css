@@ -1,0 +1,368 @@
+/* 오목 대전 처음 화면 (#183). 바둑판 밖은 지금 색 테마(--vscode-*)를 따른다.
+   container-type: size → 이 칸(웹 페이지 탭 / 작은 창)의 크기로 아래 @container 규칙을 고른다 (OmokScreen과 같다) */
+.omokLobby {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  color: var(--vscode-foreground);
+  font-size: 13px;
+  container-type: size;
+}
+
+/* 제목 + 판·카드를 가운데로. 판(최대 500) + 간격 24 + 카드(356) */
+.content {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 40px 16px 16px;
+}
+
+.header {
+  margin-bottom: 24px;
+}
+
+.title {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.description {
+  margin: 8px 0 0;
+  color: var(--vscode-descriptionForeground);
+  font-size: 14px;
+}
+
+/* 왼쪽 판 · 오른쪽 카드 */
+.layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+/* 판은 정사각형. 너비 = (칸 너비 - 카드·간격·여백)과 (칸 높이 - 제목·여백) 중 작은 쪽, 최대 500 */
+.board {
+  flex: none;
+  width: min(500px, 100cqw - 412px, 100cqh - 170px);
+  min-width: 240px;
+}
+
+.side {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  max-width: 356px;
+}
+
+/* 오른쪽 카드 하나 (대국 · 내 전적) */
+.card {
+  padding: 20px;
+  border: 1px solid var(--vscode-widget-border);
+  border-radius: 12px;
+  background: var(--vscode-sideBar-background);
+}
+
+.cardTitle {
+  margin: 0 0 12px;
+  color: var(--vscode-descriptionForeground);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+/* ── 기본: [대국 상대 찾기] ─────────────────────────────── */
+
+.findButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  height: 64px;
+  border: none;
+  border-radius: 10px;
+  background: var(--vscode-button-background);
+  box-shadow: 0 6px 24px
+    color-mix(in srgb, var(--vscode-button-background) 45%, transparent);
+  color: var(--vscode-button-foreground);
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform 0.1s,
+    background 0.15s;
+}
+
+.findButton:hover {
+  background: var(--vscode-button-hoverBackground);
+}
+
+.findButton:active {
+  transform: scale(0.98);
+}
+
+/* 버튼 안의 흑돌·백돌 두 개 (백돌이 흑돌 위에 살짝 겹친다) */
+.stonesIcon {
+  position: relative;
+  width: 32px;
+  height: 22px;
+}
+
+.stonesIcon .blackStone,
+.stonesIcon .whiteStone {
+  position: absolute;
+  top: 1px;
+  width: 20px;
+  height: 20px;
+}
+
+.stonesIcon .blackStone {
+  left: 0;
+}
+
+.stonesIcon .whiteStone {
+  left: 11px;
+}
+
+.blackStone,
+.whiteStone {
+  display: block;
+  border-radius: 50%;
+}
+
+.blackStone {
+  background: radial-gradient(circle at 35% 35%, #555, #0d0d0d);
+}
+
+.whiteStone {
+  background: radial-gradient(circle at 35% 35%, #fff, #d4d4d4);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 40%);
+}
+
+.caption {
+  margin: 14px 0 0;
+  color: var(--vscode-descriptionForeground);
+  text-align: center;
+}
+
+.errorMessage {
+  margin: 10px 0 0;
+  color: var(--vscode-errorForeground);
+  text-align: center;
+}
+
+.resignLostButton {
+  display: block;
+  margin: 10px auto 0;
+  padding: 4px 12px;
+  border: 1px solid var(--vscode-inputValidation-errorBorder);
+  border-radius: 4px;
+  background: var(--vscode-inputValidation-errorBackground);
+  color: var(--vscode-foreground);
+  cursor: pointer;
+}
+
+/* ── 찾는 중 · 찾음: 버튼 자리의 상자 ─────────────────────── */
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 64px;
+  padding: 0 18px;
+  border: 1px solid;
+  border-radius: 10px;
+}
+
+.searching {
+  border-color: var(--vscode-focusBorder);
+  background: color-mix(in srgb, var(--vscode-focusBorder) 12%, transparent);
+}
+
+.found {
+  border-color: var(--vscode-testing-iconPassed);
+  background: color-mix(
+    in srgb,
+    var(--vscode-testing-iconPassed) 12%,
+    transparent
+  );
+  animation: pop 0.25s ease-out;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.96);
+  }
+
+  to {
+    transform: scale(1);
+  }
+}
+
+.statusText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.statusText strong {
+  font-size: 15px;
+}
+
+.statusText span {
+  color: var(--vscode-descriptionForeground);
+  font-size: 12px;
+}
+
+/* 기다린 시간 "00:12". 숫자 폭을 같게 해서 1초마다 흔들리지 않는다 */
+.clock {
+  margin-left: auto;
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.searching .clock {
+  color: var(--vscode-textLink-foreground);
+}
+
+.found .clock {
+  color: var(--vscode-testing-iconPassed);
+}
+
+/* codicon 기본 글자 크기(16px)보다 크게. 클래스를 두 번 써서 codicon 규칙보다 앞선다 */
+.foundIcon.foundIcon {
+  flex: none;
+  color: var(--vscode-testing-iconPassed);
+  font-size: 24px;
+}
+
+/* 찾는 중 표시: 흑돌(오른쪽 위)과 백돌(왼쪽 아래)이 가운데를 돌며 자리를 바꾼다 */
+.searchingStones {
+  position: relative;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  animation: spin 1.6s ease-in-out infinite;
+}
+
+.searchingStones .blackStone,
+.searchingStones .whiteStone {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+}
+
+.searchingStones .blackStone {
+  top: 0;
+  right: 0;
+}
+
+.searchingStones .whiteStone {
+  bottom: 0;
+  left: 0;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* "상대를 찾는 중..."의 점: 1.2초마다 "." → ".." → "..." (steps: 그 지점에서 한 번에 바뀐다) */
+.dots span:nth-child(2) {
+  animation: showSecondDot 1.2s steps(1, end) infinite;
+}
+
+.dots span:nth-child(3) {
+  animation: showThirdDot 1.2s steps(1, end) infinite;
+}
+
+@keyframes showSecondDot {
+  0% {
+    opacity: 0;
+  }
+
+  33.33% {
+    opacity: 1;
+  }
+}
+
+@keyframes showThirdDot {
+  0% {
+    opacity: 0;
+  }
+
+  66.67% {
+    opacity: 1;
+  }
+}
+
+.cancelButton {
+  display: block;
+  margin: 14px auto 0;
+  padding: 2px 4px;
+  border: none;
+  background: none;
+  color: var(--vscode-descriptionForeground);
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.cancelButton:hover {
+  color: var(--vscode-foreground);
+}
+
+/* 움직임을 줄이도록 설정한 사람에게는 돌·점을 멈춰 둔다 */
+@media (prefers-reduced-motion: reduce) {
+  .searchingStones,
+  .dots span,
+  .found {
+    animation: none;
+  }
+}
+
+/* ── 크기에 따라 바꾸기 ─────────────────────────────────── */
+
+/* 좁은 에디터: 카드를 판 아래로 */
+@container (max-width: 680px) {
+  .content {
+    padding-top: 20px;
+  }
+
+  .layout {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .board {
+    width: min(500px, 100cqw - 32px);
+  }
+
+  .side {
+    width: min(500px, 100cqw - 32px);
+    max-width: none;
+  }
+}
+
+/* 작은 창 (360×270): 제목과 판을 숨기고 "대국" 카드만 */
+@container (max-width: 480px) {
+  .content {
+    padding: 8px;
+  }
+
+  .header,
+  .board {
+    display: none;
+  }
+
+  .side {
+    width: 100%;
+  }
+
+  .card {
+    padding: 12px;
+  }
+}

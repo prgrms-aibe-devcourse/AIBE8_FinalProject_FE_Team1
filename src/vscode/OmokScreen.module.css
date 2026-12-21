@@ -139,7 +139,7 @@
   color: var(--vscode-errorForeground);
 }
 
-/* 판 위 카드: 어두운 막 + 가운데 카드. 결과 팝업과 판이 없을 때(대전 찾기 · 매칭 중) 함께 쓴다 */
+/* 결과 팝업: 판 위에 어두운 막 + 가운데 카드 */
 .result {
   position: absolute;
   inset: 0;
@@ -182,37 +182,6 @@
 .bigDot {
   width: 26px;
   height: 26px;
-}
-
-/* 매칭 중의 점 세 개: 1.2초마다 "." → ".." → "..."를 되풀이한다.
-   첫 점은 늘 보이고, 둘째는 1/3 지점, 셋째는 2/3 지점에 나타났다가 한 바퀴가 끝나면 다시 숨는다.
-   steps(1, end): 서서히 바뀌지 않고 그 지점에서 한 번에 바뀐다. 글자 폭이 그대로라 "매칭 중"이 흔들리지 않는다 */
-.matchingDots span:nth-child(2) {
-  animation: showSecondDot 1.2s steps(1, end) infinite;
-}
-
-.matchingDots span:nth-child(3) {
-  animation: showThirdDot 1.2s steps(1, end) infinite;
-}
-
-@keyframes showSecondDot {
-  0% {
-    opacity: 0;
-  }
-
-  33.33% {
-    opacity: 1;
-  }
-}
-
-@keyframes showThirdDot {
-  0% {
-    opacity: 0;
-  }
-
-  66.67% {
-    opacity: 1;
-  }
 }
 
 .resultDetail {

@@ -25,6 +25,9 @@ export type OmokBattleState = {
   game: OmokGame | undefined
   // 서버가 정해 준 내 색. 매칭 전에는 undefined
   myStone: Stone | undefined
+  // [대전 찾기]를 누른 시각과 매칭된 시각 (Date.now). 매칭 화면의 "00:12"를 센다
+  waitingStartedAt: number | undefined
+  matchedAt: number | undefined
   // 판 아래에 보여 줄 문장 (서버 ERROR, 연결 실패)
   errorMessage: string
   // 이미 다른 대국 중이라 매칭이 거절됐는지. 새로고침해 화면이 판을 잃어버린 경우다.
@@ -41,6 +44,8 @@ const INITIAL_STATE: OmokBattleState = {
   phase: 'idle',
   game: undefined,
   myStone: undefined,
+  waitingStartedAt: undefined,
+  matchedAt: undefined,
   errorMessage: '',
   isStuckInOtherGame: false,
 }
@@ -115,6 +120,7 @@ function handleMessage(message: OmokServerMessage) {
     setState({
       phase: 'matched',
       myStone: message.stone,
+      matchedAt: Date.now(),
       game: hasNewerBoard
         ? state.game
         : toEmptyGame(message.gameId, message.deadline),
@@ -206,6 +212,8 @@ export function findOmokMatch() {
     phase: 'waiting',
     game: undefined,
     myStone: undefined,
+    waitingStartedAt: Date.now(),
+    matchedAt: undefined,
     errorMessage: '',
     isStuckInOtherGame: false,
   })
@@ -218,7 +226,7 @@ export function cancelOmokMatch() {
   if (state.phase !== 'waiting') {
     return
   }
-  setState({ phase: 'idle', errorMessage: '' })
+  setState({ phase: 'idle', waitingStartedAt: undefined, errorMessage: '' })
   void send({ type: 'CANCEL' })
 }
 
