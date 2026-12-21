@@ -5,7 +5,7 @@ import {
   checkNicknameAvailable,
   signup,
 } from '../../api/member'
-import type { QuickInputStep } from '../../vscode/QuickInput'
+import type { QuickInputStep } from '../../vscode/quickInputStep'
 
 // 회원가입 선택창의 단계 (와이어프레임 P-12). ① 이메일 → ② 닉네임 → ③ 비밀번호 → ④ 비밀번호 확인 → ⑤ 약관 동의
 const SIGN_UP_STAGES = [

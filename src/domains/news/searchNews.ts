@@ -1,7 +1,7 @@
 import {
   toNewsCodeStyle,
   type NewsCodeStyle,
-} from '../../vscode/newsCodeStyles'
+} from '../../shared/newsCodeStyles'
 import type { NewsCategory } from './useNewsCategories'
 import { toNewsFileContent } from './toNewsFileContent'
 

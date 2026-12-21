@@ -17,7 +17,7 @@ import {
 import type { HackerNewsItems } from '../api/techFeed'
 import type { KeywordGroup } from '../api/news'
 import { toKeywordFile } from '../domains/news/keywordFile'
-import { toNewsCodeStyle } from './newsCodeStyles'
+import { toNewsCodeStyle } from '../shared/newsCodeStyles'
 import { toNewsFileContentByPath } from './newsFileContent'
 import { FileIcon } from './FileIcon'
 import { getFileType } from './fileTypes'

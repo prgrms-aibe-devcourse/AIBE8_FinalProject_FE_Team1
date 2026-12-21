@@ -3,7 +3,7 @@ import {
   toComment,
   type ArticleField,
   type NewsCodeStyle,
-} from '../../vscode/newsCodeStyles'
+} from '../../shared/newsCodeStyles'
 import type { NewsCategory } from './useNewsCategories'
 
 // 뉴스 파일 안의 배열 이름. 에디터 위 경로 표시줄(src > news > ai.tsx > realTimeNews)에도 보인다

@@ -259,6 +259,7 @@ src/
     game/       미니게임
     admin/      게시글·회원 관리
     policy/     이용약관, 개인정보처리방침
+  shared/       화면과 상관없이 vscode/와 domains/가 같이 쓰는 코드 (newsCodeStyles, useStoredState)
   styles/       VSCode 색 변수 (theme.css)
 ```
 
@@ -266,7 +267,8 @@ src/
 - `vscode/`는 모든 도메인이 같이 쓰는 화면 컴포넌트다. 고칠 때는 PR에 이유를 적고 팀장 리뷰를 받는다.
 - `domains/`에는 화면 컴포넌트를 두지 않는다. 서버 API가 아직 없으면 `api/<도메인>.ts` 함수 안에서만 더미를 돌려주고, 도메인 코드는 처음부터 `api/` 함수를 부르는 모양으로 쓴다.
 - `vscode/`는 도메인 코드를 가져다 화면에 놓을 수 있지만, 도메인끼리는 서로 import하지 않는다. 다른 도메인의 데이터가 필요하면 `api/`로 받는다.
-- 도메인이 `vscode/`에서 가져다 쓰는 것은 터미널 명령어 모양(`vscode/terminalCommand.ts`)뿐이다. 터미널 명령어 추가법은 docs/FRONTEND.md.
+- 도메인이 `vscode/`에서 가져다 쓰는 것은 도메인이 채워 넘기는 부품 모양뿐이다: 터미널 명령어(`vscode/terminalCommand.ts`, `vscode/terminalHelp.ts`), 선택창 단계(`vscode/quickInputStep.ts`). 터미널 명령어 추가법은 docs/FRONTEND.md. 🔧 `.oxlintrc.json`이 막는다
+- 화면과 상관없이 `vscode/`와 `domains/`가 같이 쓰는 코드는 `shared/`에 둔다. `shared/`는 `vscode/`·`domains/`를 가져다 쓰지 않는다. 🔧 `.oxlintrc.json`이 막는다
 
 ---
 

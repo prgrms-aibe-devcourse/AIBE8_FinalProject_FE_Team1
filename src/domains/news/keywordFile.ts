@@ -1,5 +1,5 @@
 import type { KeywordGroup, NewsCategoryResponse } from '../../api/news'
-import { toComment, type NewsCodeStyle } from '../../vscode/newsCodeStyles'
+import { toComment, type NewsCodeStyle } from '../../shared/newsCodeStyles'
 
 // 키워드 파일(subscription/keywords) 하나 (KEYWORD-04, #177)
 // - content: 에디터와 터미널 cat에 보일 글
