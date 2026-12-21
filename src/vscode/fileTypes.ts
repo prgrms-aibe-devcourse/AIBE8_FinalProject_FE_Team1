@@ -1,4 +1,5 @@
 // 확장자별로 에디터 언어, 상태바 언어 이름을 정한다.
+// languageId는 VSCode 언어 이름과 같게 쓴다. Seti·Material 아이콘 매핑표가 이 이름으로 아이콘을 찾기 때문이다 (#175)
 // 파일 아이콘은 Seti 매핑표(setiIcons.ts)나 Material 이름표(materialIcons.ts)가 정한다 (#159)
 
 export type FileType = {
@@ -20,11 +21,11 @@ const FILE_TYPES: Record<string, FileType> = {
   mjs: JAVASCRIPT,
   js: JAVASCRIPT,
   jsx: {
-    languageId: 'jsx',
+    languageId: 'javascriptreact',
     languageLabel: 'JavaScript JSX',
   },
   tsx: {
-    languageId: 'tsx',
+    languageId: 'typescriptreact',
     languageLabel: 'TypeScript JSX',
   },
   java: {

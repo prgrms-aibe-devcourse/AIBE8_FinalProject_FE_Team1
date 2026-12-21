@@ -8,6 +8,7 @@ import HtmlWorker from 'monaco-editor/languages/features/html/html.worker?worker
 import JsonWorker from 'monaco-editor/languages/features/json/json.worker?worker'
 import TypeScriptWorker from 'monaco-editor/languages/features/typescript/ts.worker?worker'
 import { createHighlighter, type ThemeRegistration } from 'shiki'
+import { bundledLanguages } from 'shiki/langs'
 import {
   EXTRA_COLOR_THEMES,
   toEditorThemeName,
@@ -56,8 +57,6 @@ const FONT_FAMILY = 'Menlo, Monaco, "Courier New", monospace'
 const HIGHLIGHT_LANGUAGES = [
   'javascript',
   'typescript',
-  'jsx',
-  'tsx',
   'json',
   'markdown',
   'css',
@@ -71,9 +70,20 @@ const HIGHLIGHT_LANGUAGES = [
   'groovy',
 ]
 
-// Monaco에는 jsx·tsx·vue·groovy 언어가 따로 없어서 등록해야 Shiki가 그 문법으로 색을 칠한다.
+// .tsx·.jsx 파일의 언어 이름은 VSCode와 같은 typescriptreact·javascriptreact다 (fileTypes.ts, #175).
+// Shiki는 이 문법을 'tsx'·'jsx' 이름으로만 알아서, 문법을 불러올 때 VSCode 이름을 별명(aliases)으로 붙인다
+const VSCODE_NAMED_LANGUAGES = [
+  { shikiId: 'tsx', vscodeId: 'typescriptreact' },
+  { shikiId: 'jsx', vscodeId: 'javascriptreact' },
+] as const
+
+// Monaco에는 typescriptreact·javascriptreact·vue·groovy 언어가 따로 없어서 등록해야 Shiki가 그 문법으로 색을 칠한다.
 // 괄호 색 구분·자동 닫기가 되도록 괄호 규칙도 같이 넣는다
-const EXTRA_MONACO_LANGUAGES = ['jsx', 'tsx', 'vue', 'groovy']
+const EXTRA_MONACO_LANGUAGES = [
+  ...VSCODE_NAMED_LANGUAGES.map(({ vscodeId }) => vscodeId),
+  'vue',
+  'groovy',
+]
 const JSX_LANGUAGE_CONFIGURATION: monaco.languages.LanguageConfiguration = {
   comments: { lineComment: '//', blockComment: ['/*', '*/'] },
   brackets: [
@@ -126,16 +136,36 @@ const editorReady = setupEditor()
 
 // Monaco 기본 색칠 규칙은 VSCode와 달라서, VSCode와 같은 TextMate 문법·테마를 쓰는 Shiki로 색을 칠한다
 async function setupEditor() {
-  const themes = await createThemes()
+  const [themes, vscodeNamedLanguages] = await Promise.all([
+    createThemes(),
+    loadVscodeNamedLanguages(),
+  ])
   const highlighter = await createHighlighter({
     themes,
-    langs: HIGHLIGHT_LANGUAGES,
+    langs: [...HIGHLIGHT_LANGUAGES, ...vscodeNamedLanguages],
   })
   EXTRA_MONACO_LANGUAGES.forEach((id) => {
     monaco.languages.register({ id })
     monaco.languages.setLanguageConfiguration(id, JSX_LANGUAGE_CONFIGURATION)
   })
   shikiToMonaco(highlighter, monaco)
+}
+
+// Shiki의 tsx·jsx 문법을 불러와 VSCode 이름을 별명으로 붙인다.
+// shikiToMonaco는 Shiki가 아는 이름(별명 포함)과 Monaco에 등록한 이름이 같은 언어만 색칠하므로 둘을 맞춘다
+async function loadVscodeNamedLanguages() {
+  const languages = await Promise.all(
+    VSCODE_NAMED_LANGUAGES.map(async ({ shikiId, vscodeId }) => {
+      const { default: grammars } = await bundledLanguages[shikiId]()
+      // 문법 묶음에는 tsx 안에서 쓰는 다른 문법이 같이 들어 있을 수 있어서, 이름이 같은 본 문법에만 별명을 붙인다
+      return grammars.map((grammar) =>
+        grammar.name === shikiId
+          ? { ...grammar, aliases: [...(grammar.aliases ?? []), vscodeId] }
+          : grammar,
+      )
+    }),
+  )
+  return languages.flat()
 }
 
 // VSCode 기본 테마는 코드 색을 Dark+ / Light+에서 가져오고 화면 색만 다르다.
