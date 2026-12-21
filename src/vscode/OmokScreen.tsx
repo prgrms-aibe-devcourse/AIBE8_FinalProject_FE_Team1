@@ -1,8 +1,9 @@
 import type { KeyboardEvent } from 'react'
 import type { OmokGame, Position, Stone } from '../api/game'
-import { LOBBY_GAME } from '../domains/game/omokBattleStore'
+import { toRecordText, UNKNOWN_NICKNAME } from '../domains/game/omokRecord'
 import { useOmokBattle } from '../domains/game/useOmokBattle'
 import { OmokBoard } from './OmokBoard'
+import { OmokLobby } from './OmokLobby'
 import styles from './OmokScreen.module.css'
 
 const STONE_LABEL: Record<Stone, string> = { BLACK: '흑', WHITE: '백' }
@@ -66,92 +67,16 @@ function countStones(game: OmokGame, stone: Stone) {
 }
 
 // 오목 대전 화면 (#147 → #172 매칭 대전). 웹 페이지 탭과 작은 창에 들어간다.
-// 판이 없으면: 빈 판 위 카드에 대전 찾기 / 매칭 중 + 취소. 판이 있으면 위쪽: 차례·남은 시간·버튼 / 가운데: 바둑판(+ 결과 팝업) / 오른쪽: 대국자·기보·설정.
+// 판이 없으면: 처음 화면(OmokLobby). 판이 있으면 위쪽: 차례·남은 시간·버튼 / 가운데: 바둑판(+ 결과 팝업) / 오른쪽: 대국자·기보·설정.
 // 들어간 칸의 크기에 맞춰 모양이 바뀐다 (#148, OmokScreen.module.css의 @container).
 // 연결과 판은 omokBattleStore에 있어서 탭과 작은 창을 오가도 같은 판이 이어진다
 export function OmokScreen() {
   const omok = useOmokBattle()
   const { game, myStone } = omok
 
-  // 판이 없을 때: 빈 판 위 카드에 [대전 찾기], 누르면 "매칭 중..." + [취소] (#183)
-  if (game === undefined) {
-    return (
-      <div className={styles.omokScreen}>
-        <div className={styles.content}>
-          <div className={styles.layout}>
-            <div className={styles.boardColumn}>
-              <div className={styles.boardWrap}>
-                {/* 카드 뒤에 깔리는 빈 판. 둘 수 없다 (canPlace={false}) */}
-                <OmokBoard
-                  game={LOBBY_GAME}
-                  showsMoveNumbers={false}
-                  onPlace={() => {}}
-                  canPlace={false}
-                />
-                <div className={styles.result}>
-                  <div className={styles.resultCard}>
-                    {/* [React] 조건 ? A : B: 기다리는 중이면 "매칭 중..." + [취소], 아니면 [대전 찾기] */}
-                    {omok.phase === 'waiting' ? (
-                      <>
-                        {/* 점 세 개가 하나씩 나타나기를 되풀이한다: 매칭 중. → 매칭 중.. → 매칭 중... (CSS 애니메이션) */}
-                        <div className={styles.resultTitle} role="status">
-                          매칭 중
-                          <span className={styles.matchingDots}>
-                            <span>.</span>
-                            <span>.</span>
-                            <span>.</span>
-                          </span>
-                        </div>
-                        <p className={styles.resultDetail}>
-                          상대가 들어오면 바로 시작합니다.
-                        </p>
-                        <div className={styles.resultButtons}>
-                          <button
-                            type="button"
-                            className={styles.button}
-                            onClick={omok.cancelMatch}
-                          >
-                            취소
-                          </button>
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <div className={styles.resultTitle}>오목 대전</div>
-                        <p className={styles.resultDetail}>
-                          로그인한 사람끼리 실시간으로 둡니다. 먼저 들어온
-                          사람이 흑입니다.
-                        </p>
-                        <div className={styles.resultButtons}>
-                          <button
-                            type="button"
-                            className={`${styles.button} ${styles.primary}`}
-                            onClick={omok.findMatch}
-                          >
-                            대전 찾기
-                          </button>
-                          {/* 새로고침해서 판을 잃었는데 서버에 대국이 남아 있으면, 기권으로 끝내고 새로 찾을 수 있게 한다 */}
-                          {omok.isStuckInOtherGame && (
-                            <button
-                              type="button"
-                              className={`${styles.button} ${styles.warn}`}
-                              onClick={omok.resignLostGame}
-                            >
-                              진행 중인 대국 기권하기
-                            </button>
-                          )}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </div>
-              </div>
-              <p className={styles.errorMessage}>{omok.errorMessage}</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    )
+  // 판이 없을 때, 그리고 매칭 직후 잠깐: 처음 화면 (대국 상대 찾기 → 찾는 중 → 찾았습니다, #183)
+  if (game === undefined || omok.isMatchFoundShown) {
+    return <OmokLobby omok={omok} />
   }
 
   const winner = findWinner(game)
@@ -294,8 +219,20 @@ export function OmokScreen() {
                   className={`${styles.player} ${omok.isPlaying && game.turn === stone ? styles.activePlayer : ''}`}
                 >
                   <span className={`${styles.dot} ${styles[stone]}`} />
-                  {STONE_LABEL[stone]}
-                  {stone === myStone && ' (나)'}
+                  {/* 닉네임과 전적은 MATCHED에 온다 (#186). 이 판을 두기 전 기준 */}
+                  <div className={styles.playerInfo}>
+                    <span className={styles.playerName}>
+                      {omok.players === undefined
+                        ? STONE_LABEL[stone]
+                        : (omok.players[stone].nickname ?? UNKNOWN_NICKNAME)}
+                      {stone === myStone && ' (나)'}
+                    </span>
+                    {omok.players !== undefined && (
+                      <span className={styles.playerRecord}>
+                        {toRecordText(omok.players[stone])}
+                      </span>
+                    )}
+                  </div>
                   <span className={styles.stoneCount}>
                     {countStones(game, stone)}개
                   </span>

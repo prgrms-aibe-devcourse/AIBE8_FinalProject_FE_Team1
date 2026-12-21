@@ -1,3 +1,5 @@
+import { apiClient } from './client'
+
 // 돌 색. 흑이 먼저 둔다
 export type Stone = 'BLACK' | 'WHITE'
 
@@ -40,4 +42,39 @@ export type OmokGame = {
   undoRequestedBy: Stone | null
   // 마지막 수에 대한 무르기가 이미 거절됐는지. true면 그 수로는 다시 요청할 수 없다 (새 수가 놓이면 false)
   undoRejected: boolean
+}
+
+// 대국자 한 사람의 닉네임과 전적 (백엔드 GamePlayerResponse, BE #271). 탈퇴한 회원이면 nickname이 null
+export type OmokPlayer = {
+  nickname: string | null
+  wins: number
+  losses: number
+  draws: number
+}
+
+// 내 입장에서 본 한 판의 결과
+export type OmokResult = 'WIN' | 'LOSS' | 'DRAW'
+
+// 최근 대국 한 판
+export type RecentOmokGame = {
+  gameId: string
+  // 탈퇴한 상대면 null
+  opponentNickname: string | null
+  result: OmokResult
+  moveCount: number
+  // 판이 끝난 시각 (한국 시간, 예: 2026-12-21T18:30:00)
+  endedAt: string
+}
+
+// 내 전적 (백엔드 MyGameRecordResponse)
+export type MyOmokRecord = {
+  me: OmokPlayer
+  // 최근 것부터 최대 5판
+  recentGames: RecentOmokGame[]
+}
+
+// GET /api/games/records/me (BE #271). 로그인해야 한다 (비로그인이면 401)
+export async function getMyOmokRecord(): Promise<MyOmokRecord> {
+  const response = await apiClient.get<MyOmokRecord>('/api/games/records/me')
+  return response.data
 }
