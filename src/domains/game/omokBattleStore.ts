@@ -235,6 +235,8 @@ export function rejectOmokUndo() {
 // 연결을 열어 두면 다음 사람이 이전 회원으로 두게 된다. 연결을 닫고 판을 비운다
 export function resetOmokBattle() {
   connectionGeneration++
+  // 열던 연결은 기다리지 않는다. 다음 [대전 찾기]가 버려질 연결을 같이 기다리다 실패하지 않게 새로 연다
+  connecting = undefined
   if (socket !== undefined) {
     // 일부러 닫는 것이라 "연결이 끊겼습니다"를 띄우지 않는다
     socket.onclose = null
