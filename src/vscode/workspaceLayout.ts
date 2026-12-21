@@ -49,6 +49,9 @@ export type WorkspaceLayout = FolderStructureThemeDefinition & {
   // 구독한 키워드 기사 파일 경로 (예: src/news/subscription/subscribed.tsx, KEYWORD-05).
   // 뉴스 폴더와 파일 이름 규칙으로 계산해서 테마 파일마다 따로 적지 않는다
   subscribedNewsFilePath: string
+  // 키워드 파일 경로 (예: src/news/subscription/keywords.tsx, KEYWORD-04, #177).
+  // 구독한 키워드 기사 파일과 같은 폴더에 같은 규칙으로 계산한다
+  keywordFilePath: string
   // 경로로 카테고리를 찾는다. 카테고리 파일이 아니면 undefined
   findNewsCategory: <T extends NewsCategoryResponse>(
     categories: T[],
@@ -86,6 +89,7 @@ function createWorkspaceLayout(
   const newsFilePath = (category: NewsCategoryResponse) =>
     `${definition.newsFolderPath}/${newsFileName(category)}`
   const subscribedNewsFilePath = `${definition.newsFolderPath}/subscription/${definition.toNewsFileName('subscribed')}`
+  const keywordFilePath = `${definition.newsFolderPath}/subscription/${definition.toNewsFileName('keywords')}`
   const techBlogFilePath = (company: TechBlogCompanyResponse) =>
     `${definition.techBlogFolderPath}/${definition.toNewsFileName(company.fileName)}`
   const findTechBlogCompany = <T extends TechBlogCompanyResponse>(
@@ -102,6 +106,7 @@ function createWorkspaceLayout(
     newsFileName,
     newsFilePath,
     subscribedNewsFilePath,
+    keywordFilePath,
     findNewsCategory: (categories, path) =>
       categories.find((category) => newsFilePath(category) === path),
     techBlogFilePath,
@@ -111,7 +116,7 @@ function createWorkspaceLayout(
       techFeedFilePaths.includes(path),
     findProjectFile: (path) =>
       definition.projectFiles.find((file) => file.path === path),
-    // 이름표: 뉴스는 'news:AI', 구독한 키워드 기사는 'subscribedNews', 기술 블로그는 'techBlog:913', 테크 피드는 'geekNews' 등. 프로젝트 파일은 테마마다 달라서 이름표가 없다
+    // 이름표: 뉴스는 'news:AI', 구독한 키워드 기사는 'subscribedNews', 키워드 파일은 'keywords', 기술 블로그는 'techBlog:913', 테크 피드는 'geekNews' 등. 프로젝트 파일은 테마마다 달라서 이름표가 없다
     toFileKeys: (categories, companies) =>
       new Map([
         ...categories.map((category): [string, string] => [
@@ -123,6 +128,7 @@ function createWorkspaceLayout(
           `techBlog:${company.sourceId}`,
         ]),
         [subscribedNewsFilePath, 'subscribedNews'],
+        [keywordFilePath, 'keywords'],
         [definition.geekNewsFilePath, 'geekNews'],
         [definition.hackerNewsFilePath, 'hackerNews'],
       ]),

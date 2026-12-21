@@ -2,3 +2,28 @@
 .searchLine {
   background: rgb(0 120 212 / 25%);
 }
+
+/* 브레이크포인트 (#177). VSCode 기본 브레이크포인트처럼 줄 번호 옆 빨간 원.
+   Monaco가 이 클래스를 점 자리(glyph margin) 칸에 붙인다 */
+.breakpoint,
+.breakpointHint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.breakpoint::before,
+.breakpointHint::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  /* VSCode debugIcon.breakpointForeground 색 */
+  background: #e51400;
+}
+
+/* 마우스를 올린 줄: 같은 원을 흐리게 */
+.breakpointHint::before {
+  opacity: 0.4;
+}

@@ -33,6 +33,9 @@ import { toWebTabId, useEditorTabs, WELCOME_TAB_ID } from './useEditorTabs'
 import { useExplorerTree, type ExplorerNodeKind } from './useExplorerTree'
 import { useNewsCategories } from '../domains/news/useNewsCategories'
 import { useSubscribedNews } from '../domains/news/useSubscribedNews'
+import { useKeywordFile } from '../domains/news/useKeywordFile'
+import { NotificationToast } from './NotificationToast'
+import { useNotification } from './useNotification'
 import { useAuth } from '../domains/member/useAuth'
 import { useSignInFlow } from '../domains/member/useSignInFlow'
 import { SIGN_IN_METHOD_LABELS } from '../api/member'
@@ -129,6 +132,16 @@ export function Workbench() {
     signIn: auth.signIn,
     restoreAccount: auth.restoreAccount,
     onSignUp: () => signUpFlow.open(),
+  })
+  // 오른쪽 아래 알림 창 (#177). 키워드 구독이 실패한 이유를 몇 초 동안 보여 준다
+  const notification = useNotification()
+  // 키워드 파일의 키워드 목록과 브레이크포인트 구독 (KEYWORD-04, #177).
+  // 비로그인으로 누르면 로그인 선택창, 구독이 바뀌면 구독한 키워드 기사 파일을 첫 페이지부터 다시 불러온다
+  const keywordFile = useKeywordFile({
+    isSignedIn: auth.authState.status === 'signedIn',
+    onSignInRequired: () => signInFlow.open(),
+    onSubscriptionChanged: () => void subscription.reload(),
+    onError: notification.show,
   })
   // 회원가입 선택창. 가입이 끝나면 로그인 선택창(비밀번호 단계)으로 넘긴다
   const signUpFlow = useSignUpFlow({
@@ -285,6 +298,7 @@ export function Workbench() {
         path === workspaceLayout.subscribedNewsFilePath
           ? await subscription.loadAll()
           : subscription.subscribedNews,
+      keywordGroups: keywordFile.keywordGroups,
       techBlogCompanies: techBlog.companies.map((company) =>
         company.sourceId === loadedCompany?.sourceId ? loadedCompany : company,
       ),
@@ -314,6 +328,7 @@ export function Workbench() {
         {
           newsCategories: news.categories,
           subscribedNews: subscription.subscribedNews,
+          keywordGroups: keywordFile.keywordGroups,
           techBlogCompanies: techBlog.companies,
           geekNews: techFeed.geekNews,
           hackerNews: techFeed.hackerNews,
@@ -429,6 +444,9 @@ export function Workbench() {
                   `${member.email} (${SIGN_IN_METHOD_LABELS[member.signInMethod]})`
                 }
                 onOpenMyPage={() => setOpenModal({ kind: 'myPage' })}
+                onOpenSubscribedKeywords={() =>
+                  editorTabs.openTab(workspaceLayout.keywordFilePath)
+                }
                 onSignOut={() => void auth.signOut()}
               />
               {/* [React] 조건 && <컴포넌트>: 조건이 true일 때만 그린다. 사이드바를 닫으면 경계선도 같이 사라진다 */}
@@ -495,6 +513,11 @@ export function Workbench() {
                   onLoadMoreNews={news.loadMore}
                   subscribedNews={subscription.subscribedNews}
                   onLoadMoreSubscribedNews={subscription.loadMore}
+                  keywordGroups={keywordFile.keywordGroups}
+                  subscribedKeywordIds={keywordFile.subscribedKeywordIds}
+                  onToggleKeywordSubscription={(keywordId) =>
+                    void keywordFile.toggleSubscription(keywordId)
+                  }
                   techBlogCompanies={techBlog.companies}
                   onLoadMoreTechBlog={techBlog.loadMore}
                   geekNews={techFeed.geekNews}
@@ -617,12 +640,20 @@ export function Workbench() {
                 onClose={() => setIsServiceIntroOpen(false)}
               />
             )}
+            {/* [React] 알림이 있을 때만 오른쪽 아래 알림 창을 그린다. 몇 초 뒤 또는 X를 누르면 사라진다 */}
+            {notification.notification && (
+              <NotificationToast
+                notification={notification.notification}
+                onClose={notification.close}
+              />
+            )}
             <StatusBar
               activeTabId={editorTabs.activeTabId}
               cursorPosition={cursorPosition}
               hasNewsLoadError={
                 news.hasLoadError ||
                 subscription.hasLoadError ||
+                keywordFile.hasLoadError ||
                 techBlog.hasLoadError ||
                 techFeed.hasLoadError
               }

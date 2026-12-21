@@ -87,6 +87,25 @@ export function useSubscribedNews(isSignedIn: boolean) {
     }
   }
 
+  // 첫 페이지부터 다시 불러온다. 키워드 파일에서 구독, 해제한 뒤에 불러 구독 결과가 바로 보이게 한다 (#177).
+  // 비로그인이면 아무것도 안 한다
+  const reload = async () => {
+    if (!isSignedIn) {
+      return
+    }
+    try {
+      const page = await getSubscribedNews()
+      // [React] setState(이전 값 => 새 값): 기다리는 사이 로그아웃했으면 previous가 signedOut이라 그대로 둔다
+      setSubscribedNews((previous) =>
+        previous.status === 'signedOut'
+          ? previous
+          : appendPage(EMPTY_LOADED, page),
+      )
+    } catch {
+      setHasLoadError(true)
+    }
+  }
+
   // 남은 기사를 끝까지 불러오고, 다 불러온 기사를 돌려준다 (터미널 cat이 찍기 전에 쓴다)
   const loadAll = async (): Promise<SubscribedNews> => {
     let loaded = subscribedNews
@@ -106,6 +125,7 @@ export function useSubscribedNews(isSignedIn: boolean) {
     hasLoadError,
     loadMore,
     loadAll,
+    reload,
   }
 }
 

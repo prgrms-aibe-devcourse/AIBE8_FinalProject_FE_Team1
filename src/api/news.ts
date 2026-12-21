@@ -68,3 +68,59 @@ export async function getSubscribedNews(
   )
   return response.data
 }
+
+// 구독할 수 있는 키워드 하나 (KEYWORD-04)
+export type Keyword = {
+  // 구독, 해제할 때 쓰는 키워드 id
+  keywordId: number
+  // 화면에 보이는 단어 (예: GPT, 엔비디아)
+  word: string
+}
+
+// 한 카테고리의 키워드 묶음 (BE KeywordFileResponse)
+export type KeywordGroup = {
+  // 카테고리 값 (예: AI, DEV). 이름은 카테고리 목록(NewsCategoryResponse.name)에서 찾는다
+  category: string
+  keywords: Keyword[]
+}
+
+// 내가 구독한 키워드 하나 (BE MySubscriptionsResponse.SubscriptionItem)
+export type MySubscription = {
+  keywordId: number
+  word: string
+  category: string
+  // 목록에 없던 단어를 직접 써서 구독했는지 (KEYWORD-P10, 아직 없는 기능이라 지금은 늘 false)
+  userAdded: boolean
+}
+
+// 내 구독 목록과 최대 개수 (BE MySubscriptionsResponse)
+export type MySubscriptions = {
+  // 구독할 수 있는 최대 개수 (10)
+  limit: number
+  subscriptions: MySubscription[]
+}
+
+// GET /api/public/keywords (KEYWORD-04). 로그인 없이 부를 수 있다.
+// 카테고리별로 구독할 수 있는 키워드를 준다. 서버는 앱이 뜰 때 한 번 만든 목록을 그대로 준다
+export async function getKeywordGroups(): Promise<KeywordGroup[]> {
+  const response = await apiClient.get<KeywordGroup[]>('/api/public/keywords')
+  return response.data
+}
+
+// GET /api/subscriptions (KEYWORD-04). 로그인이 필요하다 (비로그인 401)
+export async function getMySubscriptions(): Promise<MySubscriptions> {
+  const response = await apiClient.get<MySubscriptions>('/api/subscriptions')
+  return response.data
+}
+
+// POST /api/subscriptions { word } (KEYWORD-04). 로그인이 필요하다.
+// 새로 구독하면 201, 이미 구독했으면 200 (둘 다 성공).
+// 실패: 10개를 넘으면 409 SUBSCRIPTION_LIMIT_EXCEEDED_EXCEPTION, 목록에 없는 단어면 404 KEYWORD_NOT_FOUND_EXCEPTION
+export async function createSubscription(word: string): Promise<void> {
+  await apiClient.post('/api/subscriptions', { word })
+}
+
+// DELETE /api/subscriptions/{keywordId} (KEYWORD-04). 로그인이 필요하다. 구독이 없어도 204 (성공)
+export async function deleteSubscription(keywordId: number): Promise<void> {
+  await apiClient.delete(`/api/subscriptions/${keywordId}`)
+}

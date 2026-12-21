@@ -9,6 +9,8 @@ import {
   type SubscribedNews,
 } from '../domains/news/subscribedNewsFile'
 import type { NewsCategory } from '../domains/news/useNewsCategories'
+import { toKeywordFile } from '../domains/news/keywordFile'
+import type { KeywordGroup } from '../api/news'
 import {
   toGeekNewsFileContent,
   toHackerNewsFileContent,
@@ -17,10 +19,12 @@ import {
 import { toNewsCodeStyle } from './newsCodeStyles'
 import type { WorkspaceLayout } from './workspaceLayout'
 
-// 뉴스처럼 보는 파일(카테고리 파일·구독한 키워드 기사 파일·기술 블로그 파일·테크 피드 파일)의 내용을 만들 재료
+// 뉴스처럼 보는 파일(카테고리 파일, 구독한 키워드 기사 파일, 기술 블로그 파일, 테크 피드 파일)과 키워드 파일의 내용을 만들 재료
 export type NewsFileSources = {
   newsCategories: NewsCategory[]
   subscribedNews: SubscribedNews
+  // 키워드 파일(#177)에 보일 카테고리별 키워드
+  keywordGroups: KeywordGroup[]
   techBlogCompanies: TechBlogCompany[]
   geekNews: GeekNews
   hackerNews: HackerNewsItems
@@ -42,6 +46,11 @@ export function toNewsFileContentByPath(
   }
   if (path === layout.subscribedNewsFilePath) {
     return toSubscribedNewsFileContent(sources.subscribedNews, style)
+  }
+  // 키워드 파일은 구독 표시(점) 없이 키워드 목록만 (터미널 cat). 에디터는 같은 함수로 줄 번호도 받아 점을 찍는다
+  if (path === layout.keywordFilePath) {
+    return toKeywordFile(sources.keywordGroups, sources.newsCategories, style)
+      .content
   }
   const techBlogCompany = layout.findTechBlogCompany(
     sources.techBlogCompanies,
