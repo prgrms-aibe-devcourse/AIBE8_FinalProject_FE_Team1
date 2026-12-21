@@ -8,6 +8,7 @@ import HtmlWorker from 'monaco-editor/languages/features/html/html.worker?worker
 import JsonWorker from 'monaco-editor/languages/features/json/json.worker?worker'
 import TypeScriptWorker from 'monaco-editor/languages/features/typescript/ts.worker?worker'
 import { createHighlighter, type ThemeRegistration } from 'shiki'
+import { bundledLanguages } from 'shiki/langs'
 import {
   EXTRA_COLOR_THEMES,
   toEditorThemeName,
@@ -30,6 +31,17 @@ export type SearchReveal = {
   keyword: string
 }
 
+// 줄 번호 옆(glyph margin)에 찍는 점(브레이크포인트). 키워드 파일에서 구독 표시로 쓴다 (#177).
+// 에디터는 어느 줄에 점을 찍고, 어느 줄을 누를 수 있는지만 안다. 무엇을 구독하는지는 모른다
+export type EditorBreakpoints = {
+  // 점을 찍을 줄 번호 (1부터)
+  lines: number[]
+  // 누를 수 있는 줄 번호. 이 줄에서만 마우스를 올리면 흐린 점이 보이고, 누르면 onToggle을 부른다
+  targetLines: number[]
+  // 누를 수 있는 줄의 점 자리를 눌렀을 때
+  onToggle: (lineNumber: number) => void
+}
+
 type NewsEditorProps = {
   path: string
   languageId: string
@@ -45,6 +57,10 @@ type NewsEditorProps = {
   // 스크롤이 맨 아래에 닿았을 때 (뉴스 파일은 여기서 다음 20개를 불러온다).
   // 내용이 짧아 스크롤할 것이 없을 때도 부른다
   onScrollToEnd?: () => void
+  // 긴 줄을 에디터 폭에 맞춰 접어서 보여 준다 (파일 내용은 한 줄 그대로라 검색은 그대로 된다)
+  wordWrap?: boolean
+  // 브레이크포인트. 키워드 파일에서만 넘긴다. 없으면 줄 번호 옆을 눌러도 아무 일도 없다
+  breakpoints?: EditorBreakpoints
 }
 
 // 마지막 줄에서 이 줄 수 안쪽이 화면에 보이면 "끝에 닿았다"고 본다. 딱 끝에 닿기 전에 미리 불러오기 위해서다
@@ -54,8 +70,6 @@ const FONT_FAMILY = 'Menlo, Monaco, "Courier New", monospace'
 const HIGHLIGHT_LANGUAGES = [
   'javascript',
   'typescript',
-  'jsx',
-  'tsx',
   'json',
   'markdown',
   'css',
@@ -69,9 +83,20 @@ const HIGHLIGHT_LANGUAGES = [
   'groovy',
 ]
 
-// Monaco에는 jsx·tsx·vue·groovy 언어가 따로 없어서 등록해야 Shiki가 그 문법으로 색을 칠한다.
+// .tsx·.jsx 파일의 언어 이름은 VSCode와 같은 typescriptreact·javascriptreact다 (fileTypes.ts, #175).
+// Shiki는 이 문법을 'tsx'·'jsx' 이름으로만 알아서, 문법을 불러올 때 VSCode 이름을 별명(aliases)으로 붙인다
+const VSCODE_NAMED_LANGUAGES = [
+  { shikiId: 'tsx', vscodeId: 'typescriptreact' },
+  { shikiId: 'jsx', vscodeId: 'javascriptreact' },
+] as const
+
+// Monaco에는 typescriptreact·javascriptreact·vue·groovy 언어가 따로 없어서 등록해야 Shiki가 그 문법으로 색을 칠한다.
 // 괄호 색 구분·자동 닫기가 되도록 괄호 규칙도 같이 넣는다
-const EXTRA_MONACO_LANGUAGES = ['jsx', 'tsx', 'vue', 'groovy']
+const EXTRA_MONACO_LANGUAGES = [
+  ...VSCODE_NAMED_LANGUAGES.map(({ vscodeId }) => vscodeId),
+  'vue',
+  'groovy',
+]
 const JSX_LANGUAGE_CONFIGURATION: monaco.languages.LanguageConfiguration = {
   comments: { lineComment: '//', blockComment: ['/*', '*/'] },
   brackets: [
@@ -124,16 +149,36 @@ const editorReady = setupEditor()
 
 // Monaco 기본 색칠 규칙은 VSCode와 달라서, VSCode와 같은 TextMate 문법·테마를 쓰는 Shiki로 색을 칠한다
 async function setupEditor() {
-  const themes = await createThemes()
+  const [themes, vscodeNamedLanguages] = await Promise.all([
+    createThemes(),
+    loadVscodeNamedLanguages(),
+  ])
   const highlighter = await createHighlighter({
     themes,
-    langs: HIGHLIGHT_LANGUAGES,
+    langs: [...HIGHLIGHT_LANGUAGES, ...vscodeNamedLanguages],
   })
   EXTRA_MONACO_LANGUAGES.forEach((id) => {
     monaco.languages.register({ id })
     monaco.languages.setLanguageConfiguration(id, JSX_LANGUAGE_CONFIGURATION)
   })
   shikiToMonaco(highlighter, monaco)
+}
+
+// Shiki의 tsx·jsx 문법을 불러와 VSCode 이름을 별명으로 붙인다.
+// shikiToMonaco는 Shiki가 아는 이름(별명 포함)과 Monaco에 등록한 이름이 같은 언어만 색칠하므로 둘을 맞춘다
+async function loadVscodeNamedLanguages() {
+  const languages = await Promise.all(
+    VSCODE_NAMED_LANGUAGES.map(async ({ shikiId, vscodeId }) => {
+      const { default: grammars } = await bundledLanguages[shikiId]()
+      // 문법 묶음에는 tsx 안에서 쓰는 다른 문법이 같이 들어 있을 수 있어서, 이름이 같은 본 문법에만 별명을 붙인다
+      return grammars.map((grammar) =>
+        grammar.name === shikiId
+          ? { ...grammar, aliases: [...(grammar.aliases ?? []), vscodeId] }
+          : grammar,
+      )
+    }),
+  )
+  return languages.flat()
 }
 
 // VSCode 기본 테마는 코드 색을 Dark+ / Light+에서 가져오고 화면 색만 다르다.
@@ -238,6 +283,8 @@ export function NewsEditor({
   onContentChange,
   onSave,
   onScrollToEnd,
+  wordWrap = false,
+  breakpoints,
 }: NewsEditorProps) {
   const isEditorReady = useEditorReady()
   // Monaco 이벤트는 처음 띄울 때 한 번만 등록하므로, 탭을 바꿔도 지금 경로와 콜백을 쓰도록 ref에 둔다
@@ -247,6 +294,7 @@ export function NewsEditor({
     onContentChange,
     onSave,
     onScrollToEnd,
+    breakpoints,
   })
   useEffect(() => {
     latestRef.current = {
@@ -255,6 +303,7 @@ export function NewsEditor({
       onContentChange,
       onSave,
       onScrollToEnd,
+      breakpoints,
     }
   })
   const [editor, setEditor] = useState<monaco.editor.IStandaloneCodeEditor>()
@@ -262,6 +311,38 @@ export function NewsEditor({
     useRef<monaco.editor.IEditorDecorationsCollection>(undefined)
   // 다른 탭을 보고 돌아왔을 때 같은 검색 결과로 다시 이동하지 않게 한다
   const handledRequestIdRef = useRef<number>(undefined)
+  // [React] useState: 마우스가 올라가 있는 점 자리의 줄 번호. 이 줄에 흐린 점을 찍는다 (누를 수 있는 줄일 때만)
+  const [hoveredLineNumber, setHoveredLineNumber] = useState<number>()
+  // 지금 에디터에 찍혀 있는 점들. 다시 찍기 전에 지운다
+  const breakpointDecorationsRef =
+    useRef<monaco.editor.IEditorDecorationsCollection>(undefined)
+
+  // 점 찍힌 줄(빨간 원)과 마우스를 올린 줄(흐린 원)을 그린다. 브레이크포인트가 없는 파일이면 아무것도 안 찍는다.
+  // [React] useEffect: 점 찍힌 줄이나 마우스 위치가 바뀔 때마다 다시 그린다.
+  // return 함수가 지금 점을 지워서, 다른 파일로 바꿔도 앞 파일의 점이 남지 않는다
+  // 점 찍힌 줄을 글자로 바꿔 둔다. 부모가 그릴 때마다 새 배열을 넘겨도, 줄이 그대로면 effect가 다시 돌지 않는다
+  const breakpointLinesKey = breakpoints?.lines.join(',')
+  useEffect(() => {
+    if (editor === undefined || breakpointLinesKey === undefined) {
+      return
+    }
+    const breakpointLines =
+      breakpointLinesKey === '' ? [] : breakpointLinesKey.split(',').map(Number)
+    const hintLines =
+      hoveredLineNumber === undefined ||
+      breakpointLines.includes(hoveredLineNumber)
+        ? []
+        : [hoveredLineNumber]
+    breakpointDecorationsRef.current = editor.createDecorationsCollection([
+      ...breakpointLines.map((lineNumber) =>
+        toGlyphDecoration(lineNumber, styles.breakpoint),
+      ),
+      ...hintLines.map((lineNumber) =>
+        toGlyphDecoration(lineNumber, styles.breakpointHint),
+      ),
+    ])
+    return () => breakpointDecorationsRef.current?.clear()
+  }, [editor, path, breakpointLinesKey, hoveredLineNumber])
 
   // 검색한 줄로 이동해 줄 전체를 강조하고, 찾기 창(⌘F)에 키워드를 넣어 다음 일치로 이동할 수 있게 한다
   useEffect(() => {
@@ -342,6 +423,20 @@ export function NewsEditor({
         latest.onSave(latest.path, mountedEditor.getValue())
       },
     )
+    // 줄 번호 옆 점 자리(glyph margin)를 누르면 그 줄의 브레이크포인트를 켜고 끈다.
+    // VSCode처럼 점 자리만 받고, 줄 번호를 누르면 원래대로 그 줄이 선택된다
+    mountedEditor.onMouseDown((event) => {
+      const lineNumber = toTargetGlyphLine(event, latestRef.current.breakpoints)
+      if (lineNumber !== undefined) {
+        latestRef.current.breakpoints?.onToggle(lineNumber)
+      }
+    })
+    mountedEditor.onMouseMove((event) => {
+      setHoveredLineNumber(
+        toTargetGlyphLine(event, latestRef.current.breakpoints),
+      )
+    })
+    mountedEditor.onMouseLeave(() => setHoveredLineNumber(undefined))
     mountedEditor.onDidChangeCursorPosition((event) => {
       onCursorChange({
         lineNumber: event.position.lineNumber,
@@ -370,12 +465,43 @@ export function NewsEditor({
         fontSize,
         // 줄 높이는 VSCode처럼 글자 크기의 1.5배
         lineHeight: Math.round(fontSize * 1.5),
+        wordWrap: wordWrap ? 'on' : 'off',
+        // 줄 번호 왼쪽 점 자리. 브레이크포인트를 쓰는 파일(키워드 파일)에서만 연다. 다른 파일은 지금처럼 없다
+        glyphMargin: breakpoints !== undefined,
       }}
       // 탭을 모두 닫아 에디터가 사라져도 파일 내용(모델)을 지우지 않는다
       keepCurrentModel
       onMount={handleMount}
     />
   )
+}
+
+// 마우스가 누를 수 있는 줄의 점 자리 위에 있으면 그 줄 번호, 아니면 undefined
+function toTargetGlyphLine(
+  event: monaco.editor.IEditorMouseEvent,
+  breakpoints: EditorBreakpoints | undefined,
+): number | undefined {
+  const lineNumber = event.target.position?.lineNumber
+  if (
+    breakpoints === undefined ||
+    lineNumber === undefined ||
+    event.target.type !== monaco.editor.MouseTargetType.GUTTER_GLYPH_MARGIN ||
+    !breakpoints.targetLines.includes(lineNumber)
+  ) {
+    return undefined
+  }
+  return lineNumber
+}
+
+// 줄 번호 옆 점 자리에 className 모양(빨간 원, 흐린 원)을 찍는 장식
+function toGlyphDecoration(
+  lineNumber: number,
+  className: string,
+): monaco.editor.IModelDeltaDecoration {
+  return {
+    range: new monaco.Range(lineNumber, 1, lineNumber, 1),
+    options: { glyphMarginClassName: className },
+  }
 }
 
 // 지금 글과 새 글이 처음으로 달라지는 곳부터 끝까지만 바꾼다

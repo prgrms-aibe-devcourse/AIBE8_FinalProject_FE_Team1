@@ -66,8 +66,8 @@ function toRealtimeNewsLines(
   return lines
 }
 
-// 기사 하나를 { title, content, link, source, date } 필드로 바꾼다
-function toArticleFields(article: NewsArticle): ArticleField[] {
+// 기사 하나를 { title, content, link, source, date } 필드로 바꾼다. 구독한 키워드 기사 파일도 같은 필드를 쓴다 (subscribedNewsFile.ts)
+export function toArticleFields(article: NewsArticle): ArticleField[] {
   return [
     { name: 'title', value: article.title },
     { name: 'content', value: article.content },

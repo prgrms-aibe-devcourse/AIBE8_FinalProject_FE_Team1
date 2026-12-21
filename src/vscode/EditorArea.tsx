@@ -2,8 +2,12 @@ import type { NewsCategory } from '../domains/news/useNewsCategories'
 import { findPolicyDocument } from '../domains/policy/policyDocuments'
 import { REALTIME_NEWS_VARIABLE_NAME } from '../domains/news/toNewsFileContent'
 import {
+  SUBSCRIBED_NEWS_VARIABLE_NAME,
+  type SubscribedNews,
+} from '../domains/news/subscribedNewsFile'
+import {
   TECH_BLOG_VARIABLE_NAME,
-  type TechBlog,
+  type TechBlogCompany,
 } from '../domains/blog/techBlogFile'
 import {
   GEEKNEWS_VARIABLE_NAME,
@@ -11,12 +15,16 @@ import {
   type GeekNews,
 } from '../domains/techfeed/techFeedFiles'
 import type { HackerNewsItems } from '../api/techFeed'
+import type { KeywordGroup } from '../api/news'
+import { toKeywordFile } from '../domains/news/keywordFile'
+import { toNewsCodeStyle } from './newsCodeStyles'
 import { toNewsFileContentByPath } from './newsFileContent'
 import { FileIcon } from './FileIcon'
 import { getFileType } from './fileTypes'
 import {
   NewsEditor,
   type CursorPosition,
+  type EditorBreakpoints,
   type SearchReveal,
 } from './NewsEditor'
 import type { AgentTab } from './SecondarySideBar'
@@ -52,10 +60,20 @@ type EditorAreaProps = {
   isNewsRevealed: boolean
   // 뉴스를 끝까지 스크롤하면 그 카테고리의 다음 20개를 불러온다
   onLoadMoreNews: (category: string) => void
-  // 기술 블로그 파일(techBlog.tsx)에 보여줄 글
-  techBlog: TechBlog
-  // 기술 블로그를 끝까지 스크롤하면 다음 20개를 불러온다
-  onLoadMoreTechBlog: () => void
+  // 구독한 키워드 기사 파일(subscribed.tsx)에 보여줄 기사. 비로그인이면 status가 signedOut
+  subscribedNews: SubscribedNews
+  // 구독한 키워드 기사 파일을 끝까지 스크롤하면 다음 20개를 불러온다
+  onLoadMoreSubscribedNews: () => void
+  // 키워드 파일(subscription/keywords, #177)에 보일 카테고리별 키워드
+  keywordGroups: KeywordGroup[]
+  // 내가 구독한 키워드 id. 이 키워드 줄에 점(브레이크포인트)이 찍힌다. 비로그인이면 비어 있다
+  subscribedKeywordIds: Set<number>
+  // 키워드 줄 옆 점 자리를 누르면 그 키워드를 구독하거나 해제한다 (useKeywordFile)
+  onToggleKeywordSubscription: (keywordId: number) => void
+  // 기술 블로그 회사 파일(toss.tsx 등)에 보여줄 회사와 글
+  techBlogCompanies: TechBlogCompany[]
+  // 회사 파일을 끝까지 스크롤하면 그 회사의 다음 20개를 불러온다
+  onLoadMoreTechBlog: (sourceId: number) => void
   // 테크 피드 파일(geeknews.ts·hackernews.ts)에 보여줄 글
   geekNews: GeekNews
   hackerNews: HackerNewsItems
@@ -86,7 +104,12 @@ export function EditorArea({
   onOpenAgent,
   isNewsRevealed,
   onLoadMoreNews,
-  techBlog,
+  subscribedNews,
+  onLoadMoreSubscribedNews,
+  keywordGroups,
+  subscribedKeywordIds,
+  onToggleKeywordSubscription,
+  techBlogCompanies,
   onLoadMoreTechBlog,
   geekNews,
   hackerNews,
@@ -126,7 +149,12 @@ export function EditorArea({
           path={activeTabId}
           isNewsRevealed={isNewsRevealed}
           onLoadMoreNews={onLoadMoreNews}
-          techBlog={techBlog}
+          subscribedNews={subscribedNews}
+          onLoadMoreSubscribedNews={onLoadMoreSubscribedNews}
+          keywordGroups={keywordGroups}
+          subscribedKeywordIds={subscribedKeywordIds}
+          onToggleKeywordSubscription={onToggleKeywordSubscription}
+          techBlogCompanies={techBlogCompanies}
           onLoadMoreTechBlog={onLoadMoreTechBlog}
           geekNews={geekNews}
           hackerNews={hackerNews}
@@ -149,8 +177,13 @@ type FileEditorProps = {
   path: string
   isNewsRevealed: boolean
   onLoadMoreNews: (category: string) => void
-  techBlog: TechBlog
-  onLoadMoreTechBlog: () => void
+  subscribedNews: SubscribedNews
+  onLoadMoreSubscribedNews: () => void
+  keywordGroups: KeywordGroup[]
+  subscribedKeywordIds: Set<number>
+  onToggleKeywordSubscription: (keywordId: number) => void
+  techBlogCompanies: TechBlogCompany[]
+  onLoadMoreTechBlog: (sourceId: number) => void
   geekNews: GeekNews
   hackerNews: HackerNewsItems
   onLoadMoreGeekNews: () => void
@@ -166,14 +199,19 @@ type FileEditorProps = {
 // 뉴스 배열은 이 표시를 앞에 붙인 경로. 경로가 다르면 Monaco가 스크롤 위치도 따로 기억한다
 const NEWS_MODEL_PREFIX = 'news-reveal://'
 
-// 뉴스 파일(카테고리 파일·기술 블로그 파일·테크 피드 파일)은 기사를, 약관 탭은 약관 글을, 프로젝트 파일(package.json 등)은 가짜 코드를 읽기 전용으로 연다.
+// 뉴스 파일(카테고리 파일·구독한 키워드 기사 파일·기술 블로그 파일·테크 피드 파일)은 기사를, 약관 탭은 약관 글을, 프로젝트 파일(package.json 등)은 가짜 코드를 읽기 전용으로 연다.
 // 탐색기에서 만든 파일은 빈 파일로 열어 입력할 수 있다
 function FileEditor({
   newsCategories,
   path,
   isNewsRevealed,
   onLoadMoreNews,
-  techBlog,
+  subscribedNews,
+  onLoadMoreSubscribedNews,
+  keywordGroups,
+  subscribedKeywordIds,
+  onToggleKeywordSubscription,
+  techBlogCompanies,
   onLoadMoreTechBlog,
   geekNews,
   hackerNews,
@@ -188,13 +226,17 @@ function FileEditor({
   // 지금 폴더 구조 테마의 파일 배치. 이 경로가 어떤 파일인지(뉴스·기술 블로그·테크 피드·프로젝트 파일) 여기서 알아낸다
   const layout = useWorkspaceLayout()
   const newsCategory = layout.findNewsCategory(newsCategories, path)
-  const isTechBlogFile = path === layout.techBlogFilePath
+  const techBlogCompany = layout.findTechBlogCompany(techBlogCompanies, path)
+  const isSubscribedNewsFile = path === layout.subscribedNewsFilePath
   const isGeekNewsFile = path === layout.geekNewsFilePath
   const isHackerNewsFile = path === layout.hackerNewsFilePath
-  // 위장 코드 + Z 키로 보는 파일인지: 뉴스 카테고리 파일, 기술 블로그 파일, 테크 피드 파일
+  // 키워드 파일(#177)인지. 위장 없이 처음부터 키워드 목록이 보이고, 줄 옆을 눌러 구독한다
+  const isKeywordFile = path === layout.keywordFilePath
+  // 위장 코드 + Z 키로 보는 파일인지: 뉴스 카테고리 파일, 구독한 키워드 기사 파일, 기술 블로그 파일, 테크 피드 파일
   const isNewsFile =
     newsCategory !== undefined ||
-    isTechBlogFile ||
+    isSubscribedNewsFile ||
+    techBlogCompany !== undefined ||
     isGeekNewsFile ||
     isHackerNewsFile
   // 뉴스 파일이고 Z를 누르고 있을 때만 뉴스 배열을 보여준다. 그 밖에는 위장 코드(또는 일반 파일 내용)
@@ -221,7 +263,14 @@ function FileEditor({
     // 뉴스 배열은 터미널 cat과 같은 함수로 만든다 (newsFileContent.ts)
     const newsContent = toNewsFileContentByPath(
       path,
-      { newsCategories, techBlog, geekNews, hackerNews },
+      {
+        newsCategories,
+        subscribedNews,
+        keywordGroups,
+        techBlogCompanies,
+        geekNews,
+        hackerNews,
+      },
       layout,
     )
     if (newsContent !== undefined) {
@@ -235,7 +284,10 @@ function FileEditor({
 
   // 뉴스를 보여줄 때 경로 표시줄 끝에 붙일 배열 이름 (파일 안 첫 번째 배열)
   const toVariableName = () => {
-    if (isTechBlogFile) {
+    if (isSubscribedNewsFile) {
+      return SUBSCRIBED_NEWS_VARIABLE_NAME
+    }
+    if (techBlogCompany) {
       return TECH_BLOG_VARIABLE_NAME
     }
     if (isGeekNewsFile) {
@@ -247,13 +299,43 @@ function FileEditor({
     return REALTIME_NEWS_VARIABLE_NAME
   }
 
+  // 키워드 파일의 브레이크포인트: 구독한 키워드 줄에 점을 찍고, 키워드 줄을 누르면 그 키워드를 구독, 해제한다.
+  // 줄 번호와 키워드 id는 파일 글을 만드는 함수(toKeywordFile)가 같이 돌려준다. 키워드 파일이 아니면 undefined
+  const toBreakpoints = (): EditorBreakpoints | undefined => {
+    if (!isKeywordFile) {
+      return undefined
+    }
+    const { keywordLines } = toKeywordFile(
+      keywordGroups,
+      newsCategories,
+      toNewsCodeStyle(path),
+    )
+    return {
+      lines: keywordLines
+        .filter((line) => subscribedKeywordIds.has(line.keywordId))
+        .map((line) => line.lineNumber),
+      targetLines: keywordLines.map((line) => line.lineNumber),
+      onToggle: (lineNumber) => {
+        const keywordLine = keywordLines.find(
+          (line) => line.lineNumber === lineNumber,
+        )
+        if (keywordLine) {
+          onToggleKeywordSubscription(keywordLine.keywordId)
+        }
+      },
+    }
+  }
+
   // 끝까지 스크롤하면 다음 20개를 불러올 함수. HN은 더 불러올 글이 없어 undefined
   const toLoadMore = () => {
     if (newsCategory) {
       return () => onLoadMoreNews(newsCategory.category)
     }
-    if (isTechBlogFile) {
-      return onLoadMoreTechBlog
+    if (isSubscribedNewsFile) {
+      return onLoadMoreSubscribedNews
+    }
+    if (techBlogCompany) {
+      return () => onLoadMoreTechBlog(techBlogCompany.sourceId)
     }
     if (isGeekNewsFile) {
       return onLoadMoreGeekNews
@@ -272,7 +354,7 @@ function FileEditor({
         ))}
         <FileIcon fileName={fileName} />
         <span>{fileName}</span>
-        {/* [React] 뉴스를 보여주는 동안만 경로 표시줄 끝에 배열 이름('realTimeNews' / '기술_블로그' / '긱뉴스' / '인기글')을 붙인다 (위장 중에는 숨긴다) */}
+        {/* [React] 뉴스를 보여주는 동안만 경로 표시줄 끝에 배열 이름('realTimeNews' / 'subscribedNews' / '기술_블로그' / '긱뉴스' / '인기글')을 붙인다 (위장 중에는 숨긴다) */}
         {isShowingNews && (
           <>
             <i className="codicon codicon-chevron-right" />
@@ -292,6 +374,7 @@ function FileEditor({
           colorTheme={colorTheme}
           isReadOnly={
             isNewsFile ||
+            isKeywordFile ||
             policyDocument !== undefined ||
             projectFile !== undefined
           }
@@ -308,6 +391,10 @@ function FileEditor({
           onSave={onSave}
           // 뉴스를 보여주는 중일 때만 끝까지 스크롤하면 다음 20개를 불러온다 (위장 코드에서는 안 부른다)
           onScrollToEnd={isShowingNews ? toLoadMore() : undefined}
+          // 기술 블로그 요약(content)은 150자까지라 회사 파일에서만 긴 줄을 접어서 보여 준다
+          wordWrap={techBlogCompany !== undefined}
+          // 키워드 파일에서만 줄 번호 옆 점(브레이크포인트)을 찍고 누를 수 있다. 다른 파일은 undefined라 지금과 같다
+          breakpoints={toBreakpoints()}
         />
       </div>
     </>

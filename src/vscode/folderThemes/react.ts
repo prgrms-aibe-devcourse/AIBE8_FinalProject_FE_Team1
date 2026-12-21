@@ -203,7 +203,7 @@ export const REACT_THEME: FolderStructureThemeDefinition = {
   initiallyOpenFolderPaths: ['src', 'src/news'],
   newsFolderPath: 'src/news',
   toNewsFileName: (baseName) => `${baseName}.tsx`,
-  techBlogFilePath: 'src/tech-blog/techBlog.tsx',
+  techBlogFolderPath: 'src/tech-blog',
   geekNewsFilePath: 'src/techfeed/ko/geeknews.ts',
   hackerNewsFilePath: 'src/techfeed/en/hackernews.ts',
   toDisguiseCode: toReactDisguiseCode,

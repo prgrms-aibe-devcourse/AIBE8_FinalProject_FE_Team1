@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { NewsCategoryResponse } from '../api/news'
+import type { TechBlogCompanyResponse } from '../api/techBlog'
 import { DJANGO_THEME } from './folderThemes/django'
 import { NEXTJS_THEME } from './folderThemes/nextjs'
 import { REACT_THEME } from './folderThemes/react'
@@ -45,18 +46,34 @@ export type WorkspaceLayout = FolderStructureThemeDefinition & {
   newsFileName: (category: NewsCategoryResponse) => string
   // 카테고리 파일 경로 (예: src/news/ai.tsx)
   newsFilePath: (category: NewsCategoryResponse) => string
+  // 구독한 키워드 기사 파일 경로 (예: src/news/subscription/subscribed.tsx, KEYWORD-05).
+  // 뉴스 폴더와 파일 이름 규칙으로 계산해서 테마 파일마다 따로 적지 않는다
+  subscribedNewsFilePath: string
+  // 키워드 파일 경로 (예: src/news/subscription/keywords.tsx, KEYWORD-04, #177).
+  // 구독한 키워드 기사 파일과 같은 폴더에 같은 규칙으로 계산한다
+  keywordFilePath: string
   // 경로로 카테고리를 찾는다. 카테고리 파일이 아니면 undefined
   findNewsCategory: <T extends NewsCategoryResponse>(
     categories: T[],
     path: string,
   ) => T | undefined
+  // 회사 파일 경로 (예: src/tech-blog/toss.tsx). 이름은 뉴스와 같은 규칙으로 만든다 (#166)
+  techBlogFilePath: (company: TechBlogCompanyResponse) => string
+  // 경로로 회사를 찾는다. 회사 파일이 아니면 undefined
+  findTechBlogCompany: <T extends TechBlogCompanyResponse>(
+    companies: T[],
+    path: string,
+  ) => T | undefined
   // 기술 블로그·테크 피드 파일인지 (위장 코드 + Z 키로 보는 파일)
-  isTechFile: (path: string) => boolean
+  isTechFile: (path: string, companies: TechBlogCompanyResponse[]) => boolean
   // 경로로 프로젝트 파일을 찾는다. 프로젝트 파일이 아니면 undefined
   findProjectFile: (path: string) => ProjectFile | undefined
   // 처음부터 있는 파일(프로젝트·기술 블로그·테크 피드·뉴스 파일)의 경로 → 그 파일의 이름표.
   // 테마를 바꿀 때 열린 탭을 같은 파일의 새 경로로 옮기는 데 쓴다 (#70)
-  toFileKeys: (categories: NewsCategoryResponse[]) => Map<string, string>
+  toFileKeys: (
+    categories: NewsCategoryResponse[],
+    companies: TechBlogCompanyResponse[],
+  ) => Map<string, string>
 }
 
 // 서버가 주는 파일 이름에서 확장자를 뗀다 ('ai.tsx' → 'ai'). 확장자는 배치(테마)가 붙인다
@@ -71,8 +88,15 @@ function createWorkspaceLayout(
     definition.toNewsFileName(toNewsBaseName(category))
   const newsFilePath = (category: NewsCategoryResponse) =>
     `${definition.newsFolderPath}/${newsFileName(category)}`
-  const techFilePaths = [
-    definition.techBlogFilePath,
+  const subscribedNewsFilePath = `${definition.newsFolderPath}/subscription/${definition.toNewsFileName('subscribed')}`
+  const keywordFilePath = `${definition.newsFolderPath}/subscription/${definition.toNewsFileName('keywords')}`
+  const techBlogFilePath = (company: TechBlogCompanyResponse) =>
+    `${definition.techBlogFolderPath}/${definition.toNewsFileName(company.fileName)}`
+  const findTechBlogCompany = <T extends TechBlogCompanyResponse>(
+    companies: T[],
+    path: string,
+  ) => companies.find((company) => techBlogFilePath(company) === path)
+  const techFeedFilePaths = [
     definition.geekNewsFilePath,
     definition.hackerNewsFilePath,
   ]
@@ -81,19 +105,30 @@ function createWorkspaceLayout(
     ...definition,
     newsFileName,
     newsFilePath,
+    subscribedNewsFilePath,
+    keywordFilePath,
     findNewsCategory: (categories, path) =>
       categories.find((category) => newsFilePath(category) === path),
-    isTechFile: (path) => techFilePaths.includes(path),
+    techBlogFilePath,
+    findTechBlogCompany,
+    isTechFile: (path, companies) =>
+      findTechBlogCompany(companies, path) !== undefined ||
+      techFeedFilePaths.includes(path),
     findProjectFile: (path) =>
       definition.projectFiles.find((file) => file.path === path),
-    // 이름표: 뉴스는 'news:AI', 기술 블로그·테크 피드는 'techBlog' 등. 프로젝트 파일은 테마마다 달라서 이름표가 없다
-    toFileKeys: (categories) =>
+    // 이름표: 뉴스는 'news:AI', 구독한 키워드 기사는 'subscribedNews', 키워드 파일은 'keywords', 기술 블로그는 'techBlog:913', 테크 피드는 'geekNews' 등. 프로젝트 파일은 테마마다 달라서 이름표가 없다
+    toFileKeys: (categories, companies) =>
       new Map([
         ...categories.map((category): [string, string] => [
           newsFilePath(category),
           `news:${category.category}`,
         ]),
-        [definition.techBlogFilePath, 'techBlog'],
+        ...companies.map((company): [string, string] => [
+          techBlogFilePath(company),
+          `techBlog:${company.sourceId}`,
+        ]),
+        [subscribedNewsFilePath, 'subscribedNews'],
+        [keywordFilePath, 'keywords'],
         [definition.geekNewsFilePath, 'geekNews'],
         [definition.hackerNewsFilePath, 'hackerNews'],
       ]),
@@ -114,10 +149,11 @@ export function createPathMover(
   from: WorkspaceLayout,
   to: WorkspaceLayout,
   categories: NewsCategoryResponse[],
+  companies: TechBlogCompanyResponse[],
 ): (path: string) => string | undefined {
-  const keysByOldPath = from.toFileKeys(categories)
+  const keysByOldPath = from.toFileKeys(categories, companies)
   const newPathsByKey = new Map(
-    [...to.toFileKeys(categories)].map(([path, key]) => [key, path]),
+    [...to.toFileKeys(categories, companies)].map(([path, key]) => [key, path]),
   )
   return (path) => {
     const key = keysByOldPath.get(path)

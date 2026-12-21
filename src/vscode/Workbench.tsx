@@ -32,6 +32,10 @@ import { useDirtyFiles } from './useDirtyFiles'
 import { toWebTabId, useEditorTabs, WELCOME_TAB_ID } from './useEditorTabs'
 import { useExplorerTree, type ExplorerNodeKind } from './useExplorerTree'
 import { useNewsCategories } from '../domains/news/useNewsCategories'
+import { useSubscribedNews } from '../domains/news/useSubscribedNews'
+import { useKeywordFile } from '../domains/news/useKeywordFile'
+import { NotificationToast } from './NotificationToast'
+import { useNotification } from './useNotification'
 import { useAuth } from '../domains/member/useAuth'
 import { useSignInFlow } from '../domains/member/useSignInFlow'
 import { SIGN_IN_METHOD_LABELS } from '../api/member'
@@ -39,6 +43,7 @@ import { startGoogleLogin } from '../domains/member/googleLogin'
 import { useSignUpFlow } from '../domains/member/useSignUpFlow'
 import { useTechBlog } from '../domains/blog/useTechBlog'
 import { useTechFeed } from '../domains/techfeed/useTechFeed'
+import { resetOmokBattle } from '../domains/game/omokBattleStore'
 import {
   PRIVACY_POLICY_TAB_ID,
   TERMS_OF_SERVICE_TAB_ID,
@@ -110,18 +115,41 @@ export function Workbench() {
   )
   // 탐색기에 보이는 가짜 프로젝트의 파일 배치 (#137). 고른 폴더 구조 테마를 따른다
   const workspaceLayout = WORKSPACE_LAYOUTS[folderStructureTheme]
-  const explorerTree = useExplorerTree(news.categories, workspaceLayout)
+  const explorerTree = useExplorerTree(
+    news.categories,
+    techBlog.companies,
+    workspaceLayout,
+  )
   const dirtyFiles = useDirtyFiles()
   // 로그인 상태(비로그인 / 로그인 + 내 정보)와 로그인·로그아웃 함수
   const auth = useAuth()
   // 로그인한 내 정보. 비로그인(또는 확인 중)이면 undefined
   const member =
     auth.authState.status === 'signedIn' ? auth.authState.member : undefined
+  const memberId = member?.id
+  // [React] useEffect + [memberId]: 로그인한 회원이 바뀔 때마다(로그아웃·다른 계정 로그인·탈퇴) 오목 대전 연결을 닫고 판을 비운다.
+  // 서버는 접속할 때만 회원을 확인해서, 그대로 두면 다음 사람이 이전 회원으로 두게 된다 (#172).
+  // 도메인끼리는 서로 import하지 않아서(member → game) 둘을 함께 쓰는 Workbench가 이어 준다
+  useEffect(() => {
+    resetOmokBattle()
+  }, [memberId])
+  // 구독한 키워드 기사 (KEYWORD-05). 로그인했을 때만 불러오고, 로그인, 로그아웃할 때마다 다시 불러온다
+  const subscription = useSubscribedNews(auth.authState.status === 'signedIn')
   // 로그인 선택창 (화면 위쪽 Quick Pick). step이 있을 때만 화면에 보인다
   const signInFlow = useSignInFlow({
     signIn: auth.signIn,
     restoreAccount: auth.restoreAccount,
     onSignUp: () => signUpFlow.open(),
+  })
+  // 오른쪽 아래 알림 창 (#177). 키워드 구독이 실패한 이유를 몇 초 동안 보여 준다
+  const notification = useNotification()
+  // 키워드 파일의 키워드 목록과 브레이크포인트 구독 (KEYWORD-04, #177).
+  // 비로그인으로 누르면 로그인 선택창, 구독이 바뀌면 구독한 키워드 기사 파일을 첫 페이지부터 다시 불러온다
+  const keywordFile = useKeywordFile({
+    isSignedIn: auth.authState.status === 'signedIn',
+    onSignInRequired: () => signInFlow.open(),
+    onSubscriptionChanged: () => void subscription.reload(),
+    onError: notification.show,
   })
   // 회원가입 선택창. 가입이 끝나면 로그인 선택창(비밀번호 단계)으로 넘긴다
   const signUpFlow = useSignUpFlow({
@@ -166,10 +194,11 @@ export function Workbench() {
   )
   // 서비스 소개·후원 창(메뉴 Run)이 열려 있는지
   const [isServiceIntroOpen, setIsServiceIntroOpen] = useState(false)
-  // 지금 보고 있는 탭이 뉴스 파일(카테고리 파일·기술 블로그 파일·테크 피드 파일)인지. 이때만 Z 키로 내용을 볼 수 있다
+  // 지금 보고 있는 탭이 뉴스 파일(카테고리 파일·구독한 키워드 기사 파일·기술 블로그 파일·테크 피드 파일)인지. 이때만 Z 키로 내용을 볼 수 있다
   const isNewsFileActive =
     editorTabs.activeTabId !== undefined &&
-    (workspaceLayout.isTechFile(editorTabs.activeTabId) ||
+    (workspaceLayout.isTechFile(editorTabs.activeTabId, techBlog.companies) ||
+      editorTabs.activeTabId === workspaceLayout.subscribedNewsFilePath ||
       workspaceLayout.findNewsCategory(
         news.categories,
         editorTabs.activeTabId,
@@ -227,6 +256,7 @@ export function Workbench() {
       workspaceLayout,
       nextLayout,
       news.categories,
+      techBlog.companies,
     )
     editorTabs.replaceTabs((tabId) => {
       const movedPath = moveNewsFile(tabId)
@@ -260,16 +290,26 @@ export function Workbench() {
     const newsCategory = workspaceLayout.findNewsCategory(news.categories, path)
     const loadedCategory =
       newsCategory && (await news.loadAll(newsCategory.category))
+    const techBlogCompany = workspaceLayout.findTechBlogCompany(
+      techBlog.companies,
+      path,
+    )
+    const loadedCompany =
+      techBlogCompany && (await techBlog.loadAll(techBlogCompany.sourceId))
     return {
       newsCategories: news.categories.map((category) =>
         category.category === loadedCategory?.category
           ? loadedCategory
           : category,
       ),
-      techBlog:
-        path === workspaceLayout.techBlogFilePath
-          ? await techBlog.loadAll()
-          : techBlog.techBlog,
+      subscribedNews:
+        path === workspaceLayout.subscribedNewsFilePath
+          ? await subscription.loadAll()
+          : subscription.subscribedNews,
+      keywordGroups: keywordFile.keywordGroups,
+      techBlogCompanies: techBlog.companies.map((company) =>
+        company.sourceId === loadedCompany?.sourceId ? loadedCompany : company,
+      ),
       geekNews:
         path === workspaceLayout.geekNewsFilePath
           ? await techFeed.loadAllGeekNews()
@@ -295,7 +335,9 @@ export function Workbench() {
         path,
         {
           newsCategories: news.categories,
-          techBlog: techBlog.techBlog,
+          subscribedNews: subscription.subscribedNews,
+          keywordGroups: keywordFile.keywordGroups,
+          techBlogCompanies: techBlog.companies,
           geekNews: techFeed.geekNews,
           hackerNews: techFeed.hackerNews,
         },
@@ -410,6 +452,9 @@ export function Workbench() {
                   `${member.email} (${SIGN_IN_METHOD_LABELS[member.signInMethod]})`
                 }
                 onOpenMyPage={() => setOpenModal({ kind: 'myPage' })}
+                onOpenSubscribedKeywords={() =>
+                  editorTabs.openTab(workspaceLayout.keywordFilePath)
+                }
                 onSignOut={() => void auth.signOut()}
               />
               {/* [React] 조건 && <컴포넌트>: 조건이 true일 때만 그린다. 사이드바를 닫으면 경계선도 같이 사라진다 */}
@@ -474,7 +519,14 @@ export function Workbench() {
                   onOpenAgent={openAgent}
                   isNewsRevealed={isNewsRevealed}
                   onLoadMoreNews={news.loadMore}
-                  techBlog={techBlog.techBlog}
+                  subscribedNews={subscription.subscribedNews}
+                  onLoadMoreSubscribedNews={subscription.loadMore}
+                  keywordGroups={keywordFile.keywordGroups}
+                  subscribedKeywordIds={keywordFile.subscribedKeywordIds}
+                  onToggleKeywordSubscription={(keywordId) =>
+                    void keywordFile.toggleSubscription(keywordId)
+                  }
+                  techBlogCompanies={techBlog.companies}
                   onLoadMoreTechBlog={techBlog.loadMore}
                   geekNews={techFeed.geekNews}
                   hackerNews={techFeed.hackerNews}
@@ -596,11 +648,20 @@ export function Workbench() {
                 onClose={() => setIsServiceIntroOpen(false)}
               />
             )}
+            {/* [React] 알림이 있을 때만 오른쪽 아래 알림 창을 그린다. 몇 초 뒤 또는 X를 누르면 사라진다 */}
+            {notification.notification && (
+              <NotificationToast
+                notification={notification.notification}
+                onClose={notification.close}
+              />
+            )}
             <StatusBar
               activeTabId={editorTabs.activeTabId}
               cursorPosition={cursorPosition}
               hasNewsLoadError={
                 news.hasLoadError ||
+                subscription.hasLoadError ||
+                keywordFile.hasLoadError ||
                 techBlog.hasLoadError ||
                 techFeed.hasLoadError
               }

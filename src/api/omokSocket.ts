@@ -1,0 +1,72 @@
+import type { OmokGame, Stone } from './game'
+
+// 오목 대전 WebSocket (백엔드 /ws, BE #174~#259). 서버 요청은 src/api/에서만 한다 (CONVENTION.md Frontend 규칙).
+// REST와 달리 연결 하나를 열어 두고 양쪽이 아무 때나 메시지를 보낸다. 메시지는 모두 JSON 글자다
+
+// 화면 → 서버
+export type OmokClientMessage =
+  // 대기 줄에 들어간다. 2명이 모이면 두 사람 모두 MATCHED를 받는다
+  | { type: 'MATCH' }
+  // 내 색으로 돌 두기. 판 번호·색은 보내지 않는다 (서버가 회원 번호로 찾는다)
+  | { type: 'MOVE'; row: number; col: number }
+  // 내가 지고 상대가 이긴다
+  | { type: 'RESIGN' }
+  // 방금 둔 내 수를 무르자고 상대에게 요청한다 / 받은 요청에 답한다
+  | { type: 'UNDO_REQUEST' }
+  | { type: 'UNDO_ACCEPT' }
+  | { type: 'UNDO_REJECT' }
+
+// 서버가 보내는 오목 에러 코드 (백엔드 ErrorCode의 OMOK_ 구역). 문자열로 비교하는 곳의 오타를 typecheck가 잡는다
+export type OmokErrorCode =
+  | 'OMOK_GAME_NOT_FOUND_EXCEPTION'
+  | 'OMOK_GAME_OVER_EXCEPTION'
+  | 'OMOK_NOT_YOUR_TURN_EXCEPTION'
+  | 'OMOK_OUT_OF_BOARD_EXCEPTION'
+  | 'OMOK_ALREADY_PLACED_EXCEPTION'
+  | 'OMOK_NOTHING_TO_UNDO_EXCEPTION'
+  | 'OMOK_ALREADY_PLAYING_EXCEPTION'
+  | 'OMOK_ALREADY_WAITING_EXCEPTION'
+  | 'OMOK_NOT_PLAYER_EXCEPTION'
+  | 'OMOK_NOT_PLAYING_EXCEPTION'
+  | 'OMOK_UNDO_ALREADY_REQUESTED_EXCEPTION'
+  | 'OMOK_UNDO_NOT_REQUESTED_EXCEPTION'
+
+// 서버 → 화면
+export type OmokServerMessage =
+  // 매칭됨. 판은 이때 만들어져 흑의 첫 수 마감(deadline)이 이미 흐른다. 판 모양은 없다 (빈 판, version 0)
+  | { type: 'MATCHED'; gameId: string; stone: Stone; deadline: string }
+  // 판이 바뀌었다 (돌 두기·시간 초과·기권·무르기). 판 전체가 온다
+  | { type: 'BOARD'; game: OmokGame }
+  // 내 요청이 규칙에 맞지 않았다. 보낸 사람에게만 온다
+  | { type: 'ERROR'; code: OmokErrorCode; message: string }
+
+// 접속 주소. 개발은 VITE_API_BASE_URL(http://localhost:8080)을 ws://로 바꾸고,
+// 배포는 이 값이 비어 있어 지금 페이지 주소(https://teum.it.kr → wss://)를 쓴다.
+// 브라우저 WebSocket은 Authorization 헤더를 붙일 수 없어서 Access Token을 주소에 붙인다 (서버 OmokHandshakeInterceptor가 확인)
+function toSocketUrl(accessToken: string) {
+  const url = new URL(
+    '/ws',
+    import.meta.env.VITE_API_BASE_URL || window.location.origin,
+  )
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
+  url.searchParams.set('token', accessToken)
+  return url.toString()
+}
+
+// 연결을 연다. 열리면 resolve, 열리기 전에 실패하면(토큰 거절·서버 꺼짐) reject
+export function openOmokSocket(accessToken: string): Promise<WebSocket> {
+  return new Promise((resolve, reject) => {
+    const socket = new WebSocket(toSocketUrl(accessToken))
+    socket.onopen = () => resolve(socket)
+    socket.onerror = () => reject(new Error('오목 서버에 연결하지 못했습니다.'))
+  })
+}
+
+export function sendOmokMessage(socket: WebSocket, message: OmokClientMessage) {
+  socket.send(JSON.stringify(message))
+}
+
+// 받은 글자를 메시지로 바꾼다. 서버가 보낸 것만 오므로 모양은 type으로만 가른다
+export function toOmokServerMessage(data: string): OmokServerMessage {
+  return JSON.parse(data) as OmokServerMessage
+}
