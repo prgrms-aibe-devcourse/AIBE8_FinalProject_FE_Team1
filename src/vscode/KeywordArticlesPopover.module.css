@@ -17,11 +17,10 @@
   line-height: 19px;
 }
 
-/* 맨 위 선언 줄. VSCode hover의 코드 블록처럼 본문과 같은 배경, 아래에 가는 구분선 */
+/* 맨 위 선언 줄. 구분선 없이 글 목록과 한 덩어리로 이어 보인다 */
 .header {
   flex-shrink: 0;
-  padding: 4px 8px;
-  border-bottom: 1px solid #454545;
+  padding: 4px 8px 0;
 }
 
 .list {
