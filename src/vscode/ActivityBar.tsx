@@ -25,6 +25,8 @@ type ActivityBarProps = {
   accountName: string | undefined
   // 마이페이지 탭 열기
   onOpenMyPage: () => void
+  // 계정 메뉴 Subscribed Keywords: 키워드 파일(subscription/keywords)을 연다 (#177)
+  onOpenSubscribedKeywords: () => void
   // 로그아웃
   onSignOut: () => void
 }
@@ -87,6 +89,7 @@ export function ActivityBar({
   isSignedIn,
   accountName,
   onOpenMyPage,
+  onOpenSubscribedKeywords,
   onSignOut,
 }: ActivityBarProps) {
   const [openMenu, setOpenMenu] = useState<BottomMenu>()
@@ -177,6 +180,7 @@ export function ActivityBar({
                   onSignInWithGoogle,
                   accountName,
                   onOpenMyPage,
+                  onOpenSubscribedKeywords,
                   onSignOut,
                 })
               : getManageMenuItems(shortcut, {
@@ -229,7 +233,7 @@ function ActivityItem({
 // 계정 메뉴 (와이어프레임 P-08)
 // - 비로그인(P-08a): Sign in with Email / Google / Sign Up
 // - 로그인(P-08b): VSCode Accounts 메뉴의 '계정 (GitHub) >'처럼 닉네임 줄 하나, 마우스를 올리면 하위 메뉴.
-//   Subscribed Keywords(#78)·Friends(#81)는 그 화면이 생기면 연결한다
+//   Subscribed Keywords는 키워드 파일을 연다 (#177). Friends(#81)는 그 화면이 생기면 연결한다
 function getAccountsMenuItems(
   actions: Pick<
     ActivityBarProps,
@@ -238,6 +242,7 @@ function getAccountsMenuItems(
     | 'onSignInWithGoogle'
     | 'accountName'
     | 'onOpenMyPage'
+    | 'onOpenSubscribedKeywords'
     | 'onSignOut'
   >,
 ): ContextMenuItem[] {
@@ -248,7 +253,10 @@ function getAccountsMenuItems(
         label: actions.accountName,
         submenu: [
           { label: 'My Page', onSelect: actions.onOpenMyPage },
-          { label: 'Subscribed Keywords' },
+          {
+            label: 'Subscribed Keywords',
+            onSelect: actions.onOpenSubscribedKeywords,
+          },
           { label: 'Friends' },
           'separator',
           { label: 'Sign Out', onSelect: actions.onSignOut },

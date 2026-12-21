@@ -15,12 +15,16 @@ import {
   type GeekNews,
 } from '../domains/techfeed/techFeedFiles'
 import type { HackerNewsItems } from '../api/techFeed'
+import type { KeywordGroup } from '../api/news'
+import { toKeywordFile } from '../domains/news/keywordFile'
+import { toNewsCodeStyle } from './newsCodeStyles'
 import { toNewsFileContentByPath } from './newsFileContent'
 import { FileIcon } from './FileIcon'
 import { getFileType } from './fileTypes'
 import {
   NewsEditor,
   type CursorPosition,
+  type EditorBreakpoints,
   type SearchReveal,
 } from './NewsEditor'
 import type { AgentTab } from './SecondarySideBar'
@@ -60,6 +64,12 @@ type EditorAreaProps = {
   subscribedNews: SubscribedNews
   // 구독한 키워드 기사 파일을 끝까지 스크롤하면 다음 20개를 불러온다
   onLoadMoreSubscribedNews: () => void
+  // 키워드 파일(subscription/keywords, #177)에 보일 카테고리별 키워드
+  keywordGroups: KeywordGroup[]
+  // 내가 구독한 키워드 id. 이 키워드 줄에 점(브레이크포인트)이 찍힌다. 비로그인이면 비어 있다
+  subscribedKeywordIds: Set<number>
+  // 키워드 줄 옆 점 자리를 누르면 그 키워드를 구독하거나 해제한다 (useKeywordFile)
+  onToggleKeywordSubscription: (keywordId: number) => void
   // 기술 블로그 회사 파일(toss.tsx 등)에 보여줄 회사와 글
   techBlogCompanies: TechBlogCompany[]
   // 회사 파일을 끝까지 스크롤하면 그 회사의 다음 20개를 불러온다
@@ -96,6 +106,9 @@ export function EditorArea({
   onLoadMoreNews,
   subscribedNews,
   onLoadMoreSubscribedNews,
+  keywordGroups,
+  subscribedKeywordIds,
+  onToggleKeywordSubscription,
   techBlogCompanies,
   onLoadMoreTechBlog,
   geekNews,
@@ -138,6 +151,9 @@ export function EditorArea({
           onLoadMoreNews={onLoadMoreNews}
           subscribedNews={subscribedNews}
           onLoadMoreSubscribedNews={onLoadMoreSubscribedNews}
+          keywordGroups={keywordGroups}
+          subscribedKeywordIds={subscribedKeywordIds}
+          onToggleKeywordSubscription={onToggleKeywordSubscription}
           techBlogCompanies={techBlogCompanies}
           onLoadMoreTechBlog={onLoadMoreTechBlog}
           geekNews={geekNews}
@@ -163,6 +179,9 @@ type FileEditorProps = {
   onLoadMoreNews: (category: string) => void
   subscribedNews: SubscribedNews
   onLoadMoreSubscribedNews: () => void
+  keywordGroups: KeywordGroup[]
+  subscribedKeywordIds: Set<number>
+  onToggleKeywordSubscription: (keywordId: number) => void
   techBlogCompanies: TechBlogCompany[]
   onLoadMoreTechBlog: (sourceId: number) => void
   geekNews: GeekNews
@@ -189,6 +208,9 @@ function FileEditor({
   onLoadMoreNews,
   subscribedNews,
   onLoadMoreSubscribedNews,
+  keywordGroups,
+  subscribedKeywordIds,
+  onToggleKeywordSubscription,
   techBlogCompanies,
   onLoadMoreTechBlog,
   geekNews,
@@ -208,6 +230,8 @@ function FileEditor({
   const isSubscribedNewsFile = path === layout.subscribedNewsFilePath
   const isGeekNewsFile = path === layout.geekNewsFilePath
   const isHackerNewsFile = path === layout.hackerNewsFilePath
+  // 키워드 파일(#177)인지. 위장 없이 처음부터 키워드 목록이 보이고, 줄 옆을 눌러 구독한다
+  const isKeywordFile = path === layout.keywordFilePath
   // 위장 코드 + Z 키로 보는 파일인지: 뉴스 카테고리 파일, 구독한 키워드 기사 파일, 기술 블로그 파일, 테크 피드 파일
   const isNewsFile =
     newsCategory !== undefined ||
@@ -242,6 +266,7 @@ function FileEditor({
       {
         newsCategories,
         subscribedNews,
+        keywordGroups,
         techBlogCompanies,
         geekNews,
         hackerNews,
@@ -272,6 +297,33 @@ function FileEditor({
       return HACKER_NEWS_TOP_VARIABLE_NAME
     }
     return REALTIME_NEWS_VARIABLE_NAME
+  }
+
+  // 키워드 파일의 브레이크포인트: 구독한 키워드 줄에 점을 찍고, 키워드 줄을 누르면 그 키워드를 구독, 해제한다.
+  // 줄 번호와 키워드 id는 파일 글을 만드는 함수(toKeywordFile)가 같이 돌려준다. 키워드 파일이 아니면 undefined
+  const toBreakpoints = (): EditorBreakpoints | undefined => {
+    if (!isKeywordFile) {
+      return undefined
+    }
+    const { keywordLines } = toKeywordFile(
+      keywordGroups,
+      newsCategories,
+      toNewsCodeStyle(path),
+    )
+    return {
+      lines: keywordLines
+        .filter((line) => subscribedKeywordIds.has(line.keywordId))
+        .map((line) => line.lineNumber),
+      targetLines: keywordLines.map((line) => line.lineNumber),
+      onToggle: (lineNumber) => {
+        const keywordLine = keywordLines.find(
+          (line) => line.lineNumber === lineNumber,
+        )
+        if (keywordLine) {
+          onToggleKeywordSubscription(keywordLine.keywordId)
+        }
+      },
+    }
   }
 
   // 끝까지 스크롤하면 다음 20개를 불러올 함수. HN은 더 불러올 글이 없어 undefined
@@ -322,6 +374,7 @@ function FileEditor({
           colorTheme={colorTheme}
           isReadOnly={
             isNewsFile ||
+            isKeywordFile ||
             policyDocument !== undefined ||
             projectFile !== undefined
           }
@@ -340,6 +393,8 @@ function FileEditor({
           onScrollToEnd={isShowingNews ? toLoadMore() : undefined}
           // 기술 블로그 요약(content)은 150자까지라 회사 파일에서만 긴 줄을 접어서 보여 준다
           wordWrap={techBlogCompany !== undefined}
+          // 키워드 파일에서만 줄 번호 옆 점(브레이크포인트)을 찍고 누를 수 있다. 다른 파일은 undefined라 지금과 같다
+          breakpoints={toBreakpoints()}
         />
       </div>
     </>
