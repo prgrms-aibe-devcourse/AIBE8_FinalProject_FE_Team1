@@ -102,6 +102,7 @@ src/
 ├── api/        서버 요청 함수 (client.ts — 팀장, <도메인>.ts — 각자). 서버 API가 없으면 여기서만 더미를 돌려준다
 ├── vscode/     VSCode 부품 — 탭·에디터·터미널·Quick Pick·모달 틀 등 화면 컴포넌트 전부. 팀장만 수정
 ├── domains/    부품에 채울 내용 — 데이터 받아 오기(훅), 파일 내용 만들기, 탐색기 파일 경로, 터미널 명령어
+├── shared/     vscode/와 domains/가 같이 쓰는 화면 아닌 코드 (newsCodeStyles, useStoredState)
 └── styles/     VSCode 색 변수 (theme.css)
 ```
 

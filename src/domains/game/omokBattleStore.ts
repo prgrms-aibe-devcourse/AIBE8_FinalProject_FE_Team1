@@ -1,5 +1,12 @@
 import { reissueAccessToken, toErrorResponse } from '../../api/client'
-import type { OmokGame, Position, Stone } from '../../api/game'
+import {
+  getMyOmokRecord,
+  type MyOmokRecord,
+  type OmokGame,
+  type OmokPlayer,
+  type Position,
+  type Stone,
+} from '../../api/game'
 import {
   openOmokSocket,
   sendOmokMessage,
@@ -25,24 +32,36 @@ export type OmokBattleState = {
   game: OmokGame | undefined
   // 서버가 정해 준 내 색. 매칭 전에는 undefined
   myStone: Stone | undefined
-  // 판 아래에 보여 줄 문장 (서버 ERROR, 연결 실패)
+  // [대전 찾기]를 누른 시각과 매칭된 시각 (Date.now). 매칭 화면의 "00:12"를 센다
+  waitingStartedAt: number | undefined
+  matchedAt: number | undefined
+  // 이 판 두 대국자의 닉네임과 전적 (MATCHED에 온다). 매칭 전에는 undefined
+  players: Record<Stone, OmokPlayer> | undefined
+  // 내 닉네임·전적·최근 대국. 비로그인이거나 받기 전이면 undefined
+  myRecord: MyOmokRecord | undefined
+  // 판 아래에 보여 줄 문장 (서버 ERROR, 연결 실패, 다시 연결하는 중)
   errorMessage: string
-  // 이미 다른 대국 중이라 매칭이 거절됐는지. 새로고침해 화면이 판을 잃어버린 경우다.
-  // 이때는 판 모양을 다시 받을 방법이 아직 없어서(BE #178) 기권으로 끝내고 새로 찾게 한다
-  isStuckInOtherGame: boolean
 }
 
 const BOARD_SIZE = 15
 // 화면이 들고 있는 판이 서버에서는 이미 끝났거나(끊긴 사이 끝남, 서버 재시작) 연결이 끊겼을 때 보여 줄 문장
 const LOST_GAME_MESSAGE =
   '대국이 끝났거나 연결이 끊겼습니다. 새 대전을 찾아 주세요.'
+// 두는 중에 연결이 끊겨 다시 연결하는 동안 보여 줄 문장
+const RECONNECTING_MESSAGE = '연결이 끊겨 다시 연결하는 중입니다.'
+// 서버는 두는 중에 끊긴 사람을 30초 동안 기다린다 (BE #178 OmokGame.RECONNECT_TIME). 그동안 이 간격으로 다시 연결해 본다
+const RECONNECT_WAIT_MS = 30_000
+const RECONNECT_INTERVAL_MS = 3_000
 
 const INITIAL_STATE: OmokBattleState = {
   phase: 'idle',
   game: undefined,
   myStone: undefined,
+  waitingStartedAt: undefined,
+  matchedAt: undefined,
+  players: undefined,
+  myRecord: undefined,
   errorMessage: '',
-  isStuckInOtherGame: false,
 }
 
 let state = INITIAL_STATE
@@ -71,8 +90,8 @@ export function getOmokBattleState() {
   return state
 }
 
-// 매칭 직후의 빈 판. 서버가 만든 판과 같다 (흑 차례, 마감은 MATCHED에 온 값, version 0)
-function toEmptyGame(gameId: string, deadline: string): OmokGame {
+// 빈 판. 매칭 직후에는 서버가 만든 판과 같다 (흑 차례, 마감은 MATCHED에 온 값, version 0)
+function toEmptyGame(gameId: string, deadline: string | null): OmokGame {
   return {
     id: gameId,
     size: BOARD_SIZE,
@@ -90,8 +109,13 @@ function toEmptyGame(gameId: string, deadline: string): OmokGame {
     version: 0,
     undoRequestedBy: null,
     undoRejected: false,
+    reconnectDeadlines: {},
+    disconnected: false,
   }
 }
+
+// 대전 찾기 전·매칭 중에 카드 뒤로 보여 줄 빈 판 (둘 수 없다)
+export const LOBBY_GAME = toEmptyGame('', null)
 
 // 받은 판을 쓸지 정한다 (BE #259). 편지 두 개의 도착 순서가 바뀌면 옛 판이 늦게 온다.
 // - 같은 판이면 가진 것보다 version이 클 때만 쓴다
@@ -112,6 +136,8 @@ function handleMessage(message: OmokServerMessage) {
     setState({
       phase: 'matched',
       myStone: message.stone,
+      matchedAt: Date.now(),
+      players: { BLACK: message.black, WHITE: message.white },
       game: hasNewerBoard
         ? state.game
         : toEmptyGame(message.gameId, message.deadline),
@@ -125,31 +151,77 @@ function handleMessage(message: OmokServerMessage) {
     }
     return
   }
+  // 다시 접속하면 서버가 판 전체를 준다. 내 색과 두 대국자를 받고, 판은 받은 것으로 이어서 둔다.
+  // 서버는 판(BOARD)을 먼저 보내고, 그사이 상대가 두면 RESUMED의 판이 가진 판보다 옛것일 수 있다. 그때는 가진 판을 둔다
+  if (message.type === 'RESUMED') {
+    const current = state.game
+    const isOlder =
+      current?.id === message.game.id && message.game.version < current.version
+    setState({
+      phase: 'matched',
+      myStone: message.stone,
+      players: { BLACK: message.black, WHITE: message.white },
+      game: isOlder ? current : message.game,
+      errorMessage: '',
+    })
+    return
+  }
   // 두는 중인 줄 알았는데 서버는 대국 중이 아니라고 한다: 판을 놓고 처음 화면에서 새 대전을 찾게 한다
-  const isGameLost =
-    message.code === 'OMOK_NOT_PLAYING_EXCEPTION' ||
-    message.code === 'OMOK_GAME_OVER_EXCEPTION'
-  if (isGameLost && state.game?.status === 'PLAYING') {
+  if (
+    message.code === 'OMOK_NOT_PLAYING_EXCEPTION' &&
+    state.game?.status === 'PLAYING'
+  ) {
     setState({ ...INITIAL_STATE, errorMessage: LOST_GAME_MESSAGE })
     return
   }
-  const isStuckInOtherGame = message.code === 'OMOK_ALREADY_PLAYING_EXCEPTION'
+  // 대국 중에 [대전 찾기]를 눌렀다. 접속하자마자 온 RESUMED로 그 판을 이미 보고 있으니 알릴 것이 없다
+  if (
+    message.code === 'OMOK_ALREADY_PLAYING_EXCEPTION' &&
+    state.game?.status === 'PLAYING'
+  ) {
+    return
+  }
   setState({
     // 매칭이 거절되면 기다리던 화면을 처음 화면으로 되돌린다
-    phase: isStuckInOtherGame ? 'idle' : state.phase,
+    phase:
+      message.code === 'OMOK_ALREADY_PLAYING_EXCEPTION' ? 'idle' : state.phase,
     errorMessage: message.message,
-    isStuckInOtherGame,
   })
 }
 
-// 연결이 끊기면(서버 재시작, 네트워크) 대기 중이던 매칭은 서버가 지운다.
-// 두는 중이던 판은 화면이 다시 받을 방법이 아직 없어서(BE #178) 판을 놓고 처음 화면으로 돌아간다.
+// 연결이 끊기면(서버 재시작, 네트워크) 대기 중이던 매칭은 서버가 지운다. 처음 화면으로 돌아간다.
+// 두는 중이었으면 서버가 30초 동안 기다리므로 그동안 다시 연결해 본다. 연결되면 서버가 RESUMED로 판 전체를 준다 (BE #178).
 // 끝난 판은 결과를 볼 수 있게 그대로 둔다
 function handleClose() {
   socket = undefined
-  if (state.game?.status === 'PLAYING' || state.phase === 'waiting') {
+  if (state.phase === 'waiting') {
     setState({ ...INITIAL_STATE, errorMessage: LOST_GAME_MESSAGE })
+    return
   }
+  if (state.game?.status !== 'PLAYING') {
+    return
+  }
+  setState({ errorMessage: RECONNECTING_MESSAGE })
+  reconnectUntil(Date.now() + RECONNECT_WAIT_MS, connectionGeneration)
+}
+
+// 끊긴 직후에는 네트워크가 아직 돌아오지 않았을 수 있어서, 서버가 기다려 주는 동안 간격을 두고 다시 연결해 본다.
+// 그때까지 연결하지 못하면 서버에서는 이미 진 판이라 판을 놓고 처음 화면으로 돌아간다
+function reconnectUntil(giveUpAt: number, generation: number) {
+  connect().catch(() => {
+    // 기다리는 사이 회원이 바뀌었으면(resetOmokBattle) 이미 판을 비웠다
+    if (generation !== connectionGeneration) {
+      return
+    }
+    if (Date.now() + RECONNECT_INTERVAL_MS >= giveUpAt) {
+      setState({ ...INITIAL_STATE, errorMessage: LOST_GAME_MESSAGE })
+      return
+    }
+    setTimeout(
+      () => reconnectUntil(giveUpAt, generation),
+      RECONNECT_INTERVAL_MS,
+    )
+  })
 }
 
 // 연결이 없으면 연다. Access Token은 15분이라, 열기 직전에 새로 받아 접속 때 거절되지 않게 한다.
@@ -197,25 +269,42 @@ async function send(message: OmokClientMessage) {
   }
 }
 
+// 오목 화면이 열릴 때 부른다. 새로고침 전에 두던 대국이 서버에 있으면, 접속하자마자 RESUMED로 그 판을 받는다.
+// 대국이 없으면 서버는 아무것도 보내지 않는다. 로그인하지 않았거나 서버에 닿지 못하면 조용히 넘어간다
+// ([대전 찾기]를 누를 때 다시 연결하고 그때 알린다)
+export function resumeOmokBattle() {
+  connect().catch(() => {})
+}
+
 // 대전 찾기. 지금 판을 비워서, 새 판의 BOARD가 MATCHED보다 먼저 와도 받을 수 있게 한다
 export function findOmokMatch() {
   setState({
     phase: 'waiting',
     game: undefined,
     myStone: undefined,
+    waitingStartedAt: Date.now(),
+    matchedAt: undefined,
+    players: undefined,
     errorMessage: '',
-    isStuckInOtherGame: false,
   })
   void send({ type: 'MATCH' })
+}
+
+// 매칭 취소. 화면은 바로 처음 카드로 돌아간다.
+// 취소가 닿기 직전에 이미 매칭됐으면 서버는 그 판을 대국 중으로 보고, 이어서 오는 MATCHED로 그 판이 보인다
+export function cancelOmokMatch() {
+  if (state.phase !== 'waiting') {
+    return
+  }
+  setState({ phase: 'idle', waitingStartedAt: undefined, errorMessage: '' })
+  void send({ type: 'CANCEL' })
 }
 
 export function placeOmokStone({ row, col }: Position) {
   void send({ type: 'MOVE', row, col })
 }
 
-// 판이 없을 때도 보낸다: 새로고침으로 판을 잃었을 때 서버에 남은 대국을 끝낼 수 있게 (isStuckInOtherGame)
 export function resignOmokGame() {
-  setState({ isStuckInOtherGame: false })
   void send({ type: 'RESIGN' })
 }
 
@@ -231,6 +320,22 @@ export function rejectOmokUndo() {
   void send({ type: 'UNDO_REJECT' })
 }
 
+// 내 전적을 다시 받는다. 오목 화면이 열릴 때와 판이 끝날 때 부른다 (useOmokBattle).
+// 비로그인이면 서버가 401을 줘서 undefined로 둔다. 받는 사이 회원이 바뀌었으면(resetOmokBattle) 결과를 버린다
+export async function loadMyOmokRecord() {
+  const generation = connectionGeneration
+  try {
+    const myRecord = await getMyOmokRecord()
+    if (generation === connectionGeneration) {
+      setState({ myRecord })
+    }
+  } catch {
+    if (generation === connectionGeneration) {
+      setState({ myRecord: undefined })
+    }
+  }
+}
+
 // 로그인한 회원이 바뀌면(로그아웃·다른 계정·탈퇴) 부른다. 서버는 접속할 때만 회원을 확인해서,
 // 연결을 열어 두면 다음 사람이 이전 회원으로 두게 된다. 연결을 닫고 판을 비운다
 export function resetOmokBattle() {
@@ -244,4 +349,8 @@ export function resetOmokBattle() {
     socket = undefined
   }
   setState(INITIAL_STATE)
+  // 오목 화면이 열려 있으면 바뀐 회원의 전적을 바로 받는다. 닫혀 있으면 화면이 열릴 때 받는다
+  if (listeners.size > 0) {
+    void loadMyOmokRecord()
+  }
 }

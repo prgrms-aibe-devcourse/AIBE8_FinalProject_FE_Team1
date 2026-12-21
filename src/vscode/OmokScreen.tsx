@@ -1,7 +1,9 @@
 import type { KeyboardEvent } from 'react'
 import type { OmokGame, Position, Stone } from '../api/game'
+import { toRecordText, UNKNOWN_NICKNAME } from '../domains/game/omokRecord'
 import { useOmokBattle } from '../domains/game/useOmokBattle'
 import { OmokBoard } from './OmokBoard'
+import { OmokLobby } from './OmokLobby'
 import styles from './OmokScreen.module.css'
 
 const STONE_LABEL: Record<Stone, string> = { BLACK: '흑', WHITE: '백' }
@@ -22,7 +24,7 @@ function toOpposite(stone: Stone): Stone {
   return stone === 'BLACK' ? 'WHITE' : 'BLACK'
 }
 
-// 결과 한 줄. 예) "흑 승리!", "백 기권승", "흑 시간승", "무승부"
+// 결과 한 줄. 예) "흑 승리!", "백 기권승", "흑 시간승", "백 연결 끊김승", "무승부"
 function toResultText(game: OmokGame) {
   const winner = findWinner(game)
   if (winner === undefined) {
@@ -33,6 +35,9 @@ function toResultText(game: OmokGame) {
   }
   if (game.timedOut) {
     return `${STONE_LABEL[winner]} 시간승`
+  }
+  if (game.disconnected) {
+    return `${STONE_LABEL[winner]} 연결 끊김승`
   }
   return `${STONE_LABEL[winner]} 승리!`
 }
@@ -50,6 +55,9 @@ function toResultDetail(game: OmokGame) {
   if (game.timedOut) {
     return `${loser}이 3번 연속 시간을 넘겼습니다.`
   }
+  if (game.disconnected) {
+    return `${loser}이 연결이 끊긴 뒤 30초 안에 돌아오지 않았습니다.`
+  }
   return `${game.moves.length}수 만에 다섯 개를 이었습니다.`
 }
 
@@ -65,47 +73,16 @@ function countStones(game: OmokGame, stone: Stone) {
 }
 
 // 오목 대전 화면 (#147 → #172 매칭 대전). 웹 페이지 탭과 작은 창에 들어간다.
-// 판이 없으면: 대전 찾기 / 상대 기다리는 중. 판이 있으면 위쪽: 차례·남은 시간·버튼 / 가운데: 바둑판(+ 결과 팝업) / 오른쪽: 대국자·기보·설정.
+// 판이 없으면: 처음 화면(OmokLobby). 판이 있으면 위쪽: 차례·남은 시간·버튼 / 가운데: 바둑판(+ 결과 팝업) / 오른쪽: 대국자·기보·설정.
 // 들어간 칸의 크기에 맞춰 모양이 바뀐다 (#148, OmokScreen.module.css의 @container).
 // 연결과 판은 omokBattleStore에 있어서 탭과 작은 창을 오가도 같은 판이 이어진다
 export function OmokScreen() {
   const omok = useOmokBattle()
   const { game, myStone } = omok
 
-  // 판이 없을 때: 대전 찾기 전이거나 상대를 기다리는 중
-  if (game === undefined) {
-    return (
-      <div className={styles.loading}>
-        {/* [React] 조건 ? A : B: 기다리는 중이면 안내, 아니면 [대전 찾기] */}
-        {omok.phase === 'waiting' ? (
-          <p>상대를 기다리는 중...</p>
-        ) : (
-          <>
-            <p>
-              로그인한 사람끼리 실시간으로 둡니다. 먼저 들어온 사람이 흑입니다.
-            </p>
-            <button
-              type="button"
-              className={`${styles.button} ${styles.primary}`}
-              onClick={omok.findMatch}
-            >
-              대전 찾기
-            </button>
-          </>
-        )}
-        <p className={styles.errorMessage}>{omok.errorMessage}</p>
-        {/* 새로고침해서 판을 잃었는데 서버에 대국이 남아 있으면, 기권으로 끝내고 새로 찾을 수 있게 한다 */}
-        {omok.isStuckInOtherGame && (
-          <button
-            type="button"
-            className={`${styles.button} ${styles.warn}`}
-            onClick={omok.resignLostGame}
-          >
-            진행 중인 대국 기권하기
-          </button>
-        )}
-      </div>
-    )
+  // 판이 없을 때, 그리고 매칭 직후 잠깐: 처음 화면 (대국 상대 찾기 → 찾는 중 → 찾았습니다, #183)
+  if (game === undefined || omok.isMatchFoundShown) {
+    return <OmokLobby omok={omok} />
   }
 
   const winner = findWinner(game)
@@ -135,6 +112,12 @@ export function OmokScreen() {
                 <span className={`${styles.dot} ${styles[game.turn]}`} />
                 {omok.isMyTurn ? '내 차례' : '상대 차례'}
                 <span className={styles.count}>{omok.remainingSeconds}초</span>
+                {/* [React] &&: 상대 연결이 끊겼을 때만. 이 시간 안에 돌아오지 않으면 내가 이긴다 */}
+                {omok.opponentReconnectSeconds !== undefined && (
+                  <span className={styles.count}>
+                    상대 연결 끊김 {omok.opponentReconnectSeconds}초
+                  </span>
+                )}
               </>
             ) : (
               <b>{toResultText(game)}</b>
@@ -248,8 +231,20 @@ export function OmokScreen() {
                   className={`${styles.player} ${omok.isPlaying && game.turn === stone ? styles.activePlayer : ''}`}
                 >
                   <span className={`${styles.dot} ${styles[stone]}`} />
-                  {STONE_LABEL[stone]}
-                  {stone === myStone && ' (나)'}
+                  {/* 닉네임과 전적은 MATCHED에 온다 (#186). 이 판을 두기 전 기준 */}
+                  <div className={styles.playerInfo}>
+                    <span className={styles.playerName}>
+                      {omok.players === undefined
+                        ? STONE_LABEL[stone]
+                        : (omok.players[stone].nickname ?? UNKNOWN_NICKNAME)}
+                      {stone === myStone && ' (나)'}
+                    </span>
+                    {omok.players !== undefined && (
+                      <span className={styles.playerRecord}>
+                        {toRecordText(omok.players[stone])}
+                      </span>
+                    )}
+                  </div>
                   <span className={styles.stoneCount}>
                     {countStones(game, stone)}개
                   </span>

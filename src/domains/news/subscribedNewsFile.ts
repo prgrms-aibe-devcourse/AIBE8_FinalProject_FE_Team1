@@ -1,5 +1,5 @@
 import type { NewsArticle } from '../../api/news'
-import { toComment, type NewsCodeStyle } from '../../vscode/newsCodeStyles'
+import { toComment, type NewsCodeStyle } from '../../shared/newsCodeStyles'
 import { toArticleFields } from './toNewsFileContent'
 
 // 구독한 키워드 기사 파일은 뉴스 폴더 안 subscription 폴더에 하나 있다 (KEYWORD-05, #173).

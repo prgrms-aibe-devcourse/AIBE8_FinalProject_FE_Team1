@@ -1,4 +1,4 @@
-import { toNewsCodeStyle, type NewsCodeStyle } from './newsCodeStyles'
+import { toNewsCodeStyle, type NewsCodeStyle } from '../shared/newsCodeStyles'
 import {
   getNodeName,
   getParentPath,

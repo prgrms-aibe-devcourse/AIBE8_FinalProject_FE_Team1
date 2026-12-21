@@ -3,7 +3,12 @@
   "plugins": ["react", "typescript", "oxc"],
   "rules": {
     "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }],
+    "react/only-export-components": [
+      "warn",
+      {
+        "allowConstantExport": true
+      }
+    ],
     "typescript/no-explicit-any": "error",
     "typescript/ban-ts-comment": "error",
     "eslint/no-unused-vars": "error",
@@ -19,7 +24,46 @@
   "overrides": [
     {
       "files": ["src/api/**"],
-      "rules": { "eslint/no-restricted-globals": "off" }
+      "rules": {
+        "eslint/no-restricted-globals": "off"
+      }
+    },
+    {
+      "files": ["src/domains/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/vscode/*",
+                  "!**/vscode/terminalCommand",
+                  "!**/vscode/terminalHelp",
+                  "!**/vscode/quickInputStep"
+                ],
+                "message": "도메인이 vscode/에서 가져다 쓰는 것은 부품 모양(terminalCommand·terminalHelp·quickInputStep)뿐이다. 화면과 상관없는 공용 코드는 src/shared/에 둔다 (CONVENTION.md)"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/shared/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/vscode/*", "**/domains/**"],
+                "message": "shared/는 vscode/와 domains/가 같이 쓰는 곳이라 둘 다 가져다 쓰지 않는다 (CONVENTION.md)"
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }

@@ -7,7 +7,7 @@ import {
   toComment,
   type ArticleField,
   type NewsCodeStyle,
-} from '../../vscode/newsCodeStyles'
+} from '../../shared/newsCodeStyles'
 
 // 테크 피드 파일은 탐색기의 techfeed 폴더 안 언어별 폴더(ko·en)에 하나씩 있다 (요구사항 FEED-01, 서비스 정책 POL-FEED-10).
 // 파일 경로는 폴더 구조 테마마다 달라서 vscode/workspaceLayout.ts가 정한다 (#137)
