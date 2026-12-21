@@ -71,8 +71,8 @@ export function getOmokBattleState() {
   return state
 }
 
-// 매칭 직후의 빈 판. 서버가 만든 판과 같다 (흑 차례, 마감은 MATCHED에 온 값, version 0)
-function toEmptyGame(gameId: string, deadline: string): OmokGame {
+// 빈 판. 매칭 직후에는 서버가 만든 판과 같다 (흑 차례, 마감은 MATCHED에 온 값, version 0)
+function toEmptyGame(gameId: string, deadline: string | null): OmokGame {
   return {
     id: gameId,
     size: BOARD_SIZE,
@@ -92,6 +92,9 @@ function toEmptyGame(gameId: string, deadline: string): OmokGame {
     undoRejected: false,
   }
 }
+
+// 대전 찾기 전·매칭 중에 카드 뒤로 보여 줄 빈 판 (둘 수 없다)
+export const LOBBY_GAME = toEmptyGame('', null)
 
 // 받은 판을 쓸지 정한다 (BE #259). 편지 두 개의 도착 순서가 바뀌면 옛 판이 늦게 온다.
 // - 같은 판이면 가진 것보다 version이 클 때만 쓴다
@@ -207,6 +210,16 @@ export function findOmokMatch() {
     isStuckInOtherGame: false,
   })
   void send({ type: 'MATCH' })
+}
+
+// 매칭 취소. 화면은 바로 처음 카드로 돌아간다.
+// 취소가 닿기 직전에 이미 매칭됐으면 서버는 그 판을 대국 중으로 보고, 이어서 오는 MATCHED로 그 판이 보인다
+export function cancelOmokMatch() {
+  if (state.phase !== 'waiting') {
+    return
+  }
+  setState({ phase: 'idle', errorMessage: '' })
+  void send({ type: 'CANCEL' })
 }
 
 export function placeOmokStone({ row, col }: Position) {
