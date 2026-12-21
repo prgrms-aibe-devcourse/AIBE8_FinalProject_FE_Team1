@@ -1,5 +1,6 @@
 import type { KeyboardEvent } from 'react'
 import type { OmokGame, Position, Stone } from '../api/game'
+import { toRecordText, UNKNOWN_NICKNAME } from '../domains/game/omokRecord'
 import { useOmokBattle } from '../domains/game/useOmokBattle'
 import { OmokBoard } from './OmokBoard'
 import { OmokLobby } from './OmokLobby'
@@ -218,8 +219,20 @@ export function OmokScreen() {
                   className={`${styles.player} ${omok.isPlaying && game.turn === stone ? styles.activePlayer : ''}`}
                 >
                   <span className={`${styles.dot} ${styles[stone]}`} />
-                  {STONE_LABEL[stone]}
-                  {stone === myStone && ' (나)'}
+                  {/* 닉네임과 전적은 MATCHED에 온다 (#186). 이 판을 두기 전 기준 */}
+                  <div className={styles.playerInfo}>
+                    <span className={styles.playerName}>
+                      {omok.players === undefined
+                        ? STONE_LABEL[stone]
+                        : (omok.players[stone].nickname ?? UNKNOWN_NICKNAME)}
+                      {stone === myStone && ' (나)'}
+                    </span>
+                    {omok.players !== undefined && (
+                      <span className={styles.playerRecord}>
+                        {toRecordText(omok.players[stone])}
+                      </span>
+                    )}
+                  </div>
                   <span className={styles.stoneCount}>
                     {countStones(game, stone)}개
                   </span>

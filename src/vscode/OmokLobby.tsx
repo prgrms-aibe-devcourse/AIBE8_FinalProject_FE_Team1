@@ -1,7 +1,9 @@
 import type { Stone } from '../api/game'
 import { LOBBY_GAME } from '../domains/game/omokBattleStore'
+import { UNKNOWN_NICKNAME } from '../domains/game/omokRecord'
 import type { OmokBattle } from '../domains/game/useOmokBattle'
 import { OmokBoard } from './OmokBoard'
+import { OmokRecordPanel } from './OmokRecordPanel'
 import styles from './OmokLobby.module.css'
 
 const STONE_LABEL: Record<Stone, string> = { BLACK: '흑', WHITE: '백' }
@@ -19,7 +21,7 @@ type OmokLobbyProps = {
 }
 
 // 오목 대전 처음 화면 (#183). 판이 없을 때와, 매칭 직후 판으로 넘어가기 전 잠깐 보인다.
-// 위: 제목·안내 / 왼쪽: 빈 판 / 오른쪽: "대국" 카드 (대국 상대 찾기 → 상대를 찾는 중 → 상대를 찾았습니다)
+// 위: 제목·안내 / 왼쪽: 빈 판 / 오른쪽: "대국" 카드 (대국 상대 찾기 → 상대를 찾는 중 → 상대를 찾았습니다), 그 아래 내 전적 카드 (#186)
 export function OmokLobby({ omok }: OmokLobbyProps) {
   return (
     <div className={styles.omokLobby}>
@@ -45,6 +47,9 @@ export function OmokLobby({ omok }: OmokLobbyProps) {
               <h2 className={styles.cardTitle}>대국</h2>
               <MatchPanel omok={omok} />
             </section>
+            <section className={`${styles.card} ${styles.recordCard}`}>
+              <OmokRecordPanel myRecord={omok.myRecord} />
+            </section>
           </div>
         </div>
       </div>
@@ -54,8 +59,12 @@ export function OmokLobby({ omok }: OmokLobbyProps) {
 
 // "대국" 카드 안. 상대를 찾았으면 → 찾는 중이면 → 아니면 [대국 상대 찾기] 순서로 고른다
 function MatchPanel({ omok }: OmokLobbyProps) {
-  // 매칭 직후: 초록 상자 + 기다린 시간(멈춤) + 내 색
+  // 매칭 직후: 초록 상자 + 기다린 시간(멈춤) + 상대 닉네임
   if (omok.isMatchFoundShown) {
+    const opponent =
+      omok.myStone === undefined || omok.players === undefined
+        ? undefined
+        : omok.players[omok.myStone === 'BLACK' ? 'WHITE' : 'BLACK']
     return (
       <>
         <div className={`${styles.status} ${styles.found}`} role="status">
@@ -68,9 +77,11 @@ function MatchPanel({ omok }: OmokLobbyProps) {
             {toClockText(omok.waitingSeconds)}
           </span>
         </div>
-        {omok.myStone !== undefined && (
+        {/* [React] &&: MATCHED에 상대 정보가 왔을 때만. 내 색도 함께 알려 준다 */}
+        {opponent !== undefined && omok.myStone !== undefined && (
           <p className={styles.caption}>
-            {STONE_LABEL[omok.myStone]}으로 둡니다.
+            상대: {opponent.nickname ?? UNKNOWN_NICKNAME} · 나는{' '}
+            {STONE_LABEL[omok.myStone]}
           </p>
         )}
       </>

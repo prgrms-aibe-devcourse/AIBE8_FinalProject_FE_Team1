@@ -231,6 +231,24 @@
   background: var(--vscode-list-hoverBackground);
 }
 
+/* 대국자 칸의 닉네임(위)과 전적(아래). 긴 닉네임은 말줄임 */
+.playerInfo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.playerName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.playerRecord {
+  color: var(--vscode-descriptionForeground);
+  font-size: 11px;
+}
+
 .stoneCount {
   margin-left: auto;
   color: var(--vscode-descriptionForeground);

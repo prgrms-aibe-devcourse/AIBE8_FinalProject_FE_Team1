@@ -1,5 +1,12 @@
 import { reissueAccessToken, toErrorResponse } from '../../api/client'
-import type { OmokGame, Position, Stone } from '../../api/game'
+import {
+  getMyOmokRecord,
+  type MyOmokRecord,
+  type OmokGame,
+  type OmokPlayer,
+  type Position,
+  type Stone,
+} from '../../api/game'
 import {
   openOmokSocket,
   sendOmokMessage,
@@ -28,6 +35,10 @@ export type OmokBattleState = {
   // [대전 찾기]를 누른 시각과 매칭된 시각 (Date.now). 매칭 화면의 "00:12"를 센다
   waitingStartedAt: number | undefined
   matchedAt: number | undefined
+  // 이 판 두 대국자의 닉네임과 전적 (MATCHED에 온다). 매칭 전에는 undefined
+  players: Record<Stone, OmokPlayer> | undefined
+  // 내 닉네임·전적·최근 대국. 비로그인이거나 받기 전이면 undefined
+  myRecord: MyOmokRecord | undefined
   // 판 아래에 보여 줄 문장 (서버 ERROR, 연결 실패)
   errorMessage: string
   // 이미 다른 대국 중이라 매칭이 거절됐는지. 새로고침해 화면이 판을 잃어버린 경우다.
@@ -46,6 +57,8 @@ const INITIAL_STATE: OmokBattleState = {
   myStone: undefined,
   waitingStartedAt: undefined,
   matchedAt: undefined,
+  players: undefined,
+  myRecord: undefined,
   errorMessage: '',
   isStuckInOtherGame: false,
 }
@@ -121,6 +134,7 @@ function handleMessage(message: OmokServerMessage) {
       phase: 'matched',
       myStone: message.stone,
       matchedAt: Date.now(),
+      players: { BLACK: message.black, WHITE: message.white },
       game: hasNewerBoard
         ? state.game
         : toEmptyGame(message.gameId, message.deadline),
@@ -214,6 +228,7 @@ export function findOmokMatch() {
     myStone: undefined,
     waitingStartedAt: Date.now(),
     matchedAt: undefined,
+    players: undefined,
     errorMessage: '',
     isStuckInOtherGame: false,
   })
@@ -252,6 +267,22 @@ export function rejectOmokUndo() {
   void send({ type: 'UNDO_REJECT' })
 }
 
+// 내 전적을 다시 받는다. 오목 화면이 열릴 때와 판이 끝날 때 부른다 (useOmokBattle).
+// 비로그인이면 서버가 401을 줘서 undefined로 둔다. 받는 사이 회원이 바뀌었으면(resetOmokBattle) 결과를 버린다
+export async function loadMyOmokRecord() {
+  const generation = connectionGeneration
+  try {
+    const myRecord = await getMyOmokRecord()
+    if (generation === connectionGeneration) {
+      setState({ myRecord })
+    }
+  } catch {
+    if (generation === connectionGeneration) {
+      setState({ myRecord: undefined })
+    }
+  }
+}
+
 // 로그인한 회원이 바뀌면(로그아웃·다른 계정·탈퇴) 부른다. 서버는 접속할 때만 회원을 확인해서,
 // 연결을 열어 두면 다음 사람이 이전 회원으로 두게 된다. 연결을 닫고 판을 비운다
 export function resetOmokBattle() {
@@ -265,4 +296,8 @@ export function resetOmokBattle() {
     socket = undefined
   }
   setState(INITIAL_STATE)
+  // 오목 화면이 열려 있으면 바뀐 회원의 전적을 바로 받는다. 닫혀 있으면 화면이 열릴 때 받는다
+  if (listeners.size > 0) {
+    void loadMyOmokRecord()
+  }
 }

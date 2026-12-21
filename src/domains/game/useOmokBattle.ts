@@ -7,6 +7,7 @@ import {
   findOmokMatch,
   getOmokBattleState,
   type OmokBattleState,
+  loadMyOmokRecord,
   placeOmokStone,
   rejectOmokUndo,
   requestOmokUndo,
@@ -85,6 +86,11 @@ export function useOmokBattle() {
 
   const isPlaying = game?.status === 'PLAYING'
 
+  // [React] useEffect + []: 오목 화면이 처음 그려질 때 한 번 내 전적을 받는다
+  useEffect(() => {
+    void loadMyOmokRecord()
+  }, [])
+
   // [React] useEffect + [game]: 판이 바뀔 때마다 실행된다.
   // 내 수든 상대 수든 서버가 보낸 판으로 알게 되므로 소리·결과 팝업도 여기서 정한다
   useEffect(() => {
@@ -102,6 +108,8 @@ export function useOmokBattle() {
       playStoneSound()
     }
     if (previous.status === 'PLAYING' && game.status !== 'PLAYING') {
+      // 끝난 판이 서버 전적에 들어갔으니 다시 받는다
+      void loadMyOmokRecord()
       setIsResultOpen(true)
       setIsResignArmed(false)
       if (isSoundOn && !game.resigned) {

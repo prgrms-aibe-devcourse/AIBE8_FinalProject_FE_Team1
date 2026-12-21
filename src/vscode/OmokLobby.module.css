@@ -354,7 +354,8 @@
   }
 
   .header,
-  .board {
+  .board,
+  .recordCard {
     display: none;
   }
 

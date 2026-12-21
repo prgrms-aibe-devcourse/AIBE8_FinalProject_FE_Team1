@@ -1,4 +1,4 @@
-import type { OmokGame, Stone } from './game'
+import type { OmokGame, OmokPlayer, Stone } from './game'
 
 // 오목 대전 WebSocket (백엔드 /ws, BE #174~#259). 서버 요청은 src/api/에서만 한다 (CONVENTION.md Frontend 규칙).
 // REST와 달리 연결 하나를 열어 두고 양쪽이 아무 때나 메시지를 보낸다. 메시지는 모두 JSON 글자다
@@ -35,8 +35,16 @@ export type OmokErrorCode =
 
 // 서버 → 화면
 export type OmokServerMessage =
-  // 매칭됨. 판은 이때 만들어져 흑의 첫 수 마감(deadline)이 이미 흐른다. 판 모양은 없다 (빈 판, version 0)
-  | { type: 'MATCHED'; gameId: string; stone: Stone; deadline: string }
+  // 매칭됨. 판은 이때 만들어져 흑의 첫 수 마감(deadline)이 이미 흐른다. 판 모양은 없다 (빈 판, version 0).
+  // black, white: 두 대국자의 닉네임과 전적 (이 판을 두기 전 기준, BE #271)
+  | {
+      type: 'MATCHED'
+      gameId: string
+      stone: Stone
+      deadline: string
+      black: OmokPlayer
+      white: OmokPlayer
+    }
   // 판이 바뀌었다 (돌 두기·시간 초과·기권·무르기). 판 전체가 온다
   | { type: 'BOARD'; game: OmokGame }
   // 내 요청이 규칙에 맞지 않았다. 보낸 사람에게만 온다
