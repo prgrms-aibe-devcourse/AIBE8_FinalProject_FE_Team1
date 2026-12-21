@@ -42,6 +42,10 @@ export type OmokGame = {
   undoRequestedBy: Stone | null
   // 마지막 수에 대한 무르기가 이미 거절됐는지. true면 그 수로는 다시 요청할 수 없다 (새 수가 놓이면 false)
   undoRejected: boolean
+  // 연결이 끊긴 색 → 이 시각까지 다시 접속하지 않으면 진다 (ISO 문자열, UTC). 끊긴 사람이 없거나 끝난 판은 빈 객체 (BE #178)
+  reconnectDeadlines: Partial<Record<Stone, string>>
+  // 연결이 끊긴 사람이 다시 접속하지 않아 끝났는지 ("승리"와 "연결 끊김승" 구분)
+  disconnected: boolean
 }
 
 // 대국자 한 사람의 닉네임과 전적 (백엔드 GamePlayerResponse, BE #271). 탈퇴한 회원이면 nickname이 null

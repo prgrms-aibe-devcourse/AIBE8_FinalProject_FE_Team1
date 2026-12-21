@@ -146,16 +146,6 @@ function MatchPanel({ omok }: OmokLobbyProps) {
       {omok.errorMessage !== '' && (
         <p className={styles.errorMessage}>{omok.errorMessage}</p>
       )}
-      {/* 새로고침해서 판을 잃었는데 서버에 대국이 남아 있으면, 기권으로 끝내고 새로 찾을 수 있게 한다 */}
-      {omok.isStuckInOtherGame && (
-        <button
-          type="button"
-          className={styles.resignLostButton}
-          onClick={omok.resignLostGame}
-        >
-          진행 중인 대국 기권하기
-        </button>
-      )}
     </>
   )
 }

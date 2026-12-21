@@ -21,7 +21,6 @@ export type OmokClientMessage =
 // 서버가 보내는 오목 에러 코드 (백엔드 ErrorCode의 OMOK_ 구역). 문자열로 비교하는 곳의 오타를 typecheck가 잡는다
 export type OmokErrorCode =
   | 'OMOK_GAME_NOT_FOUND_EXCEPTION'
-  | 'OMOK_GAME_OVER_EXCEPTION'
   | 'OMOK_NOT_YOUR_TURN_EXCEPTION'
   | 'OMOK_OUT_OF_BOARD_EXCEPTION'
   | 'OMOK_ALREADY_PLACED_EXCEPTION'
@@ -45,8 +44,17 @@ export type OmokServerMessage =
       black: OmokPlayer
       white: OmokPlayer
     }
-  // 판이 바뀌었다 (돌 두기·시간 초과·기권·무르기). 판 전체가 온다
+  // 판이 바뀌었다 (돌 두기·시간 초과·기권·무르기·연결 끊김). 판 전체가 온다
   | { type: 'BOARD'; game: OmokGame }
+  // 대국 중에 다시 접속했다 (새로고침, 연결 끊김). 접속하자마자 나에게만 온다.
+  // 내 색, 두 대국자의 닉네임·전적, 판 전체로 화면을 다시 그린다 (BE #178)
+  | {
+      type: 'RESUMED'
+      stone: Stone
+      black: OmokPlayer
+      white: OmokPlayer
+      game: OmokGame
+    }
   // 내 요청이 규칙에 맞지 않았다. 보낸 사람에게만 온다
   | { type: 'ERROR'; code: OmokErrorCode; message: string }
 
