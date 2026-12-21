@@ -1,5 +1,3 @@
-import { apiClient } from './client'
-
 // 돌 색. 흑이 먼저 둔다
 export type Stone = 'BLACK' | 'WHITE'
 
@@ -12,7 +10,7 @@ export type Position = {
   col: number
 }
 
-// 오목 판 전체 (백엔드 OmokGameResponse). 모든 오목 API가 이 모양을 돌려준다.
+// 오목 판 전체 (백엔드 OmokGameResponse). 대전 WebSocket의 BOARD 메시지에 담겨 온다 (omokSocket.ts).
 // 바뀐 것만 오지 않고 매번 판 전체가 와서, 화면은 받은 판으로 처음부터 다시 그리기만 하면 된다
 export type OmokGame = {
   // 판 번호 (무작위 8글자)
@@ -32,51 +30,12 @@ export type OmokGame = {
   winLine: Position[]
   // 기권으로 끝났는지 ("흑 승리"와 "흑 기권승" 구분)
   resigned: boolean
-}
-
-const OMOK_GAMES_PATH = '/api/public/omok/games'
-
-// 새 판. 흑 차례인 빈 판을 받는다
-export async function createOmokGame(): Promise<OmokGame> {
-  const response = await apiClient.post<OmokGame>(OMOK_GAMES_PATH)
-  return response.data
-}
-
-// 판 번호로 판 전체를 다시 받는다 (새로고침했을 때). 서버를 다시 켜서 판이 없으면 404
-export async function getOmokGame(gameId: string): Promise<OmokGame> {
-  const response = await apiClient.get<OmokGame>(`${OMOK_GAMES_PATH}/${gameId}`)
-  return response.data
-}
-
-// 돌 두기. 지금은 한 화면에서 둘이 번갈아 두어서 화면이 차례 색(stone)을 보낸다
-export async function placeOmokStone(
-  gameId: string,
-  stone: Stone,
-  position: Position,
-): Promise<OmokGame> {
-  const response = await apiClient.post<OmokGame>(
-    `${OMOK_GAMES_PATH}/${gameId}/moves`,
-    { stone, ...position },
-  )
-  return response.data
-}
-
-// 마지막 한 수 무르기. 이긴 수를 무르면 다시 두는 중이 된다
-export async function undoOmokMove(gameId: string): Promise<OmokGame> {
-  const response = await apiClient.post<OmokGame>(
-    `${OMOK_GAMES_PATH}/${gameId}/undo`,
-  )
-  return response.data
-}
-
-// 기권. 기권한 쪽(stone)의 상대가 이긴다
-export async function resignOmokGame(
-  gameId: string,
-  stone: Stone,
-): Promise<OmokGame> {
-  const response = await apiClient.post<OmokGame>(
-    `${OMOK_GAMES_PATH}/${gameId}/resign`,
-    { stone },
-  )
-  return response.data
+  // 지금 차례인 사람이 이 시각까지 둬야 한다 (ISO 문자열, UTC). 끝난 판은 null (BE #177)
+  deadline: string | null
+  // 같은 사람이 3번 연속 시간을 넘겨 끝났는지 ("승리"와 "시간승" 구분)
+  timedOut: boolean
+  // 판 버전. 판이 바뀔 때마다 1씩 오른다. 같은 판(id) 안에서만 비교하고, 새 판은 0부터 센다 (BE #259)
+  version: number
+  // 무르기를 요청한 색. 요청이 없으면 null (BE #257)
+  undoRequestedBy: Stone | null
 }
