@@ -26,6 +26,8 @@ type OmokBoardProps = {
   showsMoveNumbers: boolean
   // 빈 교차점을 누르면 그 자리를 알려 준다
   onPlace: (position: Position) => void
+  // 지금 내가 둘 수 있는지 (대전에서 내 차례). 아니면 미리 보이는 돌을 그리지 않는다
+  canPlace: boolean
 }
 
 // 칸 번호 → SVG 좌표
@@ -39,7 +41,12 @@ function range(count: number) {
 }
 
 // 오목 바둑판 (#147). 줄 → 좌표 → 화점 → 돌 → 마지막 수 → 이긴 줄 → 미리 보이는 돌 순서로 겹쳐 그린다
-export function OmokBoard({ game, showsMoveNumbers, onPlace }: OmokBoardProps) {
+export function OmokBoard({
+  game,
+  showsMoveNumbers,
+  onPlace,
+  canPlace,
+}: OmokBoardProps) {
   // [React] useState: 마우스가 올라간 교차점. 그 자리에 반투명 돌(미리 보이는 돌)을 그린다
   const [hover, setHover] = useState<Position>()
 
@@ -48,11 +55,9 @@ export function OmokBoard({ game, showsMoveNumbers, onPlace }: OmokBoardProps) {
   const lineEnd = toSvg(size - 1)
   const isPlaying = game.status === 'PLAYING'
   const lastIndex = game.moves.length - 1
-  // 미리 보이는 돌은 두는 중이고 빈 칸일 때만
+  // 미리 보이는 돌은 내 차례이고 빈 칸일 때만 (색은 지금 차례 = 내 색)
   const showsHover =
-    hover !== undefined &&
-    isPlaying &&
-    game.board[hover.row][hover.col] === null
+    hover !== undefined && canPlace && game.board[hover.row][hover.col] === null
 
   // 마우스 위치에서 가장 가까운 교차점. 판 밖이면 undefined.
   // 화면 크기와 SVG 좌표 크기가 달라서 비율(scale)을 곱해 SVG 좌표로 바꾼 뒤 칸 간격으로 나눠 반올림한다

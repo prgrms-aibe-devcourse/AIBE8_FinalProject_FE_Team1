@@ -15,10 +15,27 @@
   padding: 16px;
 }
 
+/* 판이 없을 때 (대전 찾기 · 상대 기다리는 중): 안내 문장과 버튼을 위에서부터 쌓는다 */
 .loading {
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
   padding: 16px;
   color: var(--vscode-descriptionForeground);
+}
+
+/* 상대의 무르기 요청: 위쪽 줄 아래 한 줄에 문장 + [수락] [거절] */
+.undoRequest {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 980px;
+  margin: 0 auto 12px;
+  padding: 6px 10px;
+  border: 1px solid var(--vscode-focusBorder);
+  border-radius: 4px;
 }
 
 /* 위쪽 줄: 차례 · 버튼 */
