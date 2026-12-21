@@ -3,6 +3,7 @@ import type { OmokGame, Position } from '../../api/game'
 import { isBoolean, useStoredState } from '../../vscode/useStoredState'
 import {
   acceptOmokUndo,
+  cancelOmokMatch,
   findOmokMatch,
   getOmokBattleState,
   placeOmokStone,
@@ -140,6 +141,7 @@ export function useOmokBattle() {
     closeResult: () => setIsResultOpen(false),
     isResignArmed,
     findMatch: findOmokMatch,
+    cancelMatch: cancelOmokMatch,
     placeStone,
     requestUndo: () => {
       if (canUndo) {

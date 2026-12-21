@@ -7,6 +7,8 @@ import type { OmokGame, Stone } from './game'
 export type OmokClientMessage =
   // 대기 줄에 들어간다. 2명이 모이면 두 사람 모두 MATCHED를 받는다
   | { type: 'MATCH' }
+  // 대기 줄에서 빠진다. 대기 중이 아니면(이미 매칭됨 포함) 서버는 아무 일도 하지 않는다. 답장은 없다
+  | { type: 'CANCEL' }
   // 내 색으로 돌 두기. 판 번호·색은 보내지 않는다 (서버가 회원 번호로 찾는다)
   | { type: 'MOVE'; row: number; col: number }
   // 내가 지고 상대가 이긴다
