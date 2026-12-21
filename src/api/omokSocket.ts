@@ -16,6 +16,21 @@ export type OmokClientMessage =
   | { type: 'UNDO_ACCEPT' }
   | { type: 'UNDO_REJECT' }
 
+// 서버가 보내는 오목 에러 코드 (백엔드 ErrorCode의 OMOK_ 구역). 문자열로 비교하는 곳의 오타를 typecheck가 잡는다
+export type OmokErrorCode =
+  | 'OMOK_GAME_NOT_FOUND_EXCEPTION'
+  | 'OMOK_GAME_OVER_EXCEPTION'
+  | 'OMOK_NOT_YOUR_TURN_EXCEPTION'
+  | 'OMOK_OUT_OF_BOARD_EXCEPTION'
+  | 'OMOK_ALREADY_PLACED_EXCEPTION'
+  | 'OMOK_NOTHING_TO_UNDO_EXCEPTION'
+  | 'OMOK_ALREADY_PLAYING_EXCEPTION'
+  | 'OMOK_ALREADY_WAITING_EXCEPTION'
+  | 'OMOK_NOT_PLAYER_EXCEPTION'
+  | 'OMOK_NOT_PLAYING_EXCEPTION'
+  | 'OMOK_UNDO_ALREADY_REQUESTED_EXCEPTION'
+  | 'OMOK_UNDO_NOT_REQUESTED_EXCEPTION'
+
 // 서버 → 화면
 export type OmokServerMessage =
   // 매칭됨. 판은 이때 만들어져 흑의 첫 수 마감(deadline)이 이미 흐른다. 판 모양은 없다 (빈 판, version 0)
@@ -23,7 +38,7 @@ export type OmokServerMessage =
   // 판이 바뀌었다 (돌 두기·시간 초과·기권·무르기). 판 전체가 온다
   | { type: 'BOARD'; game: OmokGame }
   // 내 요청이 규칙에 맞지 않았다. 보낸 사람에게만 온다
-  | { type: 'ERROR'; code: string; message: string }
+  | { type: 'ERROR'; code: OmokErrorCode; message: string }
 
 // 접속 주소. 개발은 VITE_API_BASE_URL(http://localhost:8080)을 ws://로 바꾸고,
 // 배포는 이 값이 비어 있어 지금 페이지 주소(https://teum.it.kr → wss://)를 쓴다.

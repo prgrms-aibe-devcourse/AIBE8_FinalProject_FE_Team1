@@ -2,10 +2,11 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { OmokGame, Position } from '../../api/game'
 import { isBoolean, useStoredState } from '../../vscode/useStoredState'
 import {
-  answerOmokUndo,
+  acceptOmokUndo,
   findOmokMatch,
   getOmokBattleState,
   placeOmokStone,
+  rejectOmokUndo,
   requestOmokUndo,
   resignOmokGame,
   subscribeOmokBattle,
@@ -24,7 +25,7 @@ function toRemainingSeconds(deadline: string | null, now: number) {
 }
 
 // 내가 무르기를 요청할 수 있는지 (서버 규칙과 같다, BE #257):
-// 두는 중이고, 지금 상대 차례이고, 마지막 돌이 내 것이고, 아직 요청하지 않았을 때
+// 두는 중이고, 지금 상대 차례이고, 마지막 돌이 내 것이고, 아직 요청하지 않았고, 이 수로 거절당하지 않았을 때
 function canRequestUndo(game: OmokGame, myStone: string | undefined) {
   if (game.status !== 'PLAYING' || game.lastMove === null) {
     return false
@@ -33,7 +34,8 @@ function canRequestUndo(game: OmokGame, myStone: string | undefined) {
   return (
     game.turn !== myStone &&
     game.board[row][col] === myStone &&
-    game.undoRequestedBy === null
+    game.undoRequestedBy === null &&
+    !game.undoRejected
   )
 }
 
@@ -87,12 +89,15 @@ export function useOmokBattle() {
     }
   }, [game, isSoundOn])
 
-  // [React] useEffect + [isPlaying]: 두는 중에만 시계를 돌린다. 화면이 사라지거나 판이 끝나면 멈춘다(clearInterval)
+  // [React] useEffect + [isPlaying]: 두는 중에만 시계를 돌린다. 화면이 사라지거나 판이 끝나면 멈춘다(clearInterval).
+  // 기다리는 동안 멈춰 있던 시각으로 남은 시간을 크게 그리지 않게, 판이 시작되면 바로 한 번 시각을 새로 잡는다
   useEffect(() => {
     if (!isPlaying) {
       return
     }
-    const timer = setInterval(() => setNow(Date.now()), COUNTDOWN_TICK_MS)
+    const tick = () => setNow(Date.now())
+    tick()
+    const timer = setInterval(tick, COUNTDOWN_TICK_MS)
     return () => clearInterval(timer)
   }, [isPlaying])
 
@@ -141,7 +146,8 @@ export function useOmokBattle() {
         requestOmokUndo()
       }
     },
-    answerUndo: answerOmokUndo,
+    acceptUndo: acceptOmokUndo,
+    rejectUndo: rejectOmokUndo,
     resign,
     // 새로고침으로 판을 잃었는데 서버에 대국이 남아 있을 때, 그 대국을 기권으로 끝낸다
     resignLostGame: resignOmokGame,

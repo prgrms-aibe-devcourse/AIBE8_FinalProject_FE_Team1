@@ -178,14 +178,14 @@ export function OmokScreen() {
             <button
               type="button"
               className={`${styles.button} ${styles.primary}`}
-              onClick={() => omok.answerUndo(true)}
+              onClick={omok.acceptUndo}
             >
               수락
             </button>
             <button
               type="button"
               className={styles.button}
-              onClick={() => omok.answerUndo(false)}
+              onClick={omok.rejectUndo}
             >
               거절
             </button>

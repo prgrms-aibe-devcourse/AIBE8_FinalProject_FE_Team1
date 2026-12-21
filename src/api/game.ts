@@ -38,4 +38,6 @@ export type OmokGame = {
   version: number
   // 무르기를 요청한 색. 요청이 없으면 null (BE #257)
   undoRequestedBy: Stone | null
+  // 마지막 수에 대한 무르기가 이미 거절됐는지. true면 그 수로는 다시 요청할 수 없다 (새 수가 놓이면 false)
+  undoRejected: boolean
 }

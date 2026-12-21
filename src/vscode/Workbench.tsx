@@ -43,6 +43,7 @@ import { startGoogleLogin } from '../domains/member/googleLogin'
 import { useSignUpFlow } from '../domains/member/useSignUpFlow'
 import { useTechBlog } from '../domains/blog/useTechBlog'
 import { useTechFeed } from '../domains/techfeed/useTechFeed'
+import { resetOmokBattle } from '../domains/game/omokBattleStore'
 import {
   PRIVACY_POLICY_TAB_ID,
   TERMS_OF_SERVICE_TAB_ID,
@@ -125,6 +126,13 @@ export function Workbench() {
   // 로그인한 내 정보. 비로그인(또는 확인 중)이면 undefined
   const member =
     auth.authState.status === 'signedIn' ? auth.authState.member : undefined
+  const memberId = member?.id
+  // [React] useEffect + [memberId]: 로그인한 회원이 바뀔 때마다(로그아웃·다른 계정 로그인·탈퇴) 오목 대전 연결을 닫고 판을 비운다.
+  // 서버는 접속할 때만 회원을 확인해서, 그대로 두면 다음 사람이 이전 회원으로 두게 된다 (#172).
+  // 도메인끼리는 서로 import하지 않아서(member → game) 둘을 함께 쓰는 Workbench가 이어 준다
+  useEffect(() => {
+    resetOmokBattle()
+  }, [memberId])
   // 구독한 키워드 기사 (KEYWORD-05). 로그인했을 때만 불러오고, 로그인, 로그아웃할 때마다 다시 불러온다
   const subscription = useSubscribedNews(auth.authState.status === 'signedIn')
   // 로그인 선택창 (화면 위쪽 Quick Pick). step이 있을 때만 화면에 보인다
