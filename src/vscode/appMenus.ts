@@ -9,6 +9,7 @@ export type AppMenu = {
 // 메뉴에서 실제로 동작하는 항목이 부를 함수들. Workbench가 만들어 TitleBar를 거쳐 넘겨준다
 export type AppMenuActions = {
   onNewTerminal: () => void
+  // Help 메뉴 → Welcome.md 도움말 탭 다시 열기 (#201)
   onOpenWelcome: () => void
   // Run 메뉴 → 서비스 소개·후원 창
   onRun: () => void
@@ -18,7 +19,7 @@ export type AppMenuActions = {
 }
 
 // 타이틀바 메뉴(File~Help) 내용. VSCode 메뉴를 줄여서 따라 했다.
-// - 동작하는 항목: Run → 서비스 소개 창, Terminal → New Terminal, Help → Welcome·이용약관·개인정보처리방침
+// - 동작하는 항목: Run → 서비스 소개 창, Terminal → New Terminal, Help → Welcome(도움말)·이용약관·개인정보처리방침
 // - 나머지는 모양만 있다 (onSelect 없음)
 // shortcut은 단축키를 OS 모양으로 바꾸는 함수 (usePlatform.ts의 useShortcutFormatter)
 export function createAppMenus(
@@ -116,7 +117,7 @@ export function createAppMenus(
     {
       name: 'Help',
       items: [
-        { label: 'Welcome', onSelect: actions.onOpenWelcome },
+        { label: 'Welcome (도움말)', onSelect: actions.onOpenWelcome },
         'separator',
         {
           label: 'Keyboard Shortcuts Reference',

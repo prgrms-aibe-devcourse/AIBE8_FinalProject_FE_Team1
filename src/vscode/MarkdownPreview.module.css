@@ -1,0 +1,102 @@
+/* VSCode 마크다운 미리보기 모양. 글자 크기·여백은 VSCode 기본 markdown.css를 따랐다 */
+.preview {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 40px 32px 80px;
+  font-size: 15px;
+  line-height: 1.7;
+  word-wrap: break-word;
+}
+
+.preview h1 {
+  margin: 0 0 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--vscode-panel-border);
+  font-size: 36px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.preview h2 {
+  margin: 40px 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--vscode-panel-border);
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.preview h3 {
+  margin: 24px 0 8px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.preview p,
+.preview ul,
+.preview ol,
+.preview table,
+.preview blockquote {
+  margin: 0 0 16px;
+}
+
+.preview ul,
+.preview ol {
+  padding-left: 28px;
+}
+
+.preview li + li {
+  margin-top: 4px;
+}
+
+.preview blockquote {
+  padding: 8px 16px;
+  border-left: 4px solid var(--vscode-textLink-foreground);
+  background: var(--vscode-editorWidget-background);
+  color: var(--vscode-descriptionForeground);
+}
+
+.preview blockquote p {
+  margin: 0;
+}
+
+.preview table {
+  border-collapse: collapse;
+}
+
+.preview th,
+.preview td {
+  padding: 6px 14px;
+  border: 1px solid var(--vscode-panel-border);
+  text-align: left;
+}
+
+.preview th {
+  font-weight: 600;
+}
+
+.preview code {
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: var(--vscode-editorWidget-background);
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 0.9em;
+}
+
+.preview a,
+.fileLink {
+  color: var(--vscode-textLink-foreground);
+  text-decoration: none;
+}
+
+.preview a:hover,
+.fileLink:hover {
+  text-decoration: underline;
+}
+
+.fileLink {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}

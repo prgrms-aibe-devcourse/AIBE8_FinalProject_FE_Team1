@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { isInside } from './useExplorerTree'
 import { isGamePage, type GamePage } from '../domains/game/games'
+import { isBoolean, useStoredState } from '../shared/useStoredState'
 
 // 탭 id는 파일 경로다. 파일 이름에는 '/'를 쓸 수 없으므로 이 값은 어떤 경로와도 겹치지 않는다
 export const WELCOME_TAB_ID = 'welcome://'
@@ -40,10 +41,27 @@ export function isFileTab(tabId: string | undefined): tabId is string {
 
 // 에디터에 열린 탭 목록과 지금 보고 있는 탭
 export function useEditorTabs() {
-  const [openTabIds, setOpenTabIds] = useState<string[]>([WELCOME_TAB_ID])
-  const [activeTabId, setActiveTabId] = useState<string | undefined>(
-    WELCOME_TAB_ID,
+  // [React] useStoredState: useState처럼 값을 기억하는데, 브라우저에도 저장해서 새로고침해도 남는다.
+  // 이 브라우저에서 Welcome.md 도움말을 한 번이라도 열었는지 (#201)
+  const [hasSeenWelcome, setHasSeenWelcome] = useStoredState(
+    'hasSeenWelcome',
+    false,
+    isBoolean,
   )
+  // [React] useState(() => ...): 괄호 안 함수는 화면을 처음 그릴 때 한 번만 실행된다.
+  // 처음 온 사람만 도움말 탭이 열린 채로 시작하고, 다시 온 사람은 빈 에디터로 시작한다
+  const [openTabIds, setOpenTabIds] = useState<string[]>(() =>
+    hasSeenWelcome ? [] : [WELCOME_TAB_ID],
+  )
+  const [activeTabId, setActiveTabId] = useState<string | undefined>(() =>
+    hasSeenWelcome ? undefined : WELCOME_TAB_ID,
+  )
+
+  // [React] useEffect + [setHasSeenWelcome]: 화면이 처음 그려진 뒤 한 번 실행된다.
+  // 도움말을 보여 줬다고 저장해서, 다음 접속부터는 도움말 탭을 열지 않는다 (Help 메뉴로는 계속 열 수 있다)
+  useEffect(() => {
+    setHasSeenWelcome(true)
+  }, [setHasSeenWelcome])
 
   const openTab = (tabId: string) => {
     if (!openTabIds.includes(tabId)) {

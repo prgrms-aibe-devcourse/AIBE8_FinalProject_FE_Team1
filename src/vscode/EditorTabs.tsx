@@ -1,6 +1,5 @@
 import { ClaudeCodeIcon } from './icons/ClaudeCodeIcon'
 import { CodexIcon } from './icons/CodexIcon'
-import { AppLogoIcon } from './icons/AppLogoIcon'
 import { IconButton } from './IconButton'
 import { FileIcon } from './FileIcon'
 import { getNodeName } from './useExplorerTree'
@@ -8,6 +7,7 @@ import type { AgentTab } from './SecondarySideBar'
 import { GAMES } from '../domains/game/games'
 import { toWebTab, WELCOME_TAB_ID } from './useEditorTabs'
 import { useShortcutFormatter } from './usePlatform'
+import { WELCOME_FILE_NAME } from './welcomeGuide'
 import styles from './EditorTabs.module.css'
 
 type EditorTabsProps = {
@@ -88,11 +88,12 @@ export function EditorTabs({
 }
 
 function TabLabel({ tabId }: { tabId: string }) {
+  // Welcome 탭은 도움말 .md 파일처럼 보이게 마크다운 아이콘과 Welcome.md 이름을 보여 준다 (#201)
   if (tabId === WELCOME_TAB_ID) {
     return (
-      <span className={styles.welcomeLabel}>
-        <AppLogoIcon />
-        Welcome
+      <span className={styles.label}>
+        <FileIcon fileName={WELCOME_FILE_NAME} />
+        {WELCOME_FILE_NAME}
       </span>
     )
   }

@@ -13,8 +13,9 @@ export function useWorkbenchLayout() {
   const [activeView, setActiveView] = useState<SideBarView>('explorer')
   const [isSideBarVisible, setIsSideBarVisible] = useState(true)
   const [isPanelVisible, setIsPanelVisible] = useState(true)
+  // 오른쪽 AI agent 창(채팅)은 처음에 닫혀 있다. 에디터가 넓게 보이도록 (#201)
   const [isSecondarySideBarVisible, setIsSecondarySideBarVisible] =
-    useState(true)
+    useState(false)
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false)
 
   const toggleSideBar = () => setIsSideBarVisible((isVisible) => !isVisible)
