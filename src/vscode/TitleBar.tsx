@@ -17,7 +17,7 @@ type TitleBarProps = {
   onOpenCommandPalette: () => void
   // 메뉴 Terminal → New Terminal
   onNewTerminal: () => void
-  // 메뉴 Help → Welcome
+  // 메뉴 Help → Welcome (도움말) 탭 열기
   onOpenWelcome: () => void
   // 메뉴 Run → 서비스 소개·후원 창
   onRun: () => void

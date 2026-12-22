@@ -150,7 +150,7 @@ export function EditorArea({
         onOpenAgent={onOpenAgent}
       />
       {activeTabId === WELCOME_TAB_ID && (
-        <WelcomePage newsCategories={newsCategories} onOpenFile={onOpenFile} />
+        <WelcomePage onOpenFile={onOpenFile} />
       )}
       {/* [React] webTab이 있을 때만(웹 페이지 탭) 게임 화면을 그린다 */}
       {webTab && (
