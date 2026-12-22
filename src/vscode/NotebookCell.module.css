@@ -1,0 +1,102 @@
+/* Jupyter 노트북 셀 하나 (#212). 왼쪽 번호 칸 + 오른쪽 코드·출력 */
+.cell {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 6px;
+  padding-right: 18px;
+  border-left: 2px solid transparent;
+}
+
+.focused {
+  border-left-color: var(--vscode-focusBorder);
+}
+
+.gutter {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  padding-top: 8px;
+}
+
+.count {
+  color: var(--vscode-descriptionForeground);
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 11px;
+  white-space: pre;
+}
+
+.run {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--vscode-descriptionForeground);
+  cursor: pointer;
+}
+
+.run:hover {
+  background: var(--vscode-toolbar-hoverBackground);
+  color: var(--vscode-foreground);
+}
+
+.body {
+  min-width: 0;
+}
+
+/* 코드 칸: 에디터보다 조금 밝은 칸 */
+.source {
+  margin: 0;
+  padding: 8px 12px;
+  overflow-x: auto;
+  border: 1px solid var(--vscode-panel-border);
+  border-radius: 4px;
+  background: var(
+    --vscode-notebook-cellEditorBackground,
+    rgba(255, 255, 255, 0.03)
+  );
+  color: var(--vscode-editor-foreground);
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 12.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.output {
+  padding: 8px 12px 4px;
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.markdown {
+  padding: 4px 12px;
+}
+
+/* 코드 색 (VSCode Dark+ 파이썬) */
+.kw {
+  color: #569cd6;
+}
+
+.fn {
+  color: #dcdcaa;
+}
+
+.str {
+  color: #ce9178;
+}
+
+.num {
+  color: #b5cea8;
+}
+
+.var {
+  color: #9cdcfe;
+}
+
+.cm {
+  color: #6a9955;
+}

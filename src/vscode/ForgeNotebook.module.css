@@ -1,0 +1,538 @@
+/* 천년의 대장간 노트북 (#212). ForgeScreen과 셀 부품(Forge*Cell)이 같이 쓴다.
+   바깥은 지금 색 테마(--vscode-*)를 따르고, 셀 모양은 NotebookCell이 맡는다 */
+.notebook {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  color: var(--vscode-foreground);
+  font-size: 13px;
+  /* 이 칸(탭·작은 창)의 너비로 아래 @container 규칙을 고른다 */
+  container-type: inline-size;
+}
+
+.center,
+.centerError {
+  flex: 1;
+  margin: 0;
+  padding: 40px 16px;
+  text-align: center;
+  color: var(--vscode-descriptionForeground);
+  font-family: var(--vscode-editor-font-family, monospace);
+}
+
+.centerError {
+  color: var(--vscode-errorForeground);
+}
+
+/* 노트북 도구 막대: + Code · + Markdown · Run All ……… 크레딧 · 커널 */
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--vscode-panel-border);
+  background: var(--vscode-editor-background);
+  font-size: 12px;
+}
+
+.toolbar :global(.codicon) {
+  font-size: 13px;
+  vertical-align: -2px;
+}
+
+.grow {
+  flex: 1;
+}
+
+.credits {
+  color: #e8c77c;
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-variant-numeric: tabular-nums;
+}
+
+.kernel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.kernel i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #73c991;
+}
+
+.busy i {
+  background: #cca700;
+  animation: kernel-blink 0.6s infinite;
+}
+
+@keyframes kernel-blink {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.cells {
+  display: grid;
+  gap: 12px;
+  max-width: 1000px;
+  padding: 14px 0 40px;
+}
+
+.title {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.description {
+  margin: 0;
+  color: var(--vscode-descriptionForeground);
+}
+
+.description code {
+  color: #ce9178;
+}
+
+/* 출력 글자 색 */
+.dim,
+.info {
+  margin: 4px 0;
+  color: var(--vscode-descriptionForeground);
+}
+
+.note {
+  color: #6a9955;
+}
+
+.good {
+  color: #73c991;
+}
+
+.warn {
+  color: #cca700;
+}
+
+.bad {
+  color: var(--vscode-errorForeground);
+}
+
+.gold {
+  color: #e8c77c;
+}
+
+.epic {
+  color: #b180d7;
+}
+
+/* DataFrame 표 = 무기고·결투·랭킹 */
+.tableScroll {
+  overflow-x: auto;
+}
+
+.dataFrame {
+  min-width: 440px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.dataFrame th,
+.dataFrame td {
+  padding: 3px 12px;
+  border-bottom: 1px solid var(--vscode-panel-border);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.dataFrame th {
+  color: var(--vscode-descriptionForeground);
+  font-weight: 600;
+}
+
+.dataFrame th:nth-child(2),
+.dataFrame td:nth-child(2) {
+  text-align: left;
+}
+
+.dataFrame tbody tr {
+  cursor: pointer;
+}
+
+.dataFrame tbody tr:hover td {
+  background: var(--vscode-list-hoverBackground);
+}
+
+.selectedRow td {
+  background: var(--vscode-list-activeSelectionBackground);
+  color: var(--vscode-list-activeSelectionForeground);
+}
+
+.index {
+  color: var(--vscode-descriptionForeground);
+}
+
+/* 희귀도 = channel 꼬리표 */
+.channel {
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: 11px;
+}
+
+.COMMON {
+  background: rgba(170, 179, 192, 0.18);
+  color: #bfc6d1;
+}
+
+.RARE {
+  background: rgba(59, 155, 255, 0.2);
+  color: #8fc8ff;
+}
+
+.EPIC {
+  background: rgba(182, 92, 255, 0.22);
+  color: #d8b8ff;
+}
+
+.LEGENDARY {
+  background: rgba(255, 174, 31, 0.22);
+  color: #ffd27a;
+}
+
+.SPECIAL {
+  background: rgba(255, 79, 154, 0.22);
+  color: #ff9cc6;
+}
+
+.smallButton,
+.syncButton,
+.collapsed {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 4px 12px;
+  border: 1px solid var(--vscode-panel-border);
+  border-radius: 3px;
+  background: var(--vscode-button-secondaryBackground);
+  color: var(--vscode-foreground);
+  font: inherit;
+  cursor: pointer;
+}
+
+.smallButton:hover:not(:disabled),
+.syncButton:hover:not(:disabled),
+.collapsed:hover {
+  background: var(--vscode-button-secondaryHoverBackground);
+}
+
+.smallButton small {
+  color: var(--vscode-descriptionForeground);
+}
+
+.smallButton:disabled,
+.syncButton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.collapsed {
+  border-style: dashed;
+  background: transparent;
+  color: var(--vscode-descriptionForeground);
+}
+
+/* 고른 무기: 그림(흰 테두리 Figure) + 값 + 다음 epoch 확률 */
+.figureRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.figure {
+  width: 150px;
+  max-width: 100%;
+  margin: 0;
+  padding: 8px 8px 4px;
+  border-radius: 2px;
+  background: #fff;
+}
+
+.figure figcaption {
+  margin-top: 4px;
+  color: #333;
+  font-size: 10px;
+  text-align: center;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 16px;
+  margin: 0;
+}
+
+.stats dt {
+  color: #9cdcfe;
+}
+
+.stats dd {
+  margin: 0;
+}
+
+.odds {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* 노트북 위젯 버튼 (ipywidgets). 강화가 가장 크고, 나머지도 손가락으로 누를 만큼 크게 */
+.widgets {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 8px;
+}
+
+@container (max-width: 640px) {
+  .widgets {
+    grid-template-columns: 1fr;
+  }
+}
+
+.widget {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 8px 14px;
+  border-radius: 4px;
+  font: 600 14px var(--vscode-font-family, sans-serif);
+  color: #fff;
+  cursor: pointer;
+  transition:
+    transform 0.08s,
+    filter 0.15s;
+  user-select: none;
+}
+
+.widget:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+}
+
+.widget:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+.widget:focus-visible {
+  outline: 2px solid var(--vscode-focusBorder);
+  outline-offset: 2px;
+}
+
+.widget:disabled {
+  cursor: default;
+  filter: grayscale(0.6) brightness(0.65);
+}
+
+.widget small {
+  font: 500 12px var(--vscode-editor-font-family, monospace);
+  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 강화: 초록 큰 버튼. 학습 중이면 아래쪽 막대가 차오른다 */
+.train {
+  min-height: 58px;
+  border: 1px solid #43a047;
+  background: #2e7d32;
+  font-size: 16px;
+}
+
+.trainBar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  background: #b9f6ca;
+  transition: width 0.07s linear;
+}
+
+/* 팔기: 빨간 버튼. 한 번 누르면 흰 바탕으로 뒤집혀 "Confirm delete" */
+.delete {
+  border: 1px solid #e53935;
+  background: #b71c1c;
+}
+
+.armed {
+  background: #fff;
+  color: #b71c1c;
+}
+
+/* 판 금액이 버튼 위로 떠오른다 */
+.pop {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  color: #e8c77c;
+  font: 700 14px var(--vscode-editor-font-family, monospace);
+  pointer-events: none;
+  animation: forge-pop 0.9s forwards;
+}
+
+@keyframes forge-pop {
+  to {
+    transform: translateY(-30px);
+    opacity: 0;
+  }
+}
+
+/* 각성: +20일 때만 켜지고, 버튼 위로 빛이 흘러간다 */
+.awaken {
+  isolation: isolate;
+  border: 1px solid #c29bf0;
+  background: linear-gradient(100deg, #5b2a86, #8a4fd1 45%, #5b2a86);
+}
+
+.awaken::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+      100deg,
+      transparent 30%,
+      rgba(255, 255, 255, 0.35) 50%,
+      transparent 70%
+    ) -200%
+    0 / 200% 100% no-repeat;
+  animation: forge-sheen 2.4s ease-in-out infinite;
+}
+
+.awaken:disabled::before {
+  animation: none;
+}
+
+@keyframes forge-sheen {
+  to {
+    background-position: 200% 0;
+  }
+}
+
+.pin {
+  grid-column: 1 / -1;
+  min-height: 38px;
+  border: 1px solid var(--vscode-panel-border);
+  background: transparent;
+  color: var(--vscode-foreground);
+  font-weight: 500;
+  font-size: 13px;
+}
+
+.evaluateRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.evaluate {
+  min-width: 260px;
+  border: 1px solid #2b8ff0;
+  background: #0e639c;
+}
+
+/* tqdm 진행 막대 한 줄과 학습 로그 */
+.tqdm {
+  margin-top: 10px;
+  white-space: pre;
+}
+
+.log {
+  max-height: 160px;
+  margin: 4px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.log li {
+  white-space: pre-wrap;
+}
+
+.log li:last-child {
+  animation: forge-log-in 0.4s;
+}
+
+@keyframes forge-log-in {
+  from {
+    background: rgba(0, 120, 212, 0.2);
+  }
+}
+
+/* 랭킹 검색 */
+.searchForm {
+  display: flex;
+  gap: 6px;
+  max-width: 360px;
+  margin-bottom: 8px;
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid var(--vscode-input-border);
+  border-radius: 2px;
+  outline: none;
+  background: var(--vscode-input-background);
+  color: var(--vscode-foreground);
+  font: inherit;
+}
+
+.searchInput:focus {
+  border-color: var(--vscode-focusBorder);
+}
+
+/* 도감: 종류마다 subplot 제목 + 무기 한 줄에 5칸 */
+.subplotTitle {
+  margin: 14px 0 6px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.coverageRow {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 72px));
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.coverageCell {
+  margin: 0;
+}
+
+.coverageCell figcaption {
+  overflow: hidden;
+  color: var(--vscode-descriptionForeground);
+  font-size: 10px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .awaken::before,
+  .busy i,
+  .pop,
+  .log li:last-child {
+    animation: none;
+  }
+}
