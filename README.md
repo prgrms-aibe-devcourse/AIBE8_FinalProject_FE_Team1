@@ -40,7 +40,7 @@ API 서버 설명은 [백엔드 저장소](https://github.com/prgrms-aibe-devcou
 | 탐색기의 폴더·파일 | 뉴스 카테고리, 기술 블로그, 테크 피드(GeekNews·Hacker News), 채용공고 |
 | 에디터에 열린 코드 | 파일 확장자에 맞는 위장 코드. Z 키를 누르는 동안만 기사 제목·요약이 코드·주석 모양으로 보임 |
 | Command Palette | 기사 키워드 검색 (`news/ai:엔비디아`처럼 경로와 키워드로) |
-| 터미널 | `cd` · `ls` · `cat`으로 폴더 이동, `news grep` · `news sub` · `news unsub` 같은 명령어로 뉴스 검색·구독 |
+| 터미널 | `cd` · `ls` · `cat`으로 폴더 이동, `news grep` 같은 명령어로 뉴스 검색. (예정) `news sub` · `news unsub`로 키워드 구독 |
 | GitHub Pull Requests 확장 | 커뮤니티 자유게시판. Extensions 패널에서 설치하면 사이드바에 글 목록이 PR 목록처럼, 글을 열면 에디터 탭에 PR 페이지처럼 본문과 댓글(리뷰 코멘트)이 보임 |
 | 화면 위쪽 선택창 (Quick Pick) | 로그인, 회원가입 |
 | 왼쪽 아래 계정 메뉴 | 마이페이지 모달 (내 정보, 키워드 구독, 친구 관리, 회원 탈퇴) |

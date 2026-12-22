@@ -1,6 +1,6 @@
 # #201 Welcome 탭을 사이트 사용 가이드(도움말)로 바꾸기
 
-- 이슈: #201 · 담당: (작성자가 채우기) · 작성일: 2026-12-22
+- 이슈: #201 · 담당: luvys99 · 작성일: 2026-12-22
 
 ## 한 줄 요약
 
@@ -89,5 +89,5 @@ useEffect(() => { setHasSeenWelcome(true) }, [setHasSeenWelcome])
 
 - 기사 본문 보기는 아직 없다. 가이드와 README에 "(예정)"으로만 적었다. 크롤링 기능이 생기면 문구를 바꾼다.
 - 이용약관·개인정보처리방침 탭은 여전히 원문으로 보인다. `MarkdownPreview`로 바꿀지는 따로 정한다.
-- README 「화면 기능」 표에 적힌 `news sub` · `news unsub` 명령어는 지금 코드(`newsCommands.ts`)에 없다. 이 이슈에서는 고치지 않았다.
+- `news sub` · `news unsub` 명령어는 아직 코드(`newsCommands.ts`)에 없다. README 「화면 기능」에 "(예정)"으로 표시했다.
 
