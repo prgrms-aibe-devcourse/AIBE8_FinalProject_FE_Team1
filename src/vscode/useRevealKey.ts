@@ -80,8 +80,9 @@ function isRevealKey(event: KeyboardEvent): boolean {
 }
 
 // 글자를 입력하는 곳(터미널, 검색창, 채팅 입력칸)에서는 Z를 그대로 글자로 입력하게 둔다.
-// 에디터(.monaco-editor) 안은 뉴스 파일이 읽기 전용이라 Z를 가로채도 된다
-function isTypingPlace(target: EventTarget | null): boolean {
+// 에디터(.monaco-editor) 안은 뉴스 파일이 읽기 전용이라 Z를 가로채도 된다.
+// 위장 코드를 고치는 동안에는 Z 키가 꺼져 있어 에디터에 z가 입력된다 (useDisguiseEditing.ts)
+export function isTypingPlace(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {
     return false
   }

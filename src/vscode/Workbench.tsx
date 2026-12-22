@@ -51,6 +51,7 @@ import {
 } from '../domains/policy/policyDocuments'
 import { useResizableSize, type SizeLimits } from './useResizableSize'
 import { REVEAL_MODES, useRevealKey, type RevealMode } from './useRevealKey'
+import { useDisguiseEditing } from './useDisguiseEditing'
 import { isNumber, isOneOf, useStoredState } from '../shared/useStoredState'
 import { useWorkbenchLayout } from './useWorkbenchLayout'
 import type { CursorPosition, SearchReveal } from './NewsEditor'
@@ -220,8 +221,15 @@ export function Workbench() {
     'hold',
     isOneOf(REVEAL_MODES),
   )
-  // 지금 뉴스 파일에서 위장 코드 대신 뉴스를 보여줘야 하면 true (useRevealKey.ts)
-  const isNewsRevealed = useRevealKey(isNewsFileActive, revealMode)
+  // 위장 코드 고치기 (Alt+Z). 고치는 중이면 Z 키를 꺼서 에디터에 z가 입력되게 한다 (useDisguiseEditing.ts)
+  const disguiseEditing = useDisguiseEditing(
+    isNewsFileActive ? editorTabs.activeTabId : undefined,
+  )
+  // 지금 뉴스 파일에서 위장 코드 대신 뉴스를 보여줘야 하면 true (useRevealKey.ts).
+  // toggle 모드로 뉴스를 켜 둔 채 고치기를 시작해도, 고치는 동안에는 위장 코드를 보여 준다
+  const isNewsRevealed =
+    useRevealKey(isNewsFileActive && !disguiseEditing.isEditing, revealMode) &&
+    !disguiseEditing.isEditing
   // 사이드바 너비, 터미널 높이, AI agent 창 너비. 경계선(Sash)을 끌면 바뀐다
   const sideBarWidth = useResizableSize(SIDE_BAR_WIDTH)
   const panelHeight = useResizableSize(PANEL_HEIGHT)
@@ -532,6 +540,9 @@ export function Workbench() {
                   onRun={layout.showPanel}
                   onOpenAgent={openAgent}
                   isNewsRevealed={isNewsRevealed}
+                  isEditingDisguise={disguiseEditing.isEditing}
+                  editedDisguiseCodeByPath={disguiseEditing.editedCodeByPath}
+                  onDisguiseCodeChange={disguiseEditing.updateCode}
                   onLoadMoreNews={news.loadMore}
                   subscribedNews={subscription.subscribedNews}
                   onLoadMoreSubscribedNews={subscription.loadMore}
@@ -685,6 +696,7 @@ export function Workbench() {
                 techFeedSubscription.hasLoadError
               }
               revealMode={revealMode}
+              isEditingDisguise={disguiseEditing.isEditing}
               onToggleRevealMode={() =>
                 setRevealMode(revealMode === 'hold' ? 'toggle' : 'hold')
               }

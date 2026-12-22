@@ -69,6 +69,12 @@ type EditorAreaProps = {
   onOpenAgent: (tab: AgentTab) => void
   // Z 키를 누르고 있어서 뉴스 파일의 위장 코드 대신 뉴스를 보여줄 때 true
   isNewsRevealed: boolean
+  // Alt+Z로 지금 뉴스 파일의 위장 코드를 고치는 중이면 true (useDisguiseEditing.ts)
+  isEditingDisguise: boolean
+  // 파일 경로별로 고친 위장 코드. 고친 적 없는 파일은 원래 위장 코드를 보여 준다
+  editedDisguiseCodeByPath: Record<string, string>
+  // 위장 코드를 고치는 동안 에디터 내용이 바뀌면 부른다
+  onDisguiseCodeChange: (path: string, code: string) => void
   // 뉴스를 끝까지 스크롤하면 그 카테고리의 다음 20개를 불러온다
   onLoadMoreNews: (category: string) => void
   // 구독한 키워드 기사 파일(subscribed.tsx)에 보여줄 기사. 비로그인이면 status가 signedOut
@@ -118,6 +124,9 @@ export function EditorArea({
   onRun,
   onOpenAgent,
   isNewsRevealed,
+  isEditingDisguise,
+  editedDisguiseCodeByPath,
+  onDisguiseCodeChange,
   onLoadMoreNews,
   subscribedNews,
   onLoadMoreSubscribedNews,
@@ -165,6 +174,9 @@ export function EditorArea({
           newsCategories={newsCategories}
           path={activeTabId}
           isNewsRevealed={isNewsRevealed}
+          isEditingDisguise={isEditingDisguise}
+          editedDisguiseCodeByPath={editedDisguiseCodeByPath}
+          onDisguiseCodeChange={onDisguiseCodeChange}
           onLoadMoreNews={onLoadMoreNews}
           subscribedNews={subscribedNews}
           onLoadMoreSubscribedNews={onLoadMoreSubscribedNews}
@@ -195,6 +207,9 @@ type FileEditorProps = {
   newsCategories: NewsCategory[]
   path: string
   isNewsRevealed: boolean
+  isEditingDisguise: boolean
+  editedDisguiseCodeByPath: Record<string, string>
+  onDisguiseCodeChange: (path: string, code: string) => void
   onLoadMoreNews: (category: string) => void
   subscribedNews: SubscribedNews
   onLoadMoreSubscribedNews: () => void
@@ -226,6 +241,9 @@ function FileEditor({
   newsCategories,
   path,
   isNewsRevealed,
+  isEditingDisguise,
+  editedDisguiseCodeByPath,
+  onDisguiseCodeChange,
   onLoadMoreNews,
   subscribedNews,
   onLoadMoreSubscribedNews,
@@ -313,8 +331,9 @@ function FileEditor({
   // 약관 탭이면 약관 글, 프로젝트 파일이면 가짜 코드, 아니면 빈 파일
   const toFileContent = () => {
     if (isNewsFile && !isShowingNews) {
-      // 위장 코드 모양은 폴더 구조 테마마다 다르다 (React 컴포넌트, Spring 서비스 …)
-      return layout.toDisguiseCode(path)
+      // Alt+Z로 고친 위장 코드가 있으면 그것을, 없으면 원래 위장 코드를 보여 준다.
+      // 원래 위장 코드 모양은 폴더 구조 테마와 카테고리마다 다르다 (React 컴포넌트, Spring 서비스 …)
+      return editedDisguiseCodeByPath[path] ?? layout.toDisguiseCode(path)
     }
     // 뉴스 배열은 터미널 cat과 같은 함수로 만든다 (newsFileContent.ts)
     const newsContent = toNewsFileContentByPath(
@@ -467,8 +486,9 @@ function FileEditor({
           content={toFileContent()}
           fontSize={fontSize}
           colorTheme={colorTheme}
+          // 뉴스 파일은 위장 코드를 고치는 중(Alt+Z)일 때만 입력할 수 있다
           isReadOnly={
-            isNewsFile ||
+            (isNewsFile && !isEditingDisguise) ||
             isKeywordFile ||
             isTechFeedKeywordsFile ||
             policyDocument !== undefined ||
@@ -483,8 +503,11 @@ function FileEditor({
             }
           }
           onCursorChange={onCursorChange}
-          onContentChange={onContentChange}
-          onSave={onSave}
+          // 위장 코드를 고치는 동안에는 "저장 안 됨"(●)으로 보지 않고, 고친 코드를 바로 위장 코드로 쓴다
+          onContentChange={
+            isEditingDisguise ? onDisguiseCodeChange : onContentChange
+          }
+          onSave={isEditingDisguise ? onDisguiseCodeChange : onSave}
           // 뉴스를 보여주는 중일 때만 끝까지 스크롤하면 다음 20개를 불러온다 (위장 코드에서는 안 부른다)
           onScrollToEnd={isShowingNews ? toLoadMore() : undefined}
           // 파일 내용은 한 줄 그대로 두고 화면에서만 접는다. 줄 번호, 검색, 터미널 grep은 한 줄 단위 그대로다
