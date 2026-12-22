@@ -1,0 +1,223 @@
+/* 퀴즈 화면. 색은 지금 색 테마(--vscode-*)를 따른다.
+   container-type: inline-size → 이 칸(웹 페이지 탭 / 작은 창)의 너비로 아래 @container 규칙을 고른다 */
+.quizScreen {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  color: var(--vscode-foreground);
+  font-size: 13px;
+  outline: none;
+  container-type: inline-size;
+}
+
+.content {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 40px 16px 16px;
+}
+
+.header {
+  margin-bottom: 24px;
+}
+
+.title {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.description {
+  margin: 8px 0 0;
+  color: var(--vscode-descriptionForeground);
+  font-size: 14px;
+}
+
+/* 왼쪽 문제 · 오른쪽 내 기록 */
+.layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+}
+
+.side {
+  flex: none;
+  width: 280px;
+}
+
+/* 좁은 칸(작은 창)에서는 내 기록을 문제 아래로 내린다 */
+@container (max-width: 640px) {
+  .layout {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .side {
+    width: auto;
+  }
+}
+
+.center {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.guide {
+  margin: 0;
+  color: var(--vscode-descriptionForeground);
+}
+
+.primary {
+  padding: 6px 14px;
+  border: none;
+  border-radius: 2px;
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+  font: inherit;
+  cursor: pointer;
+}
+
+.primary:hover {
+  background: var(--vscode-button-hoverBackground);
+}
+
+.progress {
+  display: flex;
+  gap: 16px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.clock {
+  margin-left: auto;
+  font-family: var(--vscode-editor-font-family);
+  font-variant-numeric: tabular-nums;
+}
+
+.ask {
+  margin: 16px 0 8px;
+  font-size: 15px;
+}
+
+/* 코드 한 줄. 에디터처럼 고정폭 글꼴 */
+.prompt {
+  margin: 0 0 16px;
+  padding: 16px;
+  border: 1px solid var(--vscode-widget-border);
+  border-radius: 4px;
+  background: var(--vscode-editor-background);
+  font-family: var(--vscode-editor-font-family);
+  font-size: 18px;
+  white-space: pre-wrap;
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--vscode-widget-border);
+  border-radius: 4px;
+  background: var(--vscode-input-background);
+  color: var(--vscode-foreground);
+  font: inherit;
+  font-family: var(--vscode-editor-font-family);
+  text-align: left;
+  cursor: pointer;
+}
+
+.choice:hover:not(:disabled) {
+  border-color: var(--vscode-focusBorder);
+}
+
+.choice:disabled {
+  cursor: default;
+}
+
+.correct {
+  border-color: var(--vscode-testing-iconPassed);
+  color: var(--vscode-testing-iconPassed);
+}
+
+.wrong {
+  border-color: var(--vscode-errorForeground);
+  color: var(--vscode-errorForeground);
+}
+
+.dimmed {
+  opacity: 0.5;
+}
+
+/* 보기 앞의 숫자 키 표시 */
+.key {
+  flex: none;
+  min-width: 18px;
+  padding: 0 4px;
+  border: 1px solid var(--vscode-widget-border);
+  border-radius: 3px;
+  color: var(--vscode-descriptionForeground);
+  font-size: 11px;
+  text-align: center;
+}
+
+/* 고른 뒤 보여 주는 설명. 코드 주석처럼 */
+.hint {
+  margin: 12px 0 0;
+  color: var(--vscode-descriptionForeground);
+  font-family: var(--vscode-editor-font-family);
+}
+
+.result {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.score {
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.reviews {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reviewCorrect,
+.reviewWrong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.reviewCorrect i {
+  color: var(--vscode-testing-iconPassed);
+}
+
+.reviewWrong i {
+  color: var(--vscode-errorForeground);
+}
+
+.reviewHint {
+  color: var(--vscode-descriptionForeground);
+}
