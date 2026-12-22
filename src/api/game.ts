@@ -82,3 +82,36 @@ export async function getMyOmokRecord(): Promise<MyOmokRecord> {
   const response = await apiClient.get<MyOmokRecord>('/api/games/records/me')
   return response.data
 }
+
+// 랭킹 한 줄 (백엔드 OmokRankingResponse.Ranker, BE #281)
+export type OmokRanker = {
+  // 전체 랭킹에서의 순위. 닉네임으로 찾아도 전체 순위 그대로 온다
+  rank: number
+  nickname: string
+  wins: number
+  losses: number
+  draws: number
+  // 승 ÷ (승+패+무)를 백분율로, 소수 첫째 자리까지. 예) 66.7
+  winRate: number
+}
+
+// 랭킹 한 쪽 (20명). hasNext면 다음 쪽(page + 1)이 있다
+export type OmokRanking = {
+  rankers: OmokRanker[]
+  hasNext: boolean
+}
+
+// GET /api/games/records/ranking (BE #281). 로그인해야 한다 (비로그인이면 401).
+// 순서는 서버가 정한다: 승 수 > 승률 > 그 승 수에 먼저 오른 사람. 탈퇴한 회원은 서버가 뺀다.
+// nickname을 주면 닉네임에 그 글자가 들어간 회원만 온다. page는 0부터
+export async function getOmokRanking(
+  nickname: string,
+  page: number,
+): Promise<OmokRanking> {
+  const response = await apiClient.get<OmokRanking>(
+    '/api/games/records/ranking',
+    // 검색어가 비었으면 보내지 않는다 (전체 랭킹)
+    { params: { nickname: nickname === '' ? undefined : nickname, page } },
+  )
+  return response.data
+}
