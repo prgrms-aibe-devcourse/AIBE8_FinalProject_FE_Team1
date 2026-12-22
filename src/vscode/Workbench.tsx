@@ -209,7 +209,7 @@ export function Workbench() {
   )
   // 서비스 소개·후원 창(메뉴 Run)이 열려 있는지
   const [isServiceIntroOpen, setIsServiceIntroOpen] = useState(false)
-  // 지금 보고 있는 탭이 뉴스 파일(카테고리 파일·구독한 키워드 기사 파일·기술 블로그 파일·테크 피드 파일)인지. 이때만 Alt+Z로 내용을 볼 수 있다
+  // 지금 보고 있는 탭이 뉴스 파일(카테고리 파일·구독한 키워드 기사 파일·기술 블로그 파일·테크 피드 파일)인지. 이때만 Alt+X로 내용을 볼 수 있다
   const isNewsFileActive =
     editorTabs.activeTabId !== undefined &&
     (workspaceLayout.isTechFile(editorTabs.activeTabId, techBlog.companies) ||
@@ -218,7 +218,7 @@ export function Workbench() {
         news.categories,
         editorTabs.activeTabId,
       ) !== undefined)
-  // Alt+Z 모드: 누르고 있기(hold, 기본) / 켜고 끄기(toggle, 보스키). 상태바에서 바꾼다
+  // Alt+X 모드: 누르고 있기(hold, 기본) / 켜고 끄기(toggle, 보스키). 상태바에서 바꾼다
   const [revealMode, setRevealMode] = useStoredState<RevealMode>(
     'revealMode',
     'hold',

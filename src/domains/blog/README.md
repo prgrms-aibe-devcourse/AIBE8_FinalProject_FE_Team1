@@ -9,4 +9,4 @@
 
 ## VSCode 화면에서 보이는 곳
 
-- 탐색기 `src/tech-blog/toss.tsx` 등 회사 파일 (서버가 준 목록), 에디터 (뉴스 파일처럼 위장 코드 + Alt+Z)
+- 탐색기 `src/tech-blog/toss.tsx` 등 회사 파일 (서버가 준 목록), 에디터 (뉴스 파일처럼 위장 코드 + Alt+X)

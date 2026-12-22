@@ -10,5 +10,5 @@
 
 ## VSCode 화면에서 보이는 곳
 
-- 탐색기 `src/techfeed/hackernews/hackernews.tsx`, `src/techfeed/geeknews/geeknews.tsx`, 에디터 (뉴스 파일처럼 위장 코드 + Alt+Z)
-- 탐색기 `src/techfeed/subscribe/keywords.tsx` (위장 없이 늘 보임, 줄 번호 옆 브레이크포인트로 구독/해제), `src/techfeed/subscribe/subscribed.tsx` (위장 코드 + Alt+Z)
+- 탐색기 `src/techfeed/hackernews/hackernews.tsx`, `src/techfeed/geeknews/geeknews.tsx`, 에디터 (뉴스 파일처럼 위장 코드 + Alt+X)
+- 탐색기 `src/techfeed/subscribe/keywords.tsx` (위장 없이 늘 보임, 줄 번호 옆 브레이크포인트로 구독/해제), `src/techfeed/subscribe/subscribed.tsx` (위장 코드 + Alt+X)

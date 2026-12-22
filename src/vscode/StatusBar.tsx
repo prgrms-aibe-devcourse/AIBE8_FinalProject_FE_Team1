@@ -9,12 +9,12 @@ type StatusBarProps = {
   activeTabId: string | undefined
   cursorPosition: CursorPosition
   hasNewsLoadError: boolean
-  // Alt+Z 모드(누르고 있기 / 켜고 끄기). 누르면 다른 모드로 바뀐다
+  // Alt+X 모드(누르고 있기 / 켜고 끄기). 누르면 다른 모드로 바뀐다
   revealMode: RevealMode
   onToggleRevealMode: () => void
 }
 
-// 상태바에 보이는 Alt+Z 모드 이름과 마우스를 올렸을 때 설명. 키 이름은 OS 모양(⌥Z / Alt+Z)으로 앞에 붙인다
+// 상태바에 보이는 Alt+X 모드 이름과 마우스를 올렸을 때 설명. 키 이름은 OS 모양(⌥X / Alt+X)으로 앞에 붙인다
 const REVEAL_MODE_LABELS: Record<RevealMode, { label: string; title: string }> =
   {
     hold: {
@@ -40,7 +40,7 @@ export function StatusBar({
   onToggleRevealMode,
 }: StatusBarProps) {
   const isFileOpen = isFileTab(activeTabId)
-  // 단축키를 지금 OS 모양(⌥Z / Alt+Z)으로 바꿔 주는 함수
+  // 단축키를 지금 OS 모양(⌥X / Alt+X)으로 바꿔 주는 함수
   const shortcut = useShortcutFormatter()
 
   return (
@@ -81,15 +81,15 @@ export function StatusBar({
             </span>
           </>
         )}
-        {/* Alt+Z 모드 바꾸기. 설정 탭(#67)이 생기면 그쪽으로 옮긴다 */}
+        {/* Alt+X 모드 바꾸기. 설정 탭(#67)이 생기면 그쪽으로 옮긴다 */}
         <button
           type="button"
           className={styles.item}
-          title={`${shortcut('Alt+Z')}: ${REVEAL_MODE_LABELS[revealMode].title}`}
+          title={`${shortcut('Alt+X')}: ${REVEAL_MODE_LABELS[revealMode].title}`}
           onClick={onToggleRevealMode}
         >
           <i className="codicon codicon-keyboard" />
-          {shortcut('Alt+Z')}: {REVEAL_MODE_LABELS[revealMode].label}
+          {shortcut('Alt+X')}: {REVEAL_MODE_LABELS[revealMode].label}
         </button>
         <span className={styles.item}>
           <i className="codicon codicon-bell" />

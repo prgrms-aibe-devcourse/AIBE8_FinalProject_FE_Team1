@@ -67,7 +67,7 @@ export function useKeywordPopover() {
   }
 
   // [React] useCallback: 그릴 때마다 새 함수를 만들지 않고 같은 함수를 쓴다.
-  // 화면(EditorArea)이 "Alt+Z를 떼면 닫기" useEffect에서 이 함수를 쓰므로, 함수가 바뀌지 않아야 그때만 실행된다
+  // 화면(EditorArea)이 "Alt+X를 떼면 닫기" useEffect에서 이 함수를 쓰므로, 함수가 바뀌지 않아야 그때만 실행된다
   const close = useCallback(() => {
     clearTimeout(openTimerRef.current)
     clearTimeout(closeTimerRef.current)
