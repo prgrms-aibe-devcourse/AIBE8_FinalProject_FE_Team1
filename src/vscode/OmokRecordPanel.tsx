@@ -13,14 +13,13 @@ type OmokRecordPanelProps = {
   myRecord: MyOmokRecord | undefined
 }
 
-// 처음 화면(OmokLobby)의 내 전적 카드 안 (#186).
+// 처음 화면(OmokLobby)의 내 전적 카드, "내 전적" 탭 안 (#186). 탭 이름이 제목이라 따로 제목을 두지 않는다.
 // 위: 닉네임과 승·패·무, 승률 / 아래: 최근 5판 (결과 · 상대 · 수)
 export function OmokRecordPanel({ myRecord }: OmokRecordPanelProps) {
   // 비로그인이면 서버가 전적을 주지 않는다
   if (myRecord === undefined) {
     return (
       <section>
-        <h2 className={styles.title}>내 전적</h2>
         <p className={styles.empty}>로그인하면 닉네임과 전적이 보입니다.</p>
       </section>
     )
@@ -30,7 +29,6 @@ export function OmokRecordPanel({ myRecord }: OmokRecordPanelProps) {
   return (
     <>
       <section>
-        <h2 className={styles.title}>내 전적</h2>
         <div className={styles.nickname}>{me.nickname ?? UNKNOWN_NICKNAME}</div>
         <div className={styles.stats}>
           <span>{toRecordText(me)}</span>

@@ -356,3 +356,33 @@
     padding: 12px;
   }
 }
+
+/* ── 내 전적 카드의 [내 전적 | 랭킹] 탭 (#203) ───────────── */
+
+.tabs {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--vscode-widget-border);
+}
+
+.tab {
+  margin-bottom: -1px;
+  padding: 0 0 8px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--vscode-descriptionForeground);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--vscode-foreground);
+}
+
+/* 고른 탭: 글자를 밝게, 밑줄을 강조색으로 (VSCode 패널 탭과 같은 모양) */
+.selectedTab {
+  border-bottom-color: var(--vscode-focusBorder);
+  color: var(--vscode-foreground);
+}
