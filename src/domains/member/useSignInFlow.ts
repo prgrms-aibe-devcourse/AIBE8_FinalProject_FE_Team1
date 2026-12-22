@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { toErrorMessage, toErrorResponse } from '../../api/client'
-import type { QuickInputStep } from '../../vscode/QuickInput'
+import type { QuickInputStep } from '../../vscode/quickInputStep'
 import { GOOGLE_LOGIN_ERROR_MESSAGE, startGoogleLogin } from './googleLogin'
 
 // 로그인 선택창의 단계 (와이어프레임 P-11)

@@ -10,7 +10,7 @@ import {
   toComment,
   type ArticleField,
   type NewsCodeStyle,
-} from '../../vscode/newsCodeStyles'
+} from '../../shared/newsCodeStyles'
 
 // 테크 피드 파일은 탐색기의 techfeed 폴더 안에 있다 (요구사항 FEED-01, 서비스 정책 POL-FEED-10).
 //   techfeed/hackernews/hackernews.tsx, techfeed/geeknews/geeknews.tsx  ← 출처별 폴더에 파일 하나씩

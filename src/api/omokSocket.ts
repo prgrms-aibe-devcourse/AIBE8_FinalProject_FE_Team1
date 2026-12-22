@@ -1,4 +1,4 @@
-import type { OmokGame, Stone } from './game'
+import type { OmokGame, OmokPlayer, Stone } from './game'
 
 // 오목 대전 WebSocket (백엔드 /ws, BE #174~#259). 서버 요청은 src/api/에서만 한다 (CONVENTION.md Frontend 규칙).
 // REST와 달리 연결 하나를 열어 두고 양쪽이 아무 때나 메시지를 보낸다. 메시지는 모두 JSON 글자다
@@ -7,6 +7,8 @@ import type { OmokGame, Stone } from './game'
 export type OmokClientMessage =
   // 대기 줄에 들어간다. 2명이 모이면 두 사람 모두 MATCHED를 받는다
   | { type: 'MATCH' }
+  // 대기 줄에서 빠진다. 대기 중이 아니면(이미 매칭됨 포함) 서버는 아무 일도 하지 않는다. 답장은 없다
+  | { type: 'CANCEL' }
   // 내 색으로 돌 두기. 판 번호·색은 보내지 않는다 (서버가 회원 번호로 찾는다)
   | { type: 'MOVE'; row: number; col: number }
   // 내가 지고 상대가 이긴다
@@ -19,7 +21,6 @@ export type OmokClientMessage =
 // 서버가 보내는 오목 에러 코드 (백엔드 ErrorCode의 OMOK_ 구역). 문자열로 비교하는 곳의 오타를 typecheck가 잡는다
 export type OmokErrorCode =
   | 'OMOK_GAME_NOT_FOUND_EXCEPTION'
-  | 'OMOK_GAME_OVER_EXCEPTION'
   | 'OMOK_NOT_YOUR_TURN_EXCEPTION'
   | 'OMOK_OUT_OF_BOARD_EXCEPTION'
   | 'OMOK_ALREADY_PLACED_EXCEPTION'
@@ -33,10 +34,27 @@ export type OmokErrorCode =
 
 // 서버 → 화면
 export type OmokServerMessage =
-  // 매칭됨. 판은 이때 만들어져 흑의 첫 수 마감(deadline)이 이미 흐른다. 판 모양은 없다 (빈 판, version 0)
-  | { type: 'MATCHED'; gameId: string; stone: Stone; deadline: string }
-  // 판이 바뀌었다 (돌 두기·시간 초과·기권·무르기). 판 전체가 온다
+  // 매칭됨. 판은 이때 만들어져 흑의 첫 수 마감(deadline)이 이미 흐른다. 판 모양은 없다 (빈 판, version 0).
+  // black, white: 두 대국자의 닉네임과 전적 (이 판을 두기 전 기준, BE #271)
+  | {
+      type: 'MATCHED'
+      gameId: string
+      stone: Stone
+      deadline: string
+      black: OmokPlayer
+      white: OmokPlayer
+    }
+  // 판이 바뀌었다 (돌 두기·시간 초과·기권·무르기·연결 끊김). 판 전체가 온다
   | { type: 'BOARD'; game: OmokGame }
+  // 대국 중에 다시 접속했다 (새로고침, 연결 끊김). 접속하자마자 나에게만 온다.
+  // 내 색, 두 대국자의 닉네임·전적, 판 전체로 화면을 다시 그린다 (BE #178)
+  | {
+      type: 'RESUMED'
+      stone: Stone
+      black: OmokPlayer
+      white: OmokPlayer
+      game: OmokGame
+    }
   // 내 요청이 규칙에 맞지 않았다. 보낸 사람에게만 온다
   | { type: 'ERROR'; code: OmokErrorCode; message: string }
 

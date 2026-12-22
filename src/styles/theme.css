@@ -8,6 +8,7 @@
   --vscode-foreground: #cccccc;
   --vscode-descriptionForeground: #9d9d9d;
   --vscode-focusBorder: #0078d4;
+  --vscode-testing-iconPassed: #73c991;
   --vscode-sash-hoverBorder: #0078d4;
   --vscode-icon-foreground: #cccccc;
   --vscode-textLink-foreground: #4daafc;
@@ -88,6 +89,7 @@
   --vscode-foreground: #3b3b3b;
   --vscode-descriptionForeground: #6f6f6f;
   --vscode-focusBorder: #005fb8;
+  --vscode-testing-iconPassed: #388a34;
   --vscode-sash-hoverBorder: #005fb8;
   --vscode-icon-foreground: #3b3b3b;
   --vscode-textLink-foreground: #005fb8;
@@ -163,6 +165,7 @@
   --vscode-foreground: #ffffff;
   --vscode-descriptionForeground: #ffffffb3;
   --vscode-focusBorder: #f38518;
+  --vscode-testing-iconPassed: #73c991;
   --vscode-sash-hoverBorder: #f38518;
   --vscode-icon-foreground: #ffffff;
   --vscode-textLink-foreground: #21a6ff;

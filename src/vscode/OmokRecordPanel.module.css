@@ -1,0 +1,94 @@
+/* 내 전적 카드 안 (#186). 바깥 틀(테두리·배경)은 OmokLobby의 .card가 맡는다 */
+.title {
+  margin: 0 0 10px;
+  color: var(--vscode-descriptionForeground);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.nickname {
+  overflow: hidden;
+  font-size: 20px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stats {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.winRate {
+  color: var(--vscode-descriptionForeground);
+  font-size: 12px;
+}
+
+/* 최근 대국: 위 구역과 선으로 나눈다 */
+.recent {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--vscode-widget-border);
+}
+
+.empty {
+  margin: 0;
+  color: var(--vscode-descriptionForeground);
+}
+
+.recentGames {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 한 줄: [승] 상대 닉네임 ........ 23수 */
+.recentGame {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+}
+
+/* 결과 글자 칸. 승은 파랑, 패는 빨강, 무는 회색 (지금 색 테마를 따른다) */
+.result {
+  flex: none;
+  width: 20px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+.WIN {
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+}
+
+.LOSS {
+  background: var(--vscode-inputValidation-errorBackground);
+  color: var(--vscode-errorForeground);
+}
+
+.DRAW {
+  background: var(--vscode-button-secondaryBackground);
+  color: var(--vscode-foreground);
+}
+
+.opponent {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.moveCount {
+  margin-left: auto;
+  color: var(--vscode-descriptionForeground);
+  font-size: 12px;
+}

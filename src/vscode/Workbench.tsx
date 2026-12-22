@@ -51,7 +51,7 @@ import {
 } from '../domains/policy/policyDocuments'
 import { useResizableSize, type SizeLimits } from './useResizableSize'
 import { REVEAL_MODES, useRevealKey, type RevealMode } from './useRevealKey'
-import { isNumber, isOneOf, useStoredState } from './useStoredState'
+import { isNumber, isOneOf, useStoredState } from '../shared/useStoredState'
 import { useWorkbenchLayout } from './useWorkbenchLayout'
 import type { CursorPosition, SearchReveal } from './NewsEditor'
 import { moveFileContents, restoreFileContent } from './editorModels'

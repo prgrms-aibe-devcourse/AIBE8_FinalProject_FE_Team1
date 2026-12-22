@@ -19,7 +19,7 @@ import {
   type GeekNews,
   type TechFeedSubscribed,
 } from '../domains/techfeed/techFeedFiles'
-import { toNewsCodeStyle } from './newsCodeStyles'
+import { toNewsCodeStyle } from '../shared/newsCodeStyles'
 import type { WorkspaceLayout } from './workspaceLayout'
 
 // 뉴스처럼 보는 파일(카테고리 파일, 구독한 키워드 기사 파일, 기술 블로그 파일, 테크 피드 파일)과 키워드 파일의 내용을 만들 재료

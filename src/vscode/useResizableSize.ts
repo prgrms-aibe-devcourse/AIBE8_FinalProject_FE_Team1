@@ -1,4 +1,4 @@
-import { isNumber, useStoredState } from './useStoredState'
+import { isNumber, useStoredState } from '../shared/useStoredState'
 
 // 크기를 바꿀 수 있는 패널의 처음·최소·최대 크기(px)와 브라우저에 저장할 이름
 export type SizeLimits = {
