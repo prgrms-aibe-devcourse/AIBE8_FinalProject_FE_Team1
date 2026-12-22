@@ -1,6 +1,5 @@
+import { toDjangoDisguiseCode } from './disguiseCode/django'
 import {
-  toBaseName,
-  toPascalCase,
   toSnakeCase,
   type FolderStructureThemeDefinition,
   type ProjectFile,
@@ -82,36 +81,6 @@ urlpatterns = [
     content: '',
   },
 ]
-
-// 위장 코드: 지표를 모아 JSON으로 돌려주는 Django REST framework 뷰
-function toDjangoDisguiseCode(filePath: string): string {
-  const baseName = toBaseName(filePath)
-  const section = toSnakeCase(baseName)
-
-  return `from django.db.models import Sum
-from rest_framework.response import Response
-from rest_framework.views import APIView
-
-from metrics.models import Metric
-from metrics.serializers import MetricSerializer
-
-SECTION = "${section}"
-
-
-class ${toPascalCase(section)}SummaryView(APIView):
-    def get(self, request):
-        metrics = Metric.objects.filter(section=SECTION).order_by("-value")
-        total = metrics.aggregate(total=Sum("value"))["total"] or 0
-
-        return Response(
-            {
-                "section": SECTION,
-                "total": total,
-                "metrics": MetricSerializer(metrics, many=True).data,
-            }
-        )
-`
-}
 
 export const DJANGO_THEME: FolderStructureThemeDefinition = {
   label: 'Django (Python)',

@@ -42,7 +42,7 @@ export type TechFeedSubscriptionSources = {
 }
 
 // 뉴스처럼 보는 파일이면 그 뉴스 배열 내용, 아니면 undefined.
-// 에디터(Z를 누르는 동안)와 터미널 cat이 같은 내용을 보여 주도록 한 곳에서 만든다.
+// 에디터(Alt+Z를 누르는 동안)와 터미널 cat이 같은 내용을 보여 주도록 한 곳에서 만든다.
 // layout: 어떤 경로가 어떤 파일인지는 폴더 구조 테마의 배치를 보고 정한다 (#137)
 // 배열 모양은 파일 확장자를 따른다: .java면 Java 모양, .py면 Python 모양 (#157)
 export function toNewsFileContentByPath(

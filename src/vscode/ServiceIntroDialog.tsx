@@ -22,7 +22,7 @@ export function ServiceIntroDialog({ onClose }: ServiceIntroDialogProps) {
         모양으로 본다.
       </p>
       <p>
-        평소엔 위장 코드, <b>Z 키를 누르는 동안만</b> 뉴스가 보인다.
+        평소엔 위장 코드, <b>Alt+Z(맥은 ⌥Z)를 누르는 동안만</b> 뉴스가 보인다.
       </p>
       <br />
       <p>서비스가 마음에 들면 후원으로 응원해 주세요.</p>

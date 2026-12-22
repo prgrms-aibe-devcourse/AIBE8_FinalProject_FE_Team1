@@ -64,7 +64,7 @@ export type WorkspaceLayout = FolderStructureThemeDefinition & {
     companies: T[],
     path: string,
   ) => T | undefined
-  // 기술 블로그·테크 피드 파일인지 (위장 코드 + Z 키로 보는 파일)
+  // 기술 블로그·테크 피드 파일인지 (위장 코드 + Alt+Z로 보는 파일)
   isTechFile: (path: string, companies: TechBlogCompanyResponse[]) => boolean
   // 경로로 프로젝트 파일을 찾는다. 프로젝트 파일이 아니면 undefined
   findProjectFile: (path: string) => ProjectFile | undefined
@@ -96,7 +96,7 @@ function createWorkspaceLayout(
     companies: T[],
     path: string,
   ) => companies.find((company) => techBlogFilePath(company) === path)
-  // 위장 코드 + Z 키로 보는 테크 피드 파일. 구독 키워드 목록 파일은 키워드만 있어 위장하지 않으므로 빠진다
+  // 위장 코드 + Alt+Z로 보는 테크 피드 파일. 구독 키워드 목록 파일은 키워드만 있어 위장하지 않으므로 빠진다
   const techFeedFilePaths = [
     definition.hackerNewsFilePath,
     definition.geekNewsFilePath,
