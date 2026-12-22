@@ -48,12 +48,23 @@ export type OmokGame = {
   disconnected: boolean
 }
 
-// 대국자 한 사람의 닉네임과 전적 (백엔드 GamePlayerResponse, BE #271). 탈퇴한 회원이면 nickname이 null
+// 점수로 정하는 티어(칭호) (백엔드 OmokTier, BE #303). 개발자 직급 이름이다. 화면에 보일 이름은 domains/game/omokTier.ts
+export type OmokTier =
+  'INTERN' | 'JUNIOR' | 'MID' | 'SENIOR' | 'STAFF' | 'PRINCIPAL'
+
+// 대국자 한 사람의 닉네임과 전적·점수·티어·연승 (백엔드 GamePlayerResponse, BE #271 · #303). 탈퇴한 회원이면 nickname이 null
 export type OmokPlayer = {
   nickname: string | null
+  // 1000점에서 시작, 승 +20 · 패 -15 · 무 0 (0 밑으로 안 내려간다)
+  score: number
+  tier: OmokTier
   wins: number
   losses: number
   draws: number
+  // 지금 연승. 지면 0, 무승부는 그대로
+  winStreak: number
+  // 지금까지 가장 긴 연승
+  bestWinStreak: number
 }
 
 // 내 입장에서 본 한 판의 결과
@@ -88,11 +99,15 @@ export type OmokRanker = {
   // 전체 랭킹에서의 순위. 닉네임으로 찾아도 전체 순위 그대로 온다
   rank: number
   nickname: string
+  score: number
+  tier: OmokTier
   wins: number
   losses: number
   draws: number
   // 승 ÷ (승+패+무)를 백분율로, 소수 첫째 자리까지. 예) 66.7
   winRate: number
+  // 지금 연승
+  winStreak: number
 }
 
 // 랭킹 한 쪽 (20명). hasNext면 다음 쪽(page + 1)이 있다
@@ -102,7 +117,7 @@ export type OmokRanking = {
 }
 
 // GET /api/games/records/ranking (BE #281). 로그인해야 한다 (비로그인이면 401).
-// 순서는 서버가 정한다: 승 수 > 승률 > 그 승 수에 먼저 오른 사람. 탈퇴한 회원은 서버가 뺀다.
+// 순서는 서버가 정한다: 점수 > 승 수 > 승률 > 그 승 수에 먼저 오른 사람 (BE #303). 탈퇴한 회원은 서버가 뺀다.
 // nickname을 주면 닉네임에 그 글자가 들어간 회원만 온다. page는 0부터
 export async function getOmokRanking(
   nickname: string,

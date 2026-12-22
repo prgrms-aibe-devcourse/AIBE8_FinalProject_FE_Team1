@@ -101,8 +101,10 @@
   transform: scale(0.98);
 }
 
-/* 버튼 안의 흑돌·백돌 두 개 (백돌이 흑돌 위에 살짝 겹친다) */
+/* 버튼 안의 흑돌·백돌 두 개 (백돌이 흑돌 위에 살짝 겹친다). 파란 버튼 위라 돌 속을 버튼 색으로 칠한다 */
 .stonesIcon {
+  --stone-fill: var(--vscode-button-background);
+
   position: relative;
   width: 32px;
   height: 22px;
@@ -130,19 +132,31 @@
   border-radius: 50%;
 }
 
+/* 판의 돌처럼 색 대신 테두리로 구분한다 (#209): 흑은 굵은 실선, 백은 얇은 점선.
+   속은 버튼·상자 배경이 비치지 않게 칠한다 (겹친 돌의 뒤쪽 테두리를 가린다) */
 .blackStone {
-  background: radial-gradient(circle at 35% 35%, #555, #0d0d0d);
+  border: 3px solid currentcolor;
+  background: var(--stone-fill, var(--vscode-editor-background));
 }
 
 .whiteStone {
-  background: radial-gradient(circle at 35% 35%, #fff, #d4d4d4);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 40%);
+  border: 1.5px dashed currentcolor;
+  background: var(--stone-fill, var(--vscode-editor-background));
 }
 
 .caption {
   margin: 14px 0 0;
   color: var(--vscode-descriptionForeground);
   text-align: center;
+}
+
+/* 찾았습니다 카드의 상대 정보: 닉네임 [티어] 점수 불꽃 · 나는 흑 (#209) */
+.opponent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 6px;
 }
 
 .errorMessage {
@@ -241,6 +255,15 @@
   position: absolute;
   width: 11px;
   height: 11px;
+}
+
+/* 작은 돌이라 테두리도 가늘게 */
+.searchingStones .blackStone {
+  border-width: 2px;
+}
+
+.searchingStones .whiteStone {
+  border-width: 1px;
 }
 
 .searchingStones .blackStone {

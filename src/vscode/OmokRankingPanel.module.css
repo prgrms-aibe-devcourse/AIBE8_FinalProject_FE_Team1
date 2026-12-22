@@ -63,7 +63,7 @@
   list-style: none;
 }
 
-/* 한 줄: 순위 | 닉네임 ...... | 3승 1패 | 75% */
+/* 한 줄: 순위 | 닉네임 (불꽃)3 ...... [Junior] | 1040점 | 75% */
 .ranker {
   display: flex;
   align-items: center;
@@ -88,16 +88,31 @@
 }
 
 .nickname {
+  display: flex;
   flex: 1;
+  align-items: center;
+  gap: 6px;
   min-width: 0;
+}
+
+.nicknameText {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.record {
+.tier {
   flex: none;
+  width: 64px;
+  text-align: center;
+}
+
+.score {
+  flex: none;
+  width: 52px;
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 .winRate {
