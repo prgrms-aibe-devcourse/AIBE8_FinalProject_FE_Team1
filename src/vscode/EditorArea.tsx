@@ -67,13 +67,11 @@ type EditorAreaProps = {
   onSave: (path: string, content: string) => void
   onRun: () => void
   onOpenAgent: (tab: AgentTab) => void
-  // Z 키를 누르고 있어서 뉴스 파일의 위장 코드 대신 뉴스를 보여줄 때 true
+  // Alt+Z를 누르고 있어서 뉴스 파일의 위장 코드 대신 뉴스를 보여줄 때 true
   isNewsRevealed: boolean
-  // Alt+Z로 지금 뉴스 파일의 위장 코드를 고치는 중이면 true (useDisguiseEditing.ts)
-  isEditingDisguise: boolean
-  // 파일 경로별로 고친 위장 코드. 고친 적 없는 파일은 원래 위장 코드를 보여 준다
+  // 파일 경로별로 고친 위장 코드 (useDisguiseEdits.ts). 고친 적 없는 파일은 원래 위장 코드를 보여 준다
   editedDisguiseCodeByPath: Record<string, string>
-  // 위장 코드를 고치는 동안 에디터 내용이 바뀌면 부른다
+  // 위장 코드를 보여 주는 에디터에서 내용이 바뀌면 부른다
   onDisguiseCodeChange: (path: string, code: string) => void
   // 뉴스를 끝까지 스크롤하면 그 카테고리의 다음 20개를 불러온다
   onLoadMoreNews: (category: string) => void
@@ -124,7 +122,6 @@ export function EditorArea({
   onRun,
   onOpenAgent,
   isNewsRevealed,
-  isEditingDisguise,
   editedDisguiseCodeByPath,
   onDisguiseCodeChange,
   onLoadMoreNews,
@@ -174,7 +171,6 @@ export function EditorArea({
           newsCategories={newsCategories}
           path={activeTabId}
           isNewsRevealed={isNewsRevealed}
-          isEditingDisguise={isEditingDisguise}
           editedDisguiseCodeByPath={editedDisguiseCodeByPath}
           onDisguiseCodeChange={onDisguiseCodeChange}
           onLoadMoreNews={onLoadMoreNews}
@@ -207,7 +203,6 @@ type FileEditorProps = {
   newsCategories: NewsCategory[]
   path: string
   isNewsRevealed: boolean
-  isEditingDisguise: boolean
   editedDisguiseCodeByPath: Record<string, string>
   onDisguiseCodeChange: (path: string, code: string) => void
   onLoadMoreNews: (category: string) => void
@@ -235,13 +230,12 @@ type FileEditorProps = {
 // 뉴스 배열은 이 표시를 앞에 붙인 경로. 경로가 다르면 Monaco가 스크롤 위치도 따로 기억한다
 const NEWS_MODEL_PREFIX = 'news-reveal://'
 
-// 뉴스 파일(카테고리 파일·구독한 키워드 기사 파일·기술 블로그 파일·테크 피드 파일)은 기사를, 약관 탭은 약관 글을, 프로젝트 파일(package.json 등)은 가짜 코드를 읽기 전용으로 연다.
-// 탐색기에서 만든 파일은 빈 파일로 열어 입력할 수 있다
+// 뉴스 파일(카테고리 파일·구독한 키워드 기사 파일·기술 블로그 파일·테크 피드 파일)은 평소엔 고칠 수 있는 위장 코드를, Alt+Z를 누르는 동안엔 기사를 읽기 전용으로 연다.
+// 약관 탭은 약관 글을, 프로젝트 파일(package.json 등)은 가짜 코드를 읽기 전용으로 연다. 탐색기에서 만든 파일은 빈 파일로 열어 입력할 수 있다
 function FileEditor({
   newsCategories,
   path,
   isNewsRevealed,
-  isEditingDisguise,
   editedDisguiseCodeByPath,
   onDisguiseCodeChange,
   onLoadMoreNews,
@@ -276,7 +270,7 @@ function FileEditor({
   // 테크 피드 subscribe 폴더의 키워드 파일(위장 없이 늘 보임, 줄 옆 점으로 구독)과 구독한 글 파일(위장 + Z)
   const isTechFeedKeywordsFile = path === layout.techFeedKeywordsFilePath
   const isTechFeedSubscribedFile = path === layout.techFeedSubscribedFilePath
-  // 위장 코드 + Z 키로 보는 파일인지: 뉴스 카테고리 파일, 구독한 키워드 기사 파일, 기술 블로그 파일, 테크 피드 파일
+  // 위장 코드 + Alt+Z로 보는 파일인지: 뉴스 카테고리 파일, 구독한 키워드 기사 파일, 기술 블로그 파일, 테크 피드 파일
   const isNewsFile =
     newsCategory !== undefined ||
     isSubscribedNewsFile ||
@@ -284,7 +278,7 @@ function FileEditor({
     isGeekNewsFile ||
     isHackerNewsFile ||
     isTechFeedSubscribedFile
-  // 뉴스 파일이고 Z를 누르고 있을 때만 뉴스 배열을 보여준다. 그 밖에는 위장 코드(또는 일반 파일 내용)
+  // 뉴스 파일이고 Alt+Z를 누르고 있을 때만 뉴스 배열을 보여준다. 그 밖에는 위장 코드(또는 일반 파일 내용)
   const isShowingNews = isNewsFile && isNewsRevealed
   // 긴 요약(content) 줄을 에디터 폭에 맞춰 접어서 보여 줄 파일인지: 뉴스 카테고리 파일, 구독한 키워드 기사 파일, 기술 블로그 회사 파일.
   // 키워드 파일은 줄이 짧고 줄마다 브레이크포인트가 있어 켜지 않는다
@@ -301,14 +295,14 @@ function FileEditor({
         toNewsCodeStyle(path),
       )
     : undefined
-  // 창은 Z를 누르고 있는 동안(글을 보여 주는 동안)에만 뜬다 (보스 키).
-  // Z를 누른 채 변수 이름에 마우스를 올려야 열리고, 보다가 Z를 떼면 바로 닫힌다
+  // 창은 Alt+Z를 누르고 있는 동안(글을 보여 주는 동안)에만 뜬다 (보스 키).
+  // Alt+Z를 누른 채 변수 이름에 마우스를 올려야 열리고, 보다가 키를 떼면 바로 닫힌다
   const isPopoverVisible =
     keywordPopover.popover !== undefined &&
     isShowingNews &&
     isTechFeedSubscribedFile
-  // [React] useEffect + [isShowingNews, path]: Z를 떼거나(위장 코드로 돌아가면) 다른 파일로 가면 창을 닫는다.
-  // 숨기기만 하면 Z를 다시 눌렀을 때 그 창이 그대로 다시 뜨므로, 창과 열기 예약(1초 타이머)을 모두 지운다
+  // [React] useEffect + [isShowingNews, path]: Alt+Z를 떼거나(위장 코드로 돌아가면) 다른 파일로 가면 창을 닫는다.
+  // 숨기기만 하면 Alt+Z를 다시 눌렀을 때 그 창이 그대로 다시 뜨므로, 창과 열기 예약(1초 타이머)을 모두 지운다
   const closeKeywordPopover = keywordPopover.close
   useEffect(() => {
     if (!isShowingNews) {
@@ -327,11 +321,11 @@ function FileEditor({
     : path.split('/')
   const fileName = pathSegments[pathSegments.length - 1]
 
-  // 에디터에 처음 넣을 글: 뉴스 파일이면 (Z를 누르는 중엔) 기사 배열 / (평소엔) 위장 코드,
+  // 에디터에 처음 넣을 글: 뉴스 파일이면 (Alt+Z를 누르는 중엔) 기사 배열 / (평소엔) 위장 코드,
   // 약관 탭이면 약관 글, 프로젝트 파일이면 가짜 코드, 아니면 빈 파일
   const toFileContent = () => {
     if (isNewsFile && !isShowingNews) {
-      // Alt+Z로 고친 위장 코드가 있으면 그것을, 없으면 원래 위장 코드를 보여 준다.
+      // 사용자가 고친 위장 코드가 있으면 그것을, 없으면 원래 위장 코드를 보여 준다.
       // 원래 위장 코드 모양은 폴더 구조 테마와 카테고리마다 다르다 (React 컴포넌트, Spring 서비스 …)
       return editedDisguiseCodeByPath[path] ?? layout.toDisguiseCode(path)
     }
@@ -486,16 +480,16 @@ function FileEditor({
           content={toFileContent()}
           fontSize={fontSize}
           colorTheme={colorTheme}
-          // 뉴스 파일은 위장 코드를 고치는 중(Alt+Z)일 때만 입력할 수 있다
+          // 뉴스 파일은 위장 코드를 보여 줄 때만 입력할 수 있다 (뉴스를 보여 주는 동안은 읽기 전용)
           isReadOnly={
-            (isNewsFile && !isEditingDisguise) ||
+            isShowingNews ||
             isKeywordFile ||
             isTechFeedKeywordsFile ||
             policyDocument !== undefined ||
             projectFile !== undefined
           }
           // Command Palette 검색 결과는 뉴스 모델 기준이라 경로를 뉴스 모델 경로로 바꿔 넘긴다.
-          // 위장 중이면 경로가 달라 그대로 기다렸다가, Z를 누르는 순간 그 줄로 이동한다
+          // 위장 중이면 경로가 달라 그대로 기다렸다가, Alt+Z를 누르는 순간 그 줄로 이동한다
           searchReveal={
             searchReveal && {
               ...searchReveal,
@@ -503,11 +497,9 @@ function FileEditor({
             }
           }
           onCursorChange={onCursorChange}
-          // 위장 코드를 고치는 동안에는 "저장 안 됨"(●)으로 보지 않고, 고친 코드를 바로 위장 코드로 쓴다
-          onContentChange={
-            isEditingDisguise ? onDisguiseCodeChange : onContentChange
-          }
-          onSave={isEditingDisguise ? onDisguiseCodeChange : onSave}
+          // 위장 코드를 고치면 "저장 안 됨"(●)으로 보지 않고, 고친 코드를 바로 위장 코드로 쓴다 (메모리에만)
+          onContentChange={isNewsFile ? onDisguiseCodeChange : onContentChange}
+          onSave={isNewsFile ? onDisguiseCodeChange : onSave}
           // 뉴스를 보여주는 중일 때만 끝까지 스크롤하면 다음 20개를 불러온다 (위장 코드에서는 안 부른다)
           onScrollToEnd={isShowingNews ? toLoadMore() : undefined}
           // 파일 내용은 한 줄 그대로 두고 화면에서만 접는다. 줄 번호, 검색, 터미널 grep은 한 줄 단위 그대로다
