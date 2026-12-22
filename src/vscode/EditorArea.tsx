@@ -268,6 +268,12 @@ function FileEditor({
     isTechFeedSubscribedFile
   // 뉴스 파일이고 Z를 누르고 있을 때만 뉴스 배열을 보여준다. 그 밖에는 위장 코드(또는 일반 파일 내용)
   const isShowingNews = isNewsFile && isNewsRevealed
+  // 긴 요약(content) 줄을 에디터 폭에 맞춰 접어서 보여 줄 파일인지: 뉴스 카테고리 파일, 구독한 키워드 기사 파일, 기술 블로그 회사 파일.
+  // 키워드 파일은 줄이 짧고 줄마다 브레이크포인트가 있어 켜지 않는다
+  const isWrappedFile =
+    newsCategory !== undefined ||
+    isSubscribedNewsFile ||
+    techBlogCompany !== undefined
   // 구독한 글 파일의 변수 이름에 마우스를 올리면 뜨는 창 (그 키워드의 글 전체)
   const keywordPopover = useKeywordPopover()
   // 구독한 글 파일이면 키워드 블록 글과 "마우스를 올릴 자리". 아니면 undefined
@@ -481,8 +487,8 @@ function FileEditor({
           onSave={onSave}
           // 뉴스를 보여주는 중일 때만 끝까지 스크롤하면 다음 20개를 불러온다 (위장 코드에서는 안 부른다)
           onScrollToEnd={isShowingNews ? toLoadMore() : undefined}
-          // 기술 블로그 요약(content)은 150자까지라 회사 파일에서만 긴 줄을 접어서 보여 준다
-          wordWrap={techBlogCompany !== undefined}
+          // 파일 내용은 한 줄 그대로 두고 화면에서만 접는다. 줄 번호, 검색, 터미널 grep은 한 줄 단위 그대로다
+          wordWrap={isWrappedFile}
           // 키워드 파일에서만 줄 번호 옆 점(브레이크포인트)을 찍고 누를 수 있다. 다른 파일은 undefined라 지금과 같다
           breakpoints={toBreakpoints()}
           // 구독한 글 파일에서만 변수 이름과 "더 보기" 줄에 마우스를 올리거나 누를 수 있다
