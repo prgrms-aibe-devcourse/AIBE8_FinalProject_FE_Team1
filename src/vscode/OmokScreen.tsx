@@ -8,6 +8,8 @@ import styles from './OmokScreen.module.css'
 
 const STONE_LABEL: Record<Stone, string> = { BLACK: '흑', WHITE: '백' }
 const COLUMN_NAMES = 'ABCDEFGHIJKLMNO'
+// 남은 시간이 이 초 이하면 시간 글자를 빨갛게 바꿔 곧 넘어간다고 알린다
+const URGENT_SECONDS = 10
 
 // 끝난 판의 이긴 쪽. 무승부나 두는 중이면 undefined
 function findWinner(game: OmokGame): Stone | undefined {
@@ -111,7 +113,12 @@ export function OmokScreen() {
               <>
                 <span className={`${styles.dot} ${styles[game.turn]}`} />
                 {omok.isMyTurn ? '내 차례' : '상대 차례'}
-                <span className={styles.count}>{omok.remainingSeconds}초</span>
+                {/* 한 수 남은 시간. 크고 굵게, URGENT_SECONDS 이하로 남으면 빨간색 */}
+                <span
+                  className={`${styles.timer} ${omok.remainingSeconds <= URGENT_SECONDS ? styles.urgent : ''}`}
+                >
+                  {omok.remainingSeconds}초
+                </span>
                 {/* [React] &&: 상대 연결이 끊겼을 때만. 이 시간 안에 돌아오지 않으면 내가 이긴다 */}
                 {omok.opponentReconnectSeconds !== undefined && (
                   <span className={styles.count}>
