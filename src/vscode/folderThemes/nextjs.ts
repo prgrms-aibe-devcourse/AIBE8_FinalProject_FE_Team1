@@ -1,9 +1,5 @@
-import {
-  toBaseName,
-  toPascalCase,
-  type FolderStructureThemeDefinition,
-  type ProjectFile,
-} from './types'
+import { toNextDisguiseCode } from './disguiseCode/nextjs'
+import { type FolderStructureThemeDefinition, type ProjectFile } from './types'
 
 // Next.js(App Router) 프로젝트 모양 (와이어프레임 P-10 ②).
 // 바깥 구조(app/, next.config.ts)만 Next.js답게 두고, 카테고리 파일은 React처럼 app/news/ai.tsx로 보인다 (12/10 결정: 위장이 더 중요)
@@ -134,47 +130,6 @@ export default function Home() {
 `,
   },
 ]
-
-// 위장 코드: 서버에서 지표를 받아 그리는 Next.js 서버 컴포넌트. 예) 'ai.tsx' → AiDashboard
-function toNextDisguiseCode(filePath: string): string {
-  const baseName = toBaseName(filePath)
-  const componentName = `${toPascalCase(baseName)}Dashboard`
-
-  return `import { Suspense } from 'react'
-import { fetchMetrics, type Metric } from '@/lib/metrics'
-import { MetricCard } from '@/components/MetricCard'
-import { Spinner } from '@/components/Spinner'
-
-export const revalidate = 30
-
-async function MetricGrid() {
-  const metrics: Metric[] = await fetchMetrics('${baseName}')
-  const total = metrics.reduce((sum, metric) => sum + metric.value, 0)
-  const sortedMetrics = [...metrics].sort((a, b) => b.value - a.value)
-
-  return (
-    <div className="dashboard__grid">
-      {sortedMetrics.map((metric) => (
-        <MetricCard key={metric.id} metric={metric} total={total} />
-      ))}
-    </div>
-  )
-}
-
-export default function ${componentName}() {
-  return (
-    <section className="dashboard">
-      <header className="dashboard__header">
-        <h2>${toPascalCase(baseName)} overview</h2>
-      </header>
-      <Suspense fallback={<Spinner />}>
-        <MetricGrid />
-      </Suspense>
-    </section>
-  )
-}
-`
-}
 
 export const NEXTJS_THEME: FolderStructureThemeDefinition = {
   label: 'Next.js',

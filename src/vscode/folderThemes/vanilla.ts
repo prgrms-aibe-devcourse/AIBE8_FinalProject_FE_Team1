@@ -1,9 +1,5 @@
-import {
-  toBaseName,
-  toPascalCase,
-  type FolderStructureThemeDefinition,
-  type ProjectFile,
-} from './types'
+import { toVanillaDisguiseCode } from './disguiseCode/vanilla'
+import { type FolderStructureThemeDefinition, type ProjectFile } from './types'
 
 // HTML·CSS·JS(프레임워크 없는 웹) 프로젝트 모양 (와이어프레임 P-10 ③). 카테고리 파일은 js/news/ai.js
 
@@ -69,43 +65,6 @@ setInterval(() => renderDashboard(root), REFRESH_INTERVAL_MS)
 `,
   },
 ]
-
-// 위장 코드: 지표를 받아 DOM에 카드를 그리는 모듈
-function toVanillaDisguiseCode(filePath: string): string {
-  const baseName = toBaseName(filePath)
-  const name = toPascalCase(baseName)
-
-  return `import { fetchMetrics } from '../api/metrics.js'
-
-const REFRESH_INTERVAL_MS = 30_000
-
-function createMetricCard(metric, total) {
-  const card = document.createElement('article')
-  card.className = 'metric-card'
-  card.innerHTML = \`
-    <h3>\${metric.label}</h3>
-    <strong>\${metric.value.toLocaleString()}</strong>
-    <small>\${((metric.value / total) * 100).toFixed(1)}%</small>
-  \`
-  return card
-}
-
-export async function render${name}Dashboard(root) {
-  const metrics = await fetchMetrics('${baseName}')
-  const total = metrics.reduce((sum, metric) => sum + metric.value, 0)
-  const sortedMetrics = [...metrics].sort((a, b) => b.value - a.value)
-
-  root.replaceChildren(
-    ...sortedMetrics.map((metric) => createMetricCard(metric, total)),
-  )
-}
-
-export function start${name}Dashboard(root) {
-  render${name}Dashboard(root)
-  return setInterval(() => render${name}Dashboard(root), REFRESH_INTERVAL_MS)
-}
-`
-}
 
 export const VANILLA_THEME: FolderStructureThemeDefinition = {
   label: 'HTML · CSS · JS',
