@@ -1,0 +1,350 @@
+/* 천년의 대장간 화면 (#207). ForgeScreen과 탭 내용(ForgeArmory·ForgeDuelPanel·ForgeRankingPanel·ForgeCollectionPanel)이 같이 쓴다.
+   바깥은 지금 색 테마(--vscode-*)를 따르고, 무기 그림만 검은 카드(ForgeWeaponArt)다.
+   container-type: inline-size → 이 칸(웹 페이지 탭 / 작은 창)의 너비로 아래 @container 규칙을 고른다 */
+.forgeScreen {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  color: var(--vscode-foreground);
+  font-size: 13px;
+  container-type: inline-size;
+}
+
+.content {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+.center,
+.centerError {
+  flex: 1;
+  margin: 0;
+  padding: 40px 16px;
+  text-align: center;
+  color: var(--vscode-descriptionForeground);
+}
+
+.centerError {
+  color: var(--vscode-errorForeground);
+}
+
+/* 위쪽: 제목 · 골드와 출석 버튼 */
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.subtitle {
+  margin: 4px 0 0;
+  color: var(--vscode-descriptionForeground);
+}
+
+.wallet {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.gold {
+  color: #e8c77c;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* 버튼을 누른 결과 한 줄 */
+.notice {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-left: 3px solid currentColor;
+  background: var(--vscode-editorWidget-background);
+}
+
+.good,
+.WIN {
+  color: var(--vscode-testing-iconPassed, #73c991);
+}
+
+.bad,
+.LOSE {
+  color: var(--vscode-errorForeground);
+}
+
+.info,
+.DRAW {
+  color: var(--vscode-foreground);
+}
+
+.warn {
+  color: var(--vscode-editorWarning-foreground);
+}
+
+/* 탭 줄 */
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--vscode-panel-border);
+}
+
+.tab {
+  padding: 8px 12px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--vscode-descriptionForeground);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--vscode-foreground);
+}
+
+.activeTab {
+  border-bottom-color: var(--vscode-focusBorder);
+  color: var(--vscode-foreground);
+}
+
+/* 버튼: 주 버튼(파랑) · 보조 버튼(회색) */
+.primaryButton,
+.button {
+  padding: 5px 12px;
+  border: none;
+  border-radius: 2px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.primaryButton {
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+}
+
+.primaryButton:hover:not(:disabled) {
+  background: var(--vscode-button-hoverBackground);
+}
+
+.button {
+  background: var(--vscode-button-secondaryBackground);
+  color: var(--vscode-foreground);
+}
+
+.button:hover:not(:disabled) {
+  background: var(--vscode-button-secondaryHoverBackground);
+}
+
+.primaryButton:disabled,
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.message {
+  margin: 0;
+  color: var(--vscode-descriptionForeground);
+}
+
+/* 대장간·결투 탭: 왼쪽 고른 무기 · 오른쪽 목록. 좁은 칸(작은 창)이면 위아래로 */
+.armory {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+@container (max-width: 640px) {
+  .armory {
+    flex-direction: column;
+  }
+}
+
+.detail {
+  display: flex;
+  flex: none;
+  gap: 16px;
+  width: min(100%, 420px);
+}
+
+.bigArt {
+  flex: none;
+  width: 180px;
+}
+
+.detailInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.rarity {
+  font-weight: 700;
+}
+
+.weaponName {
+  margin: 0;
+  font-size: 18px;
+}
+
+.chances {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.inventory,
+.panel {
+  flex: 1;
+  min-width: 0;
+}
+
+.inventoryHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+
+/* 무기고 칸: 너비에 맞춰 칸 수가 바뀐다 */
+.weaponGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.weaponCell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--vscode-foreground);
+  font: inherit;
+  cursor: pointer;
+}
+
+.weaponCell:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+
+.selected {
+  border-color: var(--vscode-focusBorder);
+}
+
+.cellName {
+  overflow: hidden;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 결투·랭킹 목록 한 줄 */
+.rows {
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--vscode-panel-border);
+}
+
+.rank {
+  width: 28px;
+  text-align: right;
+}
+
+.thumb {
+  flex: none;
+  width: 36px;
+}
+
+.rowMain {
+  flex: 1;
+  min-width: 0;
+}
+
+.rowSide {
+  color: var(--vscode-descriptionForeground);
+  white-space: nowrap;
+}
+
+/* 랭킹 검색: [닉네임 검색........] [찾기] */
+.searchForm {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid var(--vscode-input-border);
+  border-radius: 2px;
+  outline: none;
+  background: var(--vscode-input-background);
+  color: var(--vscode-foreground);
+  font: inherit;
+}
+
+.searchInput:focus {
+  border-color: var(--vscode-focusBorder);
+}
+
+/* 도감: 무기 한 줄에 모습 5칸 */
+.typeTitle {
+  margin: 20px 0 8px;
+  font-size: 15px;
+}
+
+.collectionRow {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 96px));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.collectionCell {
+  margin: 0;
+}
+
+.collectionCell figcaption {
+  margin-top: 3px;
+  overflow: hidden;
+  color: var(--vscode-descriptionForeground);
+  font-size: 11px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

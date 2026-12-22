@@ -1,9 +1,5 @@
-import {
-  toBaseName,
-  toPascalCase,
-  type FolderStructureThemeDefinition,
-  type ProjectFile,
-} from './types'
+import { toReactDisguiseCode } from './disguiseCode/react'
+import { type FolderStructureThemeDefinition, type ProjectFile } from './types'
 
 // React(Vite) 프로젝트 모양 (기본 테마, 와이어프레임 P-10 ①). 카테고리 파일은 src/news/ai.tsx
 // 남이 화면을 봐도 평범한 React 대시보드를 고치는 중으로 보이게 한다
@@ -144,57 +140,6 @@ createRoot(document.getElementById('root')!).render(
   },
 ]
 
-// 뉴스 파일을 열었을 때 처음 보이는 위장 코드: React 대시보드 컴포넌트. 예) 'ai.tsx' → AiDashboard
-function toReactDisguiseCode(filePath: string): string {
-  const baseName = toBaseName(filePath)
-  const componentName = `${toPascalCase(baseName)}Dashboard`
-
-  return `import { useEffect, useState } from 'react'
-import { fetchMetrics, type Metric } from '../api/metrics'
-import { MetricCard } from '../components/MetricCard'
-import { Spinner } from '../components/Spinner'
-
-const REFRESH_INTERVAL_MS = 30_000
-
-export default function ${componentName}() {
-  const [metrics, setMetrics] = useState<Metric[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-
-  useEffect(() => {
-    const load = () =>
-      fetchMetrics('${baseName}')
-        .then(setMetrics)
-        .finally(() => setIsLoading(false))
-
-    load()
-    const timer = setInterval(load, REFRESH_INTERVAL_MS)
-    return () => clearInterval(timer)
-  }, [])
-
-  if (isLoading) {
-    return <Spinner />
-  }
-
-  const total = metrics.reduce((sum, metric) => sum + metric.value, 0)
-  const sortedMetrics = [...metrics].sort((a, b) => b.value - a.value)
-
-  return (
-    <section className="dashboard">
-      <header className="dashboard__header">
-        <h2>${toPascalCase(baseName)} overview</h2>
-        <span className="dashboard__total">{total.toLocaleString()}</span>
-      </header>
-      <div className="dashboard__grid">
-        {sortedMetrics.map((metric) => (
-          <MetricCard key={metric.id} metric={metric} total={total} />
-        ))}
-      </div>
-    </section>
-  )
-}
-`
-}
-
 export const REACT_THEME: FolderStructureThemeDefinition = {
   label: 'React',
   projectFiles: PROJECT_FILES,
@@ -204,7 +149,9 @@ export const REACT_THEME: FolderStructureThemeDefinition = {
   newsFolderPath: 'src/news',
   toNewsFileName: (baseName) => `${baseName}.tsx`,
   techBlogFolderPath: 'src/tech-blog',
-  geekNewsFilePath: 'src/techfeed/ko/geeknews.ts',
-  hackerNewsFilePath: 'src/techfeed/en/hackernews.ts',
+  hackerNewsFilePath: 'src/techfeed/hackernews/hackernews.tsx',
+  geekNewsFilePath: 'src/techfeed/geeknews/geeknews.tsx',
+  techFeedKeywordsFilePath: 'src/techfeed/subscribe/keywords.tsx',
+  techFeedSubscribedFilePath: 'src/techfeed/subscribe/subscribed.tsx',
   toDisguiseCode: toReactDisguiseCode,
 }

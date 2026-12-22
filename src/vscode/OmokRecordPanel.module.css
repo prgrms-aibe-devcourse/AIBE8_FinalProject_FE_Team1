@@ -6,12 +6,141 @@
   font-weight: 400;
 }
 
+/* 닉네임 + 티어 칭호 (#209) */
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
 .nickname {
   overflow: hidden;
   font-size: 20px;
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* 점수 ▓▓░░ 다음 티어까지 (#209) */
+.tierProgress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.score {
+  flex: none;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.progressBar {
+  overflow: hidden;
+  flex: 1;
+  min-width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--vscode-widget-border);
+}
+
+.progressFill {
+  display: block;
+  height: 100%;
+  background: var(--vscode-focusBorder);
+}
+
+.nextTier {
+  flex: none;
+  color: var(--vscode-descriptionForeground);
+}
+
+/* 연승 구역 (#209). 단계(warm·hot·blaze)가 오를수록 왼쪽 선·칸 색이 강해진다 */
+.streak {
+  --streak: var(--vscode-descriptionForeground);
+
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-left: 3px solid color-mix(in srgb, var(--streak) 50%, transparent);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--streak) 6%, transparent);
+}
+
+.none {
+  --streak: var(--vscode-focusBorder);
+}
+
+.warm {
+  --streak: color-mix(in srgb, #d29922 80%, var(--vscode-foreground));
+}
+
+.hot {
+  --streak: color-mix(in srgb, #f0883e 85%, var(--vscode-foreground));
+
+  background: color-mix(in srgb, var(--streak) 10%, transparent);
+}
+
+.blaze {
+  --streak: #f85149;
+
+  border-left-color: var(--streak);
+  background: color-mix(in srgb, var(--streak) 12%, transparent);
+  animation: glow 2s ease-in-out infinite;
+}
+
+@keyframes glow {
+  50% {
+    box-shadow: 0 0 10px color-mix(in srgb, var(--streak) 40%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blaze {
+    animation: none;
+  }
+}
+
+.streakHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.streakTitle {
+  color: var(--vscode-descriptionForeground);
+  font-size: 12px;
+}
+
+.bestStreak {
+  margin-left: auto;
+  color: var(--vscode-descriptionForeground);
+  font-size: 12px;
+}
+
+/* 한 승에 한 칸. 커밋 기록 잔디처럼 */
+.streakCells {
+  display: flex;
+  gap: 3px;
+  margin-top: 8px;
+}
+
+.streakCell {
+  flex: 1;
+  max-width: 18px;
+  height: 10px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+}
+
+.filled {
+  background: var(--streak);
+}
+
+.streakMessage {
+  margin: 8px 0 0;
+  font-size: 12px;
 }
 
 .stats {

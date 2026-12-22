@@ -113,6 +113,7 @@ vscode/Workbench.tsx     받은 뉴스를 탐색기·에디터·시작 화면·C
 - VSCode 모양 화면: 사이드바·패널·AI agent 창 열고 닫기, VSCode 단축키
 - 탐색기: 카테고리 파일(`사회.mjs`, `IT.mjs` …) 열기, 파일·폴더 만들기·이름 바꾸기·삭제 (뉴스 파일은 막힘)
 - 에디터: 기사를 코드 모양으로 읽기 전용 표시, VSCode와 같은 색, 직접 만든 파일에 입력·⌘S
+- 위장 코드: 카테고리마다 다른 코드(`folderThemes/disguiseRoles.ts`, `folderThemes/disguiseCode/`), 그 자리에서 고치기 (메모리에만 두고 저장하지 않음), Alt+Z(맥은 ⌥Z)로 뉴스 보기
 - 터미널: `news ls`, `news cat <번호>`, `news grep <키워드>`, `help`, `clear`
 - Command Palette: 키워드 검색 → 파일 열고 그 줄로 이동·강조
 

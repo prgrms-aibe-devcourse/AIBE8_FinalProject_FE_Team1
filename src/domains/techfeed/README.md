@@ -6,7 +6,9 @@
 
 - GeekNews 파일
 - Hacker News 파일
+- 키워드 구독: 키워드 파일(브레이크포인트로 구독, 최대 10개, 뉴스 구독과 따로 셈) + 구독한 글 파일 (GeekNews·HN, 최신순)
 
 ## VSCode 화면에서 보이는 곳
 
-- 탐색기 `src/techfeed/ko/geeknews.ts`, `src/techfeed/en/hackernews.ts`, 에디터 (뉴스 파일처럼 위장 코드 + Z 키)
+- 탐색기 `src/techfeed/hackernews/hackernews.tsx`, `src/techfeed/geeknews/geeknews.tsx`, 에디터 (뉴스 파일처럼 위장 코드 + Alt+Z)
+- 탐색기 `src/techfeed/subscribe/keywords.tsx` (위장 없이 늘 보임, 줄 번호 옆 브레이크포인트로 구독/해제), `src/techfeed/subscribe/subscribed.tsx` (위장 코드 + Alt+Z)

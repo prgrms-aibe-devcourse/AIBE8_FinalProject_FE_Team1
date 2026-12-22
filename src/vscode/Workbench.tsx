@@ -43,13 +43,16 @@ import { startGoogleLogin } from '../domains/member/googleLogin'
 import { useSignUpFlow } from '../domains/member/useSignUpFlow'
 import { useTechBlog } from '../domains/blog/useTechBlog'
 import { useTechFeed } from '../domains/techfeed/useTechFeed'
+import { useTechFeedSubscription } from '../domains/techfeed/useTechFeedSubscription'
 import { resetOmokBattle } from '../domains/game/omokBattleStore'
+import { resetForgeSession } from '../domains/game/forge/forgeSession'
 import {
   PRIVACY_POLICY_TAB_ID,
   TERMS_OF_SERVICE_TAB_ID,
 } from '../domains/policy/policyDocuments'
 import { useResizableSize, type SizeLimits } from './useResizableSize'
 import { REVEAL_MODES, useRevealKey, type RevealMode } from './useRevealKey'
+import { useDisguiseEdits } from './useDisguiseEdits'
 import { isNumber, isOneOf, useStoredState } from '../shared/useStoredState'
 import { useWorkbenchLayout } from './useWorkbenchLayout'
 import type { CursorPosition, SearchReveal } from './NewsEditor'
@@ -129,9 +132,11 @@ export function Workbench() {
   const memberId = member?.id
   // [React] useEffect + [memberId]: 로그인한 회원이 바뀔 때마다(로그아웃·다른 계정 로그인·탈퇴) 오목 대전 연결을 닫고 판을 비운다.
   // 서버는 접속할 때만 회원을 확인해서, 그대로 두면 다음 사람이 이전 회원으로 두게 된다 (#172).
+  // 대장간도 이때 내 정보·무기고를 다시 받는다 (#207).
   // 도메인끼리는 서로 import하지 않아서(member → game) 둘을 함께 쓰는 Workbench가 이어 준다
   useEffect(() => {
     resetOmokBattle()
+    resetForgeSession()
   }, [memberId])
   // 구독한 키워드 기사 (KEYWORD-05). 로그인했을 때만 불러오고, 로그인, 로그아웃할 때마다 다시 불러온다
   const subscription = useSubscribedNews(auth.authState.status === 'signedIn')
@@ -151,6 +156,16 @@ export function Workbench() {
     onSubscriptionChanged: () => void subscription.reload(),
     onError: notification.show,
   })
+  // 테크 피드 키워드 구독 (techfeed/subscribe 폴더). 뉴스 키워드 구독과 따로 센다. 실패하면 같은 알림 창에 띄운다
+  const techFeedSubscription = useTechFeedSubscription({
+    onError: notification.show,
+  })
+  // 에디터와 터미널이 테크 피드 구독 폴더 파일 내용을 만들 재료
+  const techFeedSubscriptionSources = {
+    keywordGroups: techFeedSubscription.keywordGroups,
+    subscribedKeywordIds: techFeedSubscription.subscribedKeywordIds,
+    subscribedBlocks: techFeedSubscription.subscribedBlocks,
+  }
   // 회원가입 선택창. 가입이 끝나면 로그인 선택창(비밀번호 단계)으로 넘긴다
   const signUpFlow = useSignUpFlow({
     onOpenTermsOfService: () => editorTabs.openTab(TERMS_OF_SERVICE_TAB_ID),
@@ -194,7 +209,7 @@ export function Workbench() {
   )
   // 서비스 소개·후원 창(메뉴 Run)이 열려 있는지
   const [isServiceIntroOpen, setIsServiceIntroOpen] = useState(false)
-  // 지금 보고 있는 탭이 뉴스 파일(카테고리 파일·구독한 키워드 기사 파일·기술 블로그 파일·테크 피드 파일)인지. 이때만 Z 키로 내용을 볼 수 있다
+  // 지금 보고 있는 탭이 뉴스 파일(카테고리 파일·구독한 키워드 기사 파일·기술 블로그 파일·테크 피드 파일)인지. 이때만 Alt+Z로 내용을 볼 수 있다
   const isNewsFileActive =
     editorTabs.activeTabId !== undefined &&
     (workspaceLayout.isTechFile(editorTabs.activeTabId, techBlog.companies) ||
@@ -203,7 +218,7 @@ export function Workbench() {
         news.categories,
         editorTabs.activeTabId,
       ) !== undefined)
-  // Z 키 모드: 누르고 있기(hold, 기본) / 켜고 끄기(toggle, 보스키). 상태바에서 바꾼다
+  // Alt+Z 모드: 누르고 있기(hold, 기본) / 켜고 끄기(toggle, 보스키). 상태바에서 바꾼다
   const [revealMode, setRevealMode] = useStoredState<RevealMode>(
     'revealMode',
     'hold',
@@ -211,6 +226,8 @@ export function Workbench() {
   )
   // 지금 뉴스 파일에서 위장 코드 대신 뉴스를 보여줘야 하면 true (useRevealKey.ts)
   const isNewsRevealed = useRevealKey(isNewsFileActive, revealMode)
+  // 사용자가 고친 위장 코드 (메모리에만 둔다, useDisguiseEdits.ts)
+  const disguiseEdits = useDisguiseEdits()
   // 사이드바 너비, 터미널 높이, AI agent 창 너비. 경계선(Sash)을 끌면 바뀐다
   const sideBarWidth = useResizableSize(SIDE_BAR_WIDTH)
   const panelHeight = useResizableSize(PANEL_HEIGHT)
@@ -315,6 +332,8 @@ export function Workbench() {
           ? await techFeed.loadAllGeekNews()
           : techFeed.geekNews,
       hackerNews: techFeed.hackerNews,
+      // 구독한 글 파일은 키워드마다 5개만 보여 주는 파일이라 터미널 cat도 그대로 찍는다
+      techFeedSubscription: techFeedSubscriptionSources,
     }
   }
 
@@ -340,6 +359,7 @@ export function Workbench() {
           techBlogCompanies: techBlog.companies,
           geekNews: techFeed.geekNews,
           hackerNews: techFeed.hackerNews,
+          techFeedSubscription: techFeedSubscriptionSources,
         },
         workspaceLayout,
       ),
@@ -518,6 +538,8 @@ export function Workbench() {
                   onRun={layout.showPanel}
                   onOpenAgent={openAgent}
                   isNewsRevealed={isNewsRevealed}
+                  editedDisguiseCodeByPath={disguiseEdits.editedCodeByPath}
+                  onDisguiseCodeChange={disguiseEdits.updateCode}
                   onLoadMoreNews={news.loadMore}
                   subscribedNews={subscription.subscribedNews}
                   onLoadMoreSubscribedNews={subscription.loadMore}
@@ -531,6 +553,10 @@ export function Workbench() {
                   geekNews={techFeed.geekNews}
                   hackerNews={techFeed.hackerNews}
                   onLoadMoreGeekNews={techFeed.loadMoreGeekNews}
+                  techFeedSubscription={techFeedSubscriptionSources}
+                  onToggleTechFeedSubscription={
+                    techFeedSubscription.toggleSubscription
+                  }
                   fontSize={fontSize}
                   colorTheme={colorTheme}
                   windowContent={gameWindow?.content}
@@ -663,7 +689,8 @@ export function Workbench() {
                 subscription.hasLoadError ||
                 keywordFile.hasLoadError ||
                 techBlog.hasLoadError ||
-                techFeed.hasLoadError
+                techFeed.hasLoadError ||
+                techFeedSubscription.hasLoadError
               }
               revealMode={revealMode}
               onToggleRevealMode={() =>

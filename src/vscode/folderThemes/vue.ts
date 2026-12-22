@@ -1,9 +1,5 @@
-import {
-  toBaseName,
-  toPascalCase,
-  type FolderStructureThemeDefinition,
-  type ProjectFile,
-} from './types'
+import { toVueDisguiseCode } from './disguiseCode/vue'
+import { type FolderStructureThemeDefinition, type ProjectFile } from './types'
 
 // Vue(Vite) 프로젝트 모양. 카테고리 파일은 src/news/ai.vue, 테크 피드는 .ts
 
@@ -119,86 +115,6 @@ onMounted(async () => {
   },
 ]
 
-// 위장 코드: .vue는 단일 파일 컴포넌트, .ts(테크 피드)는 지표를 가져오는 컴포저블
-function toVueDisguiseCode(filePath: string): string {
-  const baseName = toBaseName(filePath)
-  if (filePath.endsWith('.ts')) {
-    return toComposableCode(baseName)
-  }
-  return `<script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { fetchMetrics, type Metric } from '../api/metrics'
-import MetricCard from '../components/MetricCard.vue'
-import Spinner from '../components/Spinner.vue'
-
-const REFRESH_INTERVAL_MS = 30_000
-
-const metrics = ref<Metric[]>([])
-const isLoading = ref(true)
-let timer: ReturnType<typeof setInterval> | undefined
-
-const total = computed(() =>
-  metrics.value.reduce((sum, metric) => sum + metric.value, 0),
-)
-const sortedMetrics = computed(() =>
-  [...metrics.value].sort((a, b) => b.value - a.value),
-)
-
-async function load() {
-  metrics.value = await fetchMetrics('${baseName}')
-  isLoading.value = false
-}
-
-onMounted(() => {
-  load()
-  timer = setInterval(load, REFRESH_INTERVAL_MS)
-})
-
-onUnmounted(() => clearInterval(timer))
-</script>
-
-<template>
-  <Spinner v-if="isLoading" />
-  <section v-else class="dashboard">
-    <header class="dashboard__header">
-      <h2>${toPascalCase(baseName)} overview</h2>
-      <span class="dashboard__total">{{ total.toLocaleString() }}</span>
-    </header>
-    <div class="dashboard__grid">
-      <MetricCard
-        v-for="metric in sortedMetrics"
-        :key="metric.id"
-        :metric="metric"
-        :total="total"
-      />
-    </div>
-  </section>
-</template>
-`
-}
-
-function toComposableCode(baseName: string): string {
-  const name = toPascalCase(baseName)
-  return `import { onMounted, ref } from 'vue'
-import { fetchMetrics, type Metric } from '../../api/metrics'
-
-export function use${name}Metrics() {
-  const metrics = ref<Metric[]>([])
-  const error = ref<Error>()
-
-  onMounted(async () => {
-    try {
-      metrics.value = await fetchMetrics('${baseName}')
-    } catch (caught) {
-      error.value = caught as Error
-    }
-  })
-
-  return { metrics, error }
-}
-`
-}
-
 export const VUE_THEME: FolderStructureThemeDefinition = {
   label: 'Vue',
   projectFiles: PROJECT_FILES,
@@ -207,7 +123,9 @@ export const VUE_THEME: FolderStructureThemeDefinition = {
   newsFolderPath: 'src/news',
   toNewsFileName: (baseName) => `${baseName}.vue`,
   techBlogFolderPath: 'src/tech-blog',
-  geekNewsFilePath: 'src/techfeed/ko/geeknews.ts',
-  hackerNewsFilePath: 'src/techfeed/en/hackernews.ts',
+  hackerNewsFilePath: 'src/techfeed/hackernews/hackernews.ts',
+  geekNewsFilePath: 'src/techfeed/geeknews/geeknews.ts',
+  techFeedKeywordsFilePath: 'src/techfeed/subscribe/keywords.ts',
+  techFeedSubscribedFilePath: 'src/techfeed/subscribe/subscribed.ts',
   toDisguiseCode: toVueDisguiseCode,
 }

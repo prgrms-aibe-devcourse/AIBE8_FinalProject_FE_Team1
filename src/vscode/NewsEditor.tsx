@@ -42,6 +42,34 @@ export type EditorBreakpoints = {
   onToggle: (lineNumber: number) => void
 }
 
+// 마우스를 올리거나 누를 수 있는 글자 자리 (테크 피드 구독한 글 파일의 배열 변수 이름, "더 보기" 줄).
+// 에디터는 어느 자리에 마우스가 들어오고 나갔는지, 어디를 눌렀는지만 알린다. 그 뒤에 무엇을 띄우는지는 모른다
+export type EditorHotspot = {
+  id: string
+  // 줄 번호와 그 줄의 글자 범위 [startColumn, endColumn). 모두 1부터 센다
+  lineNumber: number
+  startColumn: number
+  endColumn: number
+}
+
+export type EditorHotspots = {
+  spots: EditorHotspot[]
+  // 마우스가 자리에 들어왔을 때. 그 자리 글자의 왼쪽 아래 화면 좌표를 같이 넘긴다.
+  // VSCode hover처럼 단어 바로 아래에 창을 띄울 수 있게 한다
+  onEnter: (id: string, anchor: HotspotAnchor) => void
+  // 마우스가 자리에서 나갔을 때 (다른 자리로 옮겨 가도 먼저 부른다)
+  onLeave: () => void
+  // 자리를 눌렀을 때
+  onClick: (id: string, anchor: HotspotAnchor) => void
+}
+
+// 자리 글자의 화면 좌표 (브라우저 창 기준 px). left는 글자 시작, top·bottom은 그 줄의 위·아래
+export type HotspotAnchor = {
+  left: number
+  top: number
+  bottom: number
+}
+
 type NewsEditorProps = {
   path: string
   languageId: string
@@ -61,6 +89,9 @@ type NewsEditorProps = {
   wordWrap?: boolean
   // 브레이크포인트. 키워드 파일에서만 넘긴다. 없으면 줄 번호 옆을 눌러도 아무 일도 없다
   breakpoints?: EditorBreakpoints
+  // 마우스를 올리거나 누를 수 있는 글자 자리. 테크 피드 구독한 글 파일에서만 넘긴다.
+  // 넘기면 Monaco 기본 hover(타입 설명 창)는 끈다. 두 창이 겹쳐 뜨지 않게 하려고
+  hotspots?: EditorHotspots
 }
 
 // 마지막 줄에서 이 줄 수 안쪽이 화면에 보이면 "끝에 닿았다"고 본다. 딱 끝에 닿기 전에 미리 불러오기 위해서다
@@ -285,6 +316,7 @@ export function NewsEditor({
   onScrollToEnd,
   wordWrap = false,
   breakpoints,
+  hotspots,
 }: NewsEditorProps) {
   const isEditorReady = useEditorReady()
   // Monaco 이벤트는 처음 띄울 때 한 번만 등록하므로, 탭을 바꿔도 지금 경로와 콜백을 쓰도록 ref에 둔다
@@ -295,6 +327,7 @@ export function NewsEditor({
     onSave,
     onScrollToEnd,
     breakpoints,
+    hotspots,
   })
   useEffect(() => {
     latestRef.current = {
@@ -304,6 +337,7 @@ export function NewsEditor({
       onSave,
       onScrollToEnd,
       breakpoints,
+      hotspots,
     }
   })
   const [editor, setEditor] = useState<monaco.editor.IStandaloneCodeEditor>()
@@ -384,6 +418,35 @@ export function NewsEditor({
     }
   }, [editor, path, content, isReadOnly])
 
+  // 마우스를 올릴 수 있는 자리에 밑줄 모양을 입힌다. 자리 목록을 글자로 바꿔, 자리가 그대로면 다시 그리지 않는다
+  const hotspotsKey = hotspots?.spots
+    .map((spot) => `${spot.lineNumber}:${spot.startColumn}-${spot.endColumn}`)
+    .join(',')
+  // 지금 마우스가 올라가 있는 자리의 id. 화면에 보일 값이 아니라 ref에 둔다
+  const hoveredSpotIdRef = useRef<string>(undefined)
+  const hotspotDecorationsRef =
+    useRef<monaco.editor.IEditorDecorationsCollection>(undefined)
+  // [React] useEffect: 자리 목록이나 파일 내용이 바뀌면 밑줄을 다시 그린다.
+  // 내용을 바꾸는 위 useEffect보다 뒤에 둔다. 먼저 그리면 내용이 바뀔 때 Monaco가 밑줄을 다른 자리로 옮긴다
+  useEffect(() => {
+    hoveredSpotIdRef.current = undefined
+    if (editor === undefined || hotspotsKey === undefined) {
+      return
+    }
+    hotspotDecorationsRef.current = editor.createDecorationsCollection(
+      (latestRef.current.hotspots?.spots ?? []).map((spot) => ({
+        range: new monaco.Range(
+          spot.lineNumber,
+          spot.startColumn,
+          spot.lineNumber,
+          spot.endColumn,
+        ),
+        options: { inlineClassName: styles.hotspot },
+      })),
+    )
+    return () => hotspotDecorationsRef.current?.clear()
+  }, [editor, path, content, hotspotsKey])
+
   // 이름을 바꿔 확장자가 달라지면 문법 색도 새 언어로 바꾼다
   useEffect(() => {
     const model = editor?.getModel()
@@ -430,13 +493,39 @@ export function NewsEditor({
       if (lineNumber !== undefined) {
         latestRef.current.breakpoints?.onToggle(lineNumber)
       }
+      // 마우스를 올릴 수 있는 자리를 누르면 onClick (기다리지 않고 바로 창을 띄운다)
+      const spot = toTargetHotspot(event, latestRef.current.hotspots)
+      const anchor = spot && toHotspotAnchor(mountedEditor, spot)
+      if (spot !== undefined && anchor !== undefined) {
+        latestRef.current.hotspots?.onClick(spot.id, anchor)
+      }
     })
     mountedEditor.onMouseMove((event) => {
       setHoveredLineNumber(
         toTargetGlyphLine(event, latestRef.current.breakpoints),
       )
+      // 다른 자리로 옮겨 가면 앞 자리에서 나간 것(onLeave)을 먼저 알리고, 새 자리에 들어온 것(onEnter)을 알린다
+      const hotspots = latestRef.current.hotspots
+      const spot = toTargetHotspot(event, hotspots)
+      if (spot?.id === hoveredSpotIdRef.current) {
+        return
+      }
+      if (hoveredSpotIdRef.current !== undefined) {
+        hotspots?.onLeave()
+      }
+      hoveredSpotIdRef.current = spot?.id
+      const anchor = spot && toHotspotAnchor(mountedEditor, spot)
+      if (spot !== undefined && anchor !== undefined) {
+        hotspots?.onEnter(spot.id, anchor)
+      }
     })
-    mountedEditor.onMouseLeave(() => setHoveredLineNumber(undefined))
+    mountedEditor.onMouseLeave(() => {
+      setHoveredLineNumber(undefined)
+      if (hoveredSpotIdRef.current !== undefined) {
+        hoveredSpotIdRef.current = undefined
+        latestRef.current.hotspots?.onLeave()
+      }
+    })
     mountedEditor.onDidChangeCursorPosition((event) => {
       onCursorChange({
         lineNumber: event.position.lineNumber,
@@ -468,6 +557,8 @@ export function NewsEditor({
         wordWrap: wordWrap ? 'on' : 'off',
         // 줄 번호 왼쪽 점 자리. 브레이크포인트를 쓰는 파일(키워드 파일)에서만 연다. 다른 파일은 지금처럼 없다
         glyphMargin: breakpoints !== undefined,
+        // 마우스를 올리면 창을 띄우는 파일에서는 Monaco 기본 hover(타입 설명 창)를 끈다
+        hover: { enabled: hotspots === undefined ? 'on' : 'off' },
       }}
       // 탭을 모두 닫아 에디터가 사라져도 파일 내용(모델)을 지우지 않는다
       keepCurrentModel
@@ -491,6 +582,48 @@ function toTargetGlyphLine(
     return undefined
   }
   return lineNumber
+}
+
+// 자리 글자의 왼쪽 아래 화면 좌표. 그 줄이 화면에 안 보이면 undefined
+function toHotspotAnchor(
+  editor: monaco.editor.IStandaloneCodeEditor,
+  spot: EditorHotspot,
+): HotspotAnchor | undefined {
+  const position = editor.getScrolledVisiblePosition({
+    lineNumber: spot.lineNumber,
+    column: spot.startColumn,
+  })
+  const editorRect = editor.getDomNode()?.getBoundingClientRect()
+  if (position === null || editorRect === undefined) {
+    return undefined
+  }
+  const top = editorRect.top + position.top
+  return {
+    left: editorRect.left + position.left,
+    top,
+    bottom: top + position.height,
+  }
+}
+
+// 마우스가 글자 자리 위에 있으면 그 자리, 아니면 undefined
+function toTargetHotspot(
+  event: monaco.editor.IEditorMouseEvent,
+  hotspots: EditorHotspots | undefined,
+): EditorHotspot | undefined {
+  const position = event.target.position
+  if (
+    hotspots === undefined ||
+    position === null ||
+    event.target.type !== monaco.editor.MouseTargetType.CONTENT_TEXT
+  ) {
+    return undefined
+  }
+  return hotspots.spots.find(
+    (spot) =>
+      spot.lineNumber === position.lineNumber &&
+      position.column >= spot.startColumn &&
+      position.column < spot.endColumn,
+  )
 }
 
 // 줄 번호 옆 점 자리에 className 모양(빨간 원, 흐린 원)을 찍는 장식

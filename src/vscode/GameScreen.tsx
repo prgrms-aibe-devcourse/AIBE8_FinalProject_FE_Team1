@@ -1,4 +1,5 @@
 import { GAMES, type GamePage } from '../domains/game/games'
+import { ForgeScreen } from './ForgeScreen'
 import { OmokScreen } from './OmokScreen'
 import styles from './GameScreen.module.css'
 
@@ -7,10 +8,13 @@ type GameScreenProps = {
 }
 
 // 게임 화면 (#143). 웹 페이지 탭과 작은 창이 같이 쓴다.
-// 오목은 실제 화면(#147), 나머지는 게임마다 다음 이슈에서 실제 화면으로 바꾼다
+// 오목(#147)과 천년의 대장간(#207)은 실제 화면, 나머지는 게임마다 다음 이슈에서 실제 화면으로 바꾼다
 export function GameScreen({ page }: GameScreenProps) {
   if (page === 'omok') {
     return <OmokScreen />
+  }
+  if (page === 'forge') {
+    return <ForgeScreen />
   }
   const game = GAMES[page]
   return (

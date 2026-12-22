@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import type { NewsCategory } from '../domains/news/useNewsCategories'
 import { findPolicyDocument } from '../domains/policy/policyDocuments'
 import { REALTIME_NEWS_VARIABLE_NAME } from '../domains/news/toNewsFileContent'
@@ -12,21 +13,31 @@ import {
 import {
   GEEKNEWS_VARIABLE_NAME,
   HACKER_NEWS_TOP_VARIABLE_NAME,
+  TECH_FEED_SUBSCRIBED_VARIABLE_NAME,
+  toTechFeedKeywordsFile,
+  toTechFeedSubscribedFile,
   type GeekNews,
 } from '../domains/techfeed/techFeedFiles'
 import type { HackerNewsItems } from '../api/techFeed'
 import type { KeywordGroup } from '../api/news'
 import { toKeywordFile } from '../domains/news/keywordFile'
 import { toNewsCodeStyle } from '../shared/newsCodeStyles'
-import { toNewsFileContentByPath } from './newsFileContent'
+import {
+  toNewsFileContentByPath,
+  type TechFeedSubscriptionSources,
+} from './newsFileContent'
+import type { KeywordLine } from '../domains/news/keywordFile'
 import { FileIcon } from './FileIcon'
 import { getFileType } from './fileTypes'
 import {
   NewsEditor,
   type CursorPosition,
   type EditorBreakpoints,
+  type EditorHotspots,
   type SearchReveal,
 } from './NewsEditor'
+import { KeywordArticlesPopover } from './KeywordArticlesPopover'
+import { useKeywordPopover } from './useKeywordPopover'
 import type { AgentTab } from './SecondarySideBar'
 import { EditorTabs } from './EditorTabs'
 import type { ColorTheme } from './colorThemes'
@@ -56,8 +67,12 @@ type EditorAreaProps = {
   onSave: (path: string, content: string) => void
   onRun: () => void
   onOpenAgent: (tab: AgentTab) => void
-  // Z 키를 누르고 있어서 뉴스 파일의 위장 코드 대신 뉴스를 보여줄 때 true
+  // Alt+Z를 누르고 있어서 뉴스 파일의 위장 코드 대신 뉴스를 보여줄 때 true
   isNewsRevealed: boolean
+  // 파일 경로별로 고친 위장 코드 (useDisguiseEdits.ts). 고친 적 없는 파일은 원래 위장 코드를 보여 준다
+  editedDisguiseCodeByPath: Record<string, string>
+  // 위장 코드를 보여 주는 에디터에서 내용이 바뀌면 부른다
+  onDisguiseCodeChange: (path: string, code: string) => void
   // 뉴스를 끝까지 스크롤하면 그 카테고리의 다음 20개를 불러온다
   onLoadMoreNews: (category: string) => void
   // 구독한 키워드 기사 파일(subscribed.tsx)에 보여줄 기사. 비로그인이면 status가 signedOut
@@ -79,6 +94,10 @@ type EditorAreaProps = {
   hackerNews: HackerNewsItems
   // GeekNews를 끝까지 스크롤하면 다음 20개를 불러온다 (HN은 개수가 정해져 있어 더 불러오지 않는다)
   onLoadMoreGeekNews: () => void
+  // 테크 피드 구독 폴더(키워드 파일·구독한 글 파일)에 보여줄 것
+  techFeedSubscription: TechFeedSubscriptionSources
+  // 테크 피드 키워드 줄 옆 점 자리를 누르면 그 키워드를 구독하거나 해제한다 (useTechFeedSubscription)
+  onToggleTechFeedSubscription: (keywordId: number) => void
   // 설정 모달의 Font Size·Color Theme. 에디터 글자 크기와 색에 쓴다
   fontSize: number
   colorTheme: ColorTheme
@@ -103,6 +122,8 @@ export function EditorArea({
   onRun,
   onOpenAgent,
   isNewsRevealed,
+  editedDisguiseCodeByPath,
+  onDisguiseCodeChange,
   onLoadMoreNews,
   subscribedNews,
   onLoadMoreSubscribedNews,
@@ -114,6 +135,8 @@ export function EditorArea({
   geekNews,
   hackerNews,
   onLoadMoreGeekNews,
+  techFeedSubscription,
+  onToggleTechFeedSubscription,
   fontSize,
   colorTheme,
   windowContent,
@@ -133,7 +156,7 @@ export function EditorArea({
         onOpenAgent={onOpenAgent}
       />
       {activeTabId === WELCOME_TAB_ID && (
-        <WelcomePage newsCategories={newsCategories} onOpenFile={onOpenFile} />
+        <WelcomePage onOpenFile={onOpenFile} />
       )}
       {/* [React] webTab이 있을 때만(웹 페이지 탭) 게임 화면을 그린다 */}
       {webTab && (
@@ -148,6 +171,8 @@ export function EditorArea({
           newsCategories={newsCategories}
           path={activeTabId}
           isNewsRevealed={isNewsRevealed}
+          editedDisguiseCodeByPath={editedDisguiseCodeByPath}
+          onDisguiseCodeChange={onDisguiseCodeChange}
           onLoadMoreNews={onLoadMoreNews}
           subscribedNews={subscribedNews}
           onLoadMoreSubscribedNews={onLoadMoreSubscribedNews}
@@ -159,6 +184,8 @@ export function EditorArea({
           geekNews={geekNews}
           hackerNews={hackerNews}
           onLoadMoreGeekNews={onLoadMoreGeekNews}
+          techFeedSubscription={techFeedSubscription}
+          onToggleTechFeedSubscription={onToggleTechFeedSubscription}
           fontSize={fontSize}
           colorTheme={colorTheme}
           searchReveal={searchReveal}
@@ -176,6 +203,8 @@ type FileEditorProps = {
   newsCategories: NewsCategory[]
   path: string
   isNewsRevealed: boolean
+  editedDisguiseCodeByPath: Record<string, string>
+  onDisguiseCodeChange: (path: string, code: string) => void
   onLoadMoreNews: (category: string) => void
   subscribedNews: SubscribedNews
   onLoadMoreSubscribedNews: () => void
@@ -187,6 +216,8 @@ type FileEditorProps = {
   geekNews: GeekNews
   hackerNews: HackerNewsItems
   onLoadMoreGeekNews: () => void
+  techFeedSubscription: TechFeedSubscriptionSources
+  onToggleTechFeedSubscription: (keywordId: number) => void
   fontSize: number
   colorTheme: ColorTheme
   searchReveal: SearchReveal | undefined
@@ -199,12 +230,14 @@ type FileEditorProps = {
 // 뉴스 배열은 이 표시를 앞에 붙인 경로. 경로가 다르면 Monaco가 스크롤 위치도 따로 기억한다
 const NEWS_MODEL_PREFIX = 'news-reveal://'
 
-// 뉴스 파일(카테고리 파일·구독한 키워드 기사 파일·기술 블로그 파일·테크 피드 파일)은 기사를, 약관 탭은 약관 글을, 프로젝트 파일(package.json 등)은 가짜 코드를 읽기 전용으로 연다.
-// 탐색기에서 만든 파일은 빈 파일로 열어 입력할 수 있다
+// 뉴스 파일(카테고리 파일·구독한 키워드 기사 파일·기술 블로그 파일·테크 피드 파일)은 평소엔 고칠 수 있는 위장 코드를, Alt+Z를 누르는 동안엔 기사를 읽기 전용으로 연다.
+// 약관 탭은 약관 글을, 프로젝트 파일(package.json 등)은 가짜 코드를 읽기 전용으로 연다. 탐색기에서 만든 파일은 빈 파일로 열어 입력할 수 있다
 function FileEditor({
   newsCategories,
   path,
   isNewsRevealed,
+  editedDisguiseCodeByPath,
+  onDisguiseCodeChange,
   onLoadMoreNews,
   subscribedNews,
   onLoadMoreSubscribedNews,
@@ -216,6 +249,8 @@ function FileEditor({
   geekNews,
   hackerNews,
   onLoadMoreGeekNews,
+  techFeedSubscription,
+  onToggleTechFeedSubscription,
   fontSize,
   colorTheme,
   searchReveal,
@@ -232,15 +267,48 @@ function FileEditor({
   const isHackerNewsFile = path === layout.hackerNewsFilePath
   // 키워드 파일(#177)인지. 위장 없이 처음부터 키워드 목록이 보이고, 줄 옆을 눌러 구독한다
   const isKeywordFile = path === layout.keywordFilePath
-  // 위장 코드 + Z 키로 보는 파일인지: 뉴스 카테고리 파일, 구독한 키워드 기사 파일, 기술 블로그 파일, 테크 피드 파일
+  // 테크 피드 subscribe 폴더의 키워드 파일(위장 없이 늘 보임, 줄 옆 점으로 구독)과 구독한 글 파일(위장 + Z)
+  const isTechFeedKeywordsFile = path === layout.techFeedKeywordsFilePath
+  const isTechFeedSubscribedFile = path === layout.techFeedSubscribedFilePath
+  // 위장 코드 + Alt+Z로 보는 파일인지: 뉴스 카테고리 파일, 구독한 키워드 기사 파일, 기술 블로그 파일, 테크 피드 파일
   const isNewsFile =
     newsCategory !== undefined ||
     isSubscribedNewsFile ||
     techBlogCompany !== undefined ||
     isGeekNewsFile ||
-    isHackerNewsFile
-  // 뉴스 파일이고 Z를 누르고 있을 때만 뉴스 배열을 보여준다. 그 밖에는 위장 코드(또는 일반 파일 내용)
+    isHackerNewsFile ||
+    isTechFeedSubscribedFile
+  // 뉴스 파일이고 Alt+Z를 누르고 있을 때만 뉴스 배열을 보여준다. 그 밖에는 위장 코드(또는 일반 파일 내용)
   const isShowingNews = isNewsFile && isNewsRevealed
+  // 긴 요약(content) 줄을 에디터 폭에 맞춰 접어서 보여 줄 파일인지: 뉴스 카테고리 파일, 구독한 키워드 기사 파일, 기술 블로그 회사 파일.
+  // 키워드 파일은 줄이 짧고 줄마다 브레이크포인트가 있어 켜지 않는다
+  const isWrappedFile =
+    newsCategory !== undefined ||
+    isSubscribedNewsFile ||
+    techBlogCompany !== undefined
+  // 구독한 글 파일의 변수 이름에 마우스를 올리면 뜨는 창 (그 키워드의 글 전체)
+  const keywordPopover = useKeywordPopover()
+  // 구독한 글 파일이면 키워드 블록 글과 "마우스를 올릴 자리". 아니면 undefined
+  const techFeedSubscribedFile = isTechFeedSubscribedFile
+    ? toTechFeedSubscribedFile(
+        techFeedSubscription.subscribedBlocks,
+        toNewsCodeStyle(path),
+      )
+    : undefined
+  // 창은 Alt+Z를 누르고 있는 동안(글을 보여 주는 동안)에만 뜬다 (보스 키).
+  // Alt+Z를 누른 채 변수 이름에 마우스를 올려야 열리고, 보다가 키를 떼면 바로 닫힌다
+  const isPopoverVisible =
+    keywordPopover.popover !== undefined &&
+    isShowingNews &&
+    isTechFeedSubscribedFile
+  // [React] useEffect + [isShowingNews, path]: Alt+Z를 떼거나(위장 코드로 돌아가면) 다른 파일로 가면 창을 닫는다.
+  // 숨기기만 하면 Alt+Z를 다시 눌렀을 때 그 창이 그대로 다시 뜨므로, 창과 열기 예약(1초 타이머)을 모두 지운다
+  const closeKeywordPopover = keywordPopover.close
+  useEffect(() => {
+    if (!isShowingNews) {
+      closeKeywordPopover()
+    }
+  }, [isShowingNews, path, closeKeywordPopover])
   // 에디터에 넘길 모델 경로. 뉴스를 보여줄 때만 뉴스 모델 경로로 바꾼다
   const modelPath = isShowingNews ? NEWS_MODEL_PREFIX + path : path
   // 이용약관·개인정보처리방침 탭이면 그 문서, 아니면 undefined
@@ -253,12 +321,13 @@ function FileEditor({
     : path.split('/')
   const fileName = pathSegments[pathSegments.length - 1]
 
-  // 에디터에 처음 넣을 글: 뉴스 파일이면 (Z를 누르는 중엔) 기사 배열 / (평소엔) 위장 코드,
+  // 에디터에 처음 넣을 글: 뉴스 파일이면 (Alt+Z를 누르는 중엔) 기사 배열 / (평소엔) 위장 코드,
   // 약관 탭이면 약관 글, 프로젝트 파일이면 가짜 코드, 아니면 빈 파일
   const toFileContent = () => {
     if (isNewsFile && !isShowingNews) {
-      // 위장 코드 모양은 폴더 구조 테마마다 다르다 (React 컴포넌트, Spring 서비스 …)
-      return layout.toDisguiseCode(path)
+      // 사용자가 고친 위장 코드가 있으면 그것을, 없으면 원래 위장 코드를 보여 준다.
+      // 원래 위장 코드 모양은 폴더 구조 테마와 카테고리마다 다르다 (React 컴포넌트, Spring 서비스 …)
+      return editedDisguiseCodeByPath[path] ?? layout.toDisguiseCode(path)
     }
     // 뉴스 배열은 터미널 cat과 같은 함수로 만든다 (newsFileContent.ts)
     const newsContent = toNewsFileContentByPath(
@@ -270,6 +339,7 @@ function FileEditor({
         techBlogCompanies,
         geekNews,
         hackerNews,
+        techFeedSubscription,
       },
       layout,
     )
@@ -296,33 +366,71 @@ function FileEditor({
     if (isHackerNewsFile) {
       return HACKER_NEWS_TOP_VARIABLE_NAME
     }
+    // 구독한 글 파일은 첫 키워드 블록의 변수 이름 (블록이 없으면 '구독한_글')
+    if (isTechFeedSubscribedFile) {
+      return (
+        techFeedSubscription.subscribedBlocks[0]?.word ??
+        TECH_FEED_SUBSCRIBED_VARIABLE_NAME
+      )
+    }
     return REALTIME_NEWS_VARIABLE_NAME
   }
 
   // 키워드 파일의 브레이크포인트: 구독한 키워드 줄에 점을 찍고, 키워드 줄을 누르면 그 키워드를 구독, 해제한다.
   // 줄 번호와 키워드 id는 파일 글을 만드는 함수(toKeywordFile)가 같이 돌려준다. 키워드 파일이 아니면 undefined
+  // 테크 피드 키워드 파일도 같은 방식이다. 구독 목록과 토글 함수만 테크 피드 것을 쓴다
   const toBreakpoints = (): EditorBreakpoints | undefined => {
-    if (!isKeywordFile) {
+    if (isKeywordFile) {
+      const { keywordLines } = toKeywordFile(
+        keywordGroups,
+        newsCategories,
+        toNewsCodeStyle(path),
+      )
+      return toKeywordBreakpoints(
+        keywordLines,
+        subscribedKeywordIds,
+        onToggleKeywordSubscription,
+      )
+    }
+    if (isTechFeedKeywordsFile) {
+      const { keywordLines } = toTechFeedKeywordsFile(
+        techFeedSubscription.keywordGroups,
+        newsCategories,
+        toNewsCodeStyle(path),
+      )
+      return toKeywordBreakpoints(
+        keywordLines,
+        techFeedSubscription.subscribedKeywordIds,
+        onToggleTechFeedSubscription,
+      )
+    }
+    return undefined
+  }
+
+  // 구독한 글 파일에서 마우스를 올리거나 누를 자리: 블록마다 변수 이름과 "더 보기" 줄.
+  // 글을 보여 주는 동안(Z)에만 넘긴다. 위장 코드에는 자리가 없다
+  const toHotspots = (): EditorHotspots | undefined => {
+    if (techFeedSubscribedFile === undefined || !isShowingNews) {
       return undefined
     }
-    const { keywordLines } = toKeywordFile(
-      keywordGroups,
-      newsCategories,
-      toNewsCodeStyle(path),
-    )
+    const spots = techFeedSubscribedFile.keywordSpots
+    const toTarget = (id: string) => {
+      const spot = spots[Number(id)]
+      const block = techFeedSubscription.subscribedBlocks.find(
+        (item) => item.keywordId === spot.keywordId,
+      )
+      return {
+        keywordId: spot.keywordId,
+        word: spot.word,
+        totalCount: block?.totalCount ?? 0,
+      }
+    }
     return {
-      lines: keywordLines
-        .filter((line) => subscribedKeywordIds.has(line.keywordId))
-        .map((line) => line.lineNumber),
-      targetLines: keywordLines.map((line) => line.lineNumber),
-      onToggle: (lineNumber) => {
-        const keywordLine = keywordLines.find(
-          (line) => line.lineNumber === lineNumber,
-        )
-        if (keywordLine) {
-          onToggleKeywordSubscription(keywordLine.keywordId)
-        }
-      },
+      // 자리 id는 keywordSpots 안의 위치
+      spots: spots.map((spot, index) => ({ ...spot, id: String(index) })),
+      onEnter: (id, anchor) => keywordPopover.hoverStart(toTarget(id), anchor),
+      onLeave: keywordPopover.scheduleClose,
+      onClick: (id, anchor) => keywordPopover.clickOpen(toTarget(id), anchor),
     }
   }
 
@@ -372,14 +480,16 @@ function FileEditor({
           content={toFileContent()}
           fontSize={fontSize}
           colorTheme={colorTheme}
+          // 뉴스 파일은 위장 코드를 보여 줄 때만 입력할 수 있다 (뉴스를 보여 주는 동안은 읽기 전용)
           isReadOnly={
-            isNewsFile ||
+            isShowingNews ||
             isKeywordFile ||
+            isTechFeedKeywordsFile ||
             policyDocument !== undefined ||
             projectFile !== undefined
           }
           // Command Palette 검색 결과는 뉴스 모델 기준이라 경로를 뉴스 모델 경로로 바꿔 넘긴다.
-          // 위장 중이면 경로가 달라 그대로 기다렸다가, Z를 누르는 순간 그 줄로 이동한다
+          // 위장 중이면 경로가 달라 그대로 기다렸다가, Alt+Z를 누르는 순간 그 줄로 이동한다
           searchReveal={
             searchReveal && {
               ...searchReveal,
@@ -387,18 +497,51 @@ function FileEditor({
             }
           }
           onCursorChange={onCursorChange}
-          onContentChange={onContentChange}
-          onSave={onSave}
+          // 위장 코드를 고치면 "저장 안 됨"(●)으로 보지 않고, 고친 코드를 바로 위장 코드로 쓴다 (메모리에만)
+          onContentChange={isNewsFile ? onDisguiseCodeChange : onContentChange}
+          onSave={isNewsFile ? onDisguiseCodeChange : onSave}
           // 뉴스를 보여주는 중일 때만 끝까지 스크롤하면 다음 20개를 불러온다 (위장 코드에서는 안 부른다)
           onScrollToEnd={isShowingNews ? toLoadMore() : undefined}
-          // 기술 블로그 요약(content)은 150자까지라 회사 파일에서만 긴 줄을 접어서 보여 준다
-          wordWrap={techBlogCompany !== undefined}
+          // 파일 내용은 한 줄 그대로 두고 화면에서만 접는다. 줄 번호, 검색, 터미널 grep은 한 줄 단위 그대로다
+          wordWrap={isWrappedFile}
           // 키워드 파일에서만 줄 번호 옆 점(브레이크포인트)을 찍고 누를 수 있다. 다른 파일은 undefined라 지금과 같다
           breakpoints={toBreakpoints()}
+          // 구독한 글 파일에서만 변수 이름과 "더 보기" 줄에 마우스를 올리거나 누를 수 있다
+          hotspots={toHotspots()}
         />
       </div>
+      {/* [React] 창이 열려 있고 글을 보여 주는 동안에만 그린다 */}
+      {isPopoverVisible && keywordPopover.popover && (
+        <KeywordArticlesPopover
+          popover={keywordPopover.popover}
+          onMouseEnter={keywordPopover.enterPopover}
+          onMouseLeave={keywordPopover.leavePopover}
+        />
+      )}
     </>
   )
+}
+
+// 키워드 파일의 브레이크포인트: 구독한 키워드 줄에 점을 찍고, 키워드 줄을 누르면 그 키워드를 구독, 해제한다
+function toKeywordBreakpoints(
+  keywordLines: KeywordLine[],
+  subscribedKeywordIds: Set<number>,
+  onToggle: (keywordId: number) => void,
+): EditorBreakpoints {
+  return {
+    lines: keywordLines
+      .filter((line) => subscribedKeywordIds.has(line.keywordId))
+      .map((line) => line.lineNumber),
+    targetLines: keywordLines.map((line) => line.lineNumber),
+    onToggle: (lineNumber) => {
+      const keywordLine = keywordLines.find(
+        (line) => line.lineNumber === lineNumber,
+      )
+      if (keywordLine) {
+        onToggle(keywordLine.keywordId)
+      }
+    },
+  }
 }
 
 const EMPTY_EDITOR_SHORTCUTS = [

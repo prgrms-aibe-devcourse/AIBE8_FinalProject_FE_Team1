@@ -1,13 +1,18 @@
 import type { KeyboardEvent } from 'react'
 import type { OmokGame, Position, Stone } from '../api/game'
 import { toRecordText, UNKNOWN_NICKNAME } from '../domains/game/omokRecord'
+import { isStreakShown } from '../domains/game/omokTier'
 import { useOmokBattle } from '../domains/game/useOmokBattle'
 import { OmokBoard } from './OmokBoard'
 import { OmokLobby } from './OmokLobby'
+import { OmokStreakBadge, OmokTierBadge } from './OmokTierBadge'
 import styles from './OmokScreen.module.css'
 
 const STONE_LABEL: Record<Stone, string> = { BLACK: '흑', WHITE: '백' }
-const COLUMN_NAMES = 'ABCDEFGHIJKLMNO'
+// 기보에 쓰는 돌 표시. 판의 돌처럼 흑은 굵은 원, 백은 점선 원 (#209)
+const STONE_MARK: Record<Stone, string> = { BLACK: '◉', WHITE: '◌' }
+// 남은 시간이 이 초 이하면 시간 글자를 빨갛게 바꿔 곧 넘어간다고 알린다
+const URGENT_SECONDS = 10
 
 // 끝난 판의 이긴 쪽. 무승부나 두는 중이면 undefined
 function findWinner(game: OmokGame): Stone | undefined {
@@ -56,14 +61,14 @@ function toResultDetail(game: OmokGame) {
     return `${loser}이 3번 연속 시간을 넘겼습니다.`
   }
   if (game.disconnected) {
-    return `${loser}이 연결이 끊긴 뒤 30초 안에 돌아오지 않았습니다.`
+    return `${loser}이 연결이 끊긴 뒤 3초 안에 돌아오지 않았습니다.`
   }
   return `${game.moves.length}수 만에 다섯 개를 이었습니다.`
 }
 
-// 기보에 쓰는 좌표 이름. 예) 가운데 = H8
+// 기보에 쓰는 좌표. 판의 축 눈금과 같은 (x, y)로, x는 왼쪽부터 · y는 아래부터 0 (#209). 예) 가운데 = (7, 7)
 function toCoordName(size: number, { row, col }: Position) {
-  return `${COLUMN_NAMES[col]}${size - row}`
+  return `(${col}, ${size - 1 - row})`
 }
 
 // 그 색 돌의 개수. 대전에서는 시간 초과로 차례만 넘어가기도 해서 "홀수 번째 = 흑"으로 셀 수 없다. 판에서 직접 센다
@@ -111,7 +116,12 @@ export function OmokScreen() {
               <>
                 <span className={`${styles.dot} ${styles[game.turn]}`} />
                 {omok.isMyTurn ? '내 차례' : '상대 차례'}
-                <span className={styles.count}>{omok.remainingSeconds}초</span>
+                {/* 한 수 남은 시간. 크고 굵게, URGENT_SECONDS 이하로 남으면 빨간색 */}
+                <span
+                  className={`${styles.timer} ${omok.remainingSeconds <= URGENT_SECONDS ? styles.urgent : ''}`}
+                >
+                  {omok.remainingSeconds}초
+                </span>
                 {/* [React] &&: 상대 연결이 끊겼을 때만. 이 시간 안에 돌아오지 않으면 내가 이긴다 */}
                 {omok.opponentReconnectSeconds !== undefined && (
                   <span className={styles.count}>
@@ -231,17 +241,29 @@ export function OmokScreen() {
                   className={`${styles.player} ${omok.isPlaying && game.turn === stone ? styles.activePlayer : ''}`}
                 >
                   <span className={`${styles.dot} ${styles[stone]}`} />
-                  {/* 닉네임과 전적은 MATCHED에 온다 (#186). 이 판을 두기 전 기준 */}
+                  {/* 닉네임·전적·점수·티어·연승은 MATCHED에 온다 (#186, #209). 이 판을 두기 전 기준 */}
                   <div className={styles.playerInfo}>
                     <span className={styles.playerName}>
-                      {omok.players === undefined
-                        ? STONE_LABEL[stone]
-                        : (omok.players[stone].nickname ?? UNKNOWN_NICKNAME)}
-                      {stone === myStone && ' (나)'}
+                      <span className={styles.playerNickname}>
+                        {omok.players === undefined
+                          ? STONE_LABEL[stone]
+                          : (omok.players[stone].nickname ?? UNKNOWN_NICKNAME)}
+                        {stone === myStone && ' (나)'}
+                      </span>
+                      {omok.players !== undefined && (
+                        <OmokTierBadge tier={omok.players[stone].tier} />
+                      )}
                     </span>
                     {omok.players !== undefined && (
                       <span className={styles.playerRecord}>
+                        {omok.players[stone].score}점 ·{' '}
                         {toRecordText(omok.players[stone])}
+                        {/* [React] &&: 3연승 이상이면 불꽃. 상대의 연승을 끊고 싶게 만든다 */}
+                        {isStreakShown(omok.players[stone].winStreak) && (
+                          <OmokStreakBadge
+                            winStreak={omok.players[stone].winStreak}
+                          />
+                        )}
                       </span>
                     )}
                   </div>
@@ -259,7 +281,7 @@ export function OmokScreen() {
                     아직 둔 수가 없습니다.
                   </span>
                 ) : (
-                  // [React] map: 둔 순서대로 "1. ● H8". 돌 색은 판에서 읽는다 (시간 초과로 차례가 건너뛰어질 수 있다)
+                  // [React] map: 둔 순서대로 "1. ◉ (7, 7)". 돌 색은 판에서 읽는다 (시간 초과로 차례가 건너뛰어질 수 있다)
                   game.moves.map((move, index) => (
                     <span
                       key={`${move.row}-${move.col}`}
@@ -270,7 +292,7 @@ export function OmokScreen() {
                       }
                     >
                       {index + 1}.{' '}
-                      {game.board[move.row][move.col] === 'BLACK' ? '●' : '○'}{' '}
+                      {STONE_MARK[game.board[move.row][move.col] ?? 'BLACK']}{' '}
                       {toCoordName(game.size, move)}
                     </span>
                   ))

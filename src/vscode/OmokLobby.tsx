@@ -1,12 +1,24 @@
+import { useState } from 'react'
 import type { Stone } from '../api/game'
 import { LOBBY_GAME } from '../domains/game/omokBattleStore'
 import { UNKNOWN_NICKNAME } from '../domains/game/omokRecord'
+import { isStreakShown } from '../domains/game/omokTier'
 import type { OmokBattle } from '../domains/game/useOmokBattle'
 import { OmokBoard } from './OmokBoard'
+import { OmokRankingPanel } from './OmokRankingPanel'
 import { OmokRecordPanel } from './OmokRecordPanel'
+import { OmokStreakBadge, OmokTierBadge } from './OmokTierBadge'
 import styles from './OmokLobby.module.css'
 
 const STONE_LABEL: Record<Stone, string> = { BLACK: '흑', WHITE: '백' }
+
+// 내 전적 카드의 탭 (#203)
+type RecordTab = 'record' | 'ranking'
+
+const RECORD_TABS: { tab: RecordTab; label: string }[] = [
+  { tab: 'record', label: '내 전적' },
+  { tab: 'ranking', label: '랭킹' },
+]
 
 // 기다린 시간 "분:초". 예) 12초 → "00:12"
 function toClockText(seconds: number) {
@@ -21,7 +33,8 @@ type OmokLobbyProps = {
 }
 
 // 오목 대전 처음 화면 (#183). 판이 없을 때와, 매칭 직후 판으로 넘어가기 전 잠깐 보인다.
-// 위: 제목·안내 / 왼쪽: 빈 판 / 오른쪽: "대국" 카드 (대국 상대 찾기 → 상대를 찾는 중 → 상대를 찾았습니다), 그 아래 내 전적 카드 (#186)
+// 위: 제목·안내 / 왼쪽: 빈 판 / 오른쪽: "대국" 카드 (대국 상대 찾기 → 상대를 찾는 중 → 상대를 찾았습니다),
+// 그 아래 [내 전적 | 랭킹] 탭 카드 (#186, #203)
 export function OmokLobby({ omok }: OmokLobbyProps) {
   return (
     <div className={styles.omokLobby}>
@@ -48,12 +61,48 @@ export function OmokLobby({ omok }: OmokLobbyProps) {
               <MatchPanel omok={omok} />
             </section>
             <section className={`${styles.card} ${styles.recordCard}`}>
-              <OmokRecordPanel myRecord={omok.myRecord} />
+              <RecordTabs omok={omok} />
             </section>
           </div>
         </div>
       </div>
     </div>
+  )
+}
+
+// 내 전적 카드 안. 위: [내 전적 | 랭킹] 탭 / 아래: 고른 탭의 내용
+function RecordTabs({ omok }: OmokLobbyProps) {
+  // [React] useState: 지금 고른 탭. 처음에는 내 전적. 바꾸면 아래 내용이 바뀐다
+  const [selectedTab, setSelectedTab] = useState<RecordTab>('record')
+  // 내 닉네임. 비로그인이거나 전적을 받기 전이면 undefined (탈퇴해서 null이 와도 undefined로 본다)
+  const myNickname = omok.myRecord?.me.nickname ?? undefined
+
+  return (
+    <>
+      <div className={styles.tabs} role="tablist">
+        {/* [React] map: 탭 버튼 두 개. 고른 탭은 밑줄로 표시한다 */}
+        {RECORD_TABS.map(({ tab, label }) => (
+          <button
+            key={tab}
+            type="button"
+            role="tab"
+            aria-selected={selectedTab === tab}
+            className={`${styles.tab} ${selectedTab === tab ? styles.selectedTab : ''}`}
+            onClick={() => setSelectedTab(tab)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {/* [React] 조건 ? A : B: 고른 탭의 내용만 그린다. 랭킹 탭은 열 때마다 새로 그려져서 최신 랭킹을 받는다.
+          [React] key: 값이 바뀌면 React가 그 부품을 지우고 새로 만든다. 로그아웃하거나 다른 계정으로 바뀌면(내 닉네임이 바뀌면)
+          이전 회원으로 받은 랭킹을 버리고 다시 받는다 */}
+      {selectedTab === 'record' ? (
+        <OmokRecordPanel myRecord={omok.myRecord} />
+      ) : (
+        <OmokRankingPanel key={myNickname ?? ''} myNickname={myNickname} />
+      )}
+    </>
   )
 }
 
@@ -77,11 +126,16 @@ function MatchPanel({ omok }: OmokLobbyProps) {
             {toClockText(omok.waitingSeconds)}
           </span>
         </div>
-        {/* [React] &&: MATCHED에 상대 정보가 왔을 때만. 내 색도 함께 알려 준다 */}
+        {/* [React] &&: MATCHED에 상대 정보가 왔을 때만. 상대의 티어·점수·연승(3연승부터)과 내 색을 알려 준다 (#209) */}
         {opponent !== undefined && omok.myStone !== undefined && (
-          <p className={styles.caption}>
-            상대: {opponent.nickname ?? UNKNOWN_NICKNAME} · 나는{' '}
-            {STONE_LABEL[omok.myStone]}
+          <p className={`${styles.caption} ${styles.opponent}`}>
+            상대: {opponent.nickname ?? UNKNOWN_NICKNAME}
+            <OmokTierBadge tier={opponent.tier} />
+            {opponent.score}점
+            {isStreakShown(opponent.winStreak) && (
+              <OmokStreakBadge winStreak={opponent.winStreak} />
+            )}
+            · 나는 {STONE_LABEL[omok.myStone]}
           </p>
         )}
       </>

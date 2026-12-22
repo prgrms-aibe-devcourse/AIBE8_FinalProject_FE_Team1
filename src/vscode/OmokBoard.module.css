@@ -1,15 +1,18 @@
-/* 나무 바둑판. 색 테마와 상관없이 같은 나무색이다 (돌·판은 진짜 물건처럼 보이게) */
+/* 오목 판 (#209). 바둑판처럼 보이지 않게 x·y 그래프처럼: 에디터 배경, 옅은 격자, 진한 축.
+   색은 지금 색 테마를 따른다 */
 .board {
-  --wood-line: #6b4e1f;
-  --win: #ff5c5c;
+  --plot-ink: var(--vscode-foreground);
+  --plot-bg: var(--vscode-editor-background);
+  --plot-accent: var(--vscode-focusBorder);
+  --win: #f14c4c;
 
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 6px;
-  background: linear-gradient(135deg, #dcb35c, #c99d45);
-  box-shadow: 0 6px 24px rgb(0 0 0 / 45%);
-  cursor: pointer;
+  border: 1px solid var(--vscode-widget-border);
+  border-radius: 4px;
+  background: var(--plot-bg);
+  cursor: crosshair;
   user-select: none;
 }
 
@@ -18,24 +21,57 @@
   cursor: default;
 }
 
-.line {
-  stroke: var(--wood-line);
-  stroke-width: 1.2;
+.grid {
+  stroke: color-mix(in srgb, var(--plot-ink) 14%, transparent);
+  stroke-width: 1;
 }
 
-.star {
-  fill: var(--wood-line);
+.axis line,
+.axis polyline {
+  fill: none;
+  stroke: color-mix(in srgb, var(--plot-ink) 65%, transparent);
+  stroke-width: 1.6;
 }
 
-.coord {
-  fill: var(--wood-line);
-  font-size: 13px;
-  font-weight: 600;
+.tick {
+  fill: var(--vscode-descriptionForeground);
+  font:
+    12px ui-monospace,
+    monospace;
   text-anchor: middle;
 }
 
+/* y 눈금은 축 왼쪽에 오른쪽 맞춤 */
+.yTick {
+  text-anchor: end;
+}
+
+.axisName {
+  fill: var(--vscode-descriptionForeground);
+  font:
+    italic 14px ui-monospace,
+    monospace;
+  text-anchor: middle;
+}
+
+/* 돌: 속은 배경색으로 칠해 격자를 가리고, 테두리로만 구분한다 */
+.black,
+.white {
+  fill: var(--plot-bg);
+  stroke: var(--plot-ink);
+}
+
+.black {
+  stroke-width: 4;
+}
+
+.white {
+  stroke-width: 1.8;
+  stroke-dasharray: 3.5 3;
+}
+
 /* 방금 둔 돌이 살짝 커졌다가 내려앉는다 */
-.stone {
+.placed {
   animation: drop 0.14s ease-out;
   transform-box: fill-box;
   transform-origin: center;
@@ -55,58 +91,50 @@
 
 /* 수 번호 (돌 위 숫자). 클릭은 판이 받아야 해서 숫자는 마우스를 무시한다 */
 .number {
-  font-size: 15px;
-  font-weight: 700;
+  fill: var(--plot-ink);
+  font:
+    600 12px ui-monospace,
+    monospace;
   text-anchor: middle;
   pointer-events: none;
 }
 
-.onBlack {
-  fill: #fff;
-}
-
-.onWhite {
-  fill: #111;
-}
-
 .lastNumber {
-  fill: var(--win);
+  fill: var(--plot-accent);
 }
 
-/* 마지막 수 표시: 흑돌 위는 흰 점, 백돌 위는 검은 점 */
-.lastMarkOnBlack {
-  fill: #fff;
+/* 마지막 수 표시: 돌 가운데 강조색 점 */
+.lastMark {
+  fill: var(--plot-accent);
+  pointer-events: none;
 }
 
-.lastMarkOnWhite {
-  fill: #111;
+.winLine {
+  fill: none;
+  stroke: var(--win);
+  stroke-width: 2;
+  stroke-linecap: round;
+  pointer-events: none;
 }
 
 .winMark {
   fill: none;
   stroke: var(--win);
-  stroke-width: 3;
-}
-
-/* 미리 보이는 돌: 지금 차례 색의 반투명 돌 */
-.hoverBlack,
-.hoverWhite {
-  opacity: 0.45;
+  stroke-width: 2;
   pointer-events: none;
 }
 
-.hoverBlack {
-  fill: #111;
+/* 미리 보이는 돌: 지금 차례 모양의 반투명 돌 */
+.hover {
+  opacity: 0.4;
+  pointer-events: none;
 }
 
-.hoverWhite {
-  fill: #fff;
-}
-
-/* 작은 창 (#148): 판이 작아 좌표 글자가 읽히지 않을 만큼 작아져서 숨긴다.
+/* 작은 창 (#148): 판이 작아 눈금 글자가 읽히지 않을 만큼 작아져서 숨긴다.
    기준 크기는 OmokScreen의 container (웹 페이지 탭 / 작은 창) */
 @container (max-width: 480px) {
-  .coord {
+  .tick,
+  .axisName {
     display: none;
   }
 }

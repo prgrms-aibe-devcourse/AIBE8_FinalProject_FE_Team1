@@ -1,0 +1,101 @@
+/* 무기 그림 한 장 (#207). 가로:세로 = 2:3, 희귀도 색 테두리 */
+.frame {
+  position: relative;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border: 1.5px solid var(--rarity-color);
+  border-radius: 8px;
+  background: #0a0b10;
+  box-shadow: 0 0 14px -6px var(--rarity-color);
+}
+
+.svg,
+.svg :global(svg) {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.missing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: #8c94a8;
+  font-size: 11px;
+}
+
+/* 아래는 weaponArt.ts가 SVG 안에 붙이는 이름(w2, w-bob …)이라 :global로 쓴다 (디자인 시안 v2 index.html과 같다).
+   본체는 천천히 떠 있고, 떨어진 조각은 다른 박자로 움직인다 */
+.frame :global(.w2.is-animated .w-bob) {
+  animation: forge-bob 3.2s ease-in-out infinite;
+}
+
+.frame :global(.w2.is-animated .w-bob2) {
+  animation: forge-bob2 2.6s ease-in-out infinite;
+}
+
+.frame :global(.w2.is-animated .w-spin) {
+  animation: forge-spin 40s linear infinite;
+  transform-origin: 120px 170px;
+}
+
+.frame :global(.w2.is-animated .w-mote) {
+  animation: forge-mote 4s ease-in infinite;
+}
+
+.frame :global(.w2.is-animated .w-pulse) {
+  animation: forge-pulse 2.4s ease-in-out infinite;
+}
+
+.frame :global(.w2.is-animated .w-flicker) {
+  animation: forge-flicker 1.2s steps(2) infinite;
+}
+
+@keyframes forge-bob {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes forge-bob2 {
+  0%,
+  100% {
+    transform: translateY(2px);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+@keyframes forge-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes forge-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@keyframes forge-flicker {
+  50% {
+    opacity: 0.15;
+  }
+}
+
+@keyframes forge-mote {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-70px);
+    opacity: 0;
+  }
+}

@@ -1,5 +1,5 @@
+import { toSpringDisguiseCode } from './disguiseCode/spring'
 import {
-  toBaseName,
   toPascalCase,
   type FolderStructureThemeDefinition,
   type ProjectFile,
@@ -87,49 +87,6 @@ public class DashboardApplication {
   },
 ]
 
-// 위장 코드: 지표를 모아 주는 Spring 서비스 클래스. 패키지는 파일이 있는 폴더를 따른다
-function toSpringDisguiseCode(filePath: string): string {
-  const className = toPascalCase(toBaseName(filePath))
-  const packageName = filePath
-    .slice('src/main/java/'.length, filePath.lastIndexOf('/'))
-    .replaceAll('/', '.')
-
-  return `package ${packageName};
-
-import java.util.Comparator;
-import java.util.List;
-
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import com.dashboard.metric.Metric;
-import com.dashboard.metric.MetricRepository;
-import com.dashboard.metric.MetricSummary;
-
-@Service
-@Transactional(readOnly = true)
-public class ${className} {
-
-    private static final String SECTION = "${toBaseName(filePath).toLowerCase()}";
-
-    private final MetricRepository metricRepository;
-
-    public ${className}(MetricRepository metricRepository) {
-        this.metricRepository = metricRepository;
-    }
-
-    public MetricSummary summarize() {
-        List<Metric> metrics = metricRepository.findAllBySection(SECTION);
-        long total = metrics.stream().mapToLong(Metric::getValue).sum();
-        List<Metric> sortedMetrics = metrics.stream()
-                .sorted(Comparator.comparingLong(Metric::getValue).reversed())
-                .toList();
-        return new MetricSummary(SECTION, total, sortedMetrics);
-    }
-}
-`
-}
-
 export const SPRING_THEME: FolderStructureThemeDefinition = {
   label: 'Spring (Java)',
   projectFiles: PROJECT_FILES,
@@ -145,7 +102,9 @@ export const SPRING_THEME: FolderStructureThemeDefinition = {
   newsFolderPath: `${JAVA_ROOT}/news`,
   toNewsFileName: (baseName) => `${toPascalCase(baseName)}.java`,
   techBlogFolderPath: `${JAVA_ROOT}/techblog`,
-  geekNewsFilePath: `${JAVA_ROOT}/techfeed/ko/GeekNews.java`,
-  hackerNewsFilePath: `${JAVA_ROOT}/techfeed/en/HackerNews.java`,
+  hackerNewsFilePath: `${JAVA_ROOT}/techfeed/hackernews/HackerNews.java`,
+  geekNewsFilePath: `${JAVA_ROOT}/techfeed/geeknews/GeekNews.java`,
+  techFeedKeywordsFilePath: `${JAVA_ROOT}/techfeed/subscribe/Keywords.java`,
+  techFeedSubscribedFilePath: `${JAVA_ROOT}/techfeed/subscribe/Subscribed.java`,
   toDisguiseCode: toSpringDisguiseCode,
 }
