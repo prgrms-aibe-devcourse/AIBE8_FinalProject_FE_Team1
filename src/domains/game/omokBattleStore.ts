@@ -49,9 +49,9 @@ const LOST_GAME_MESSAGE =
   '대국이 끝났거나 연결이 끊겼습니다. 새 대전을 찾아 주세요.'
 // 두는 중에 연결이 끊겨 다시 연결하는 동안 보여 줄 문장
 const RECONNECTING_MESSAGE = '연결이 끊겨 다시 연결하는 중입니다.'
-// 서버는 두는 중에 끊긴 사람을 30초 동안 기다린다 (BE #178 OmokGame.RECONNECT_TIME). 그동안 이 간격으로 다시 연결해 본다
-const RECONNECT_WAIT_MS = 30_000
-const RECONNECT_INTERVAL_MS = 3_000
+// 서버는 두는 중에 끊긴 사람을 3초 동안 기다린다 (BE #302 OmokGame.RECONNECT_TIME). 그동안 이 간격으로 다시 연결해 본다
+const RECONNECT_WAIT_MS = 3_000
+const RECONNECT_INTERVAL_MS = 1_000
 
 const INITIAL_STATE: OmokBattleState = {
   phase: 'idle',
@@ -190,7 +190,7 @@ function handleMessage(message: OmokServerMessage) {
 }
 
 // 연결이 끊기면(서버 재시작, 네트워크) 대기 중이던 매칭은 서버가 지운다. 처음 화면으로 돌아간다.
-// 두는 중이었으면 서버가 30초 동안 기다리므로 그동안 다시 연결해 본다. 연결되면 서버가 RESUMED로 판 전체를 준다 (BE #178).
+// 두는 중이었으면 서버가 3초 동안 기다리므로 그동안 다시 연결해 본다. 연결되면 서버가 RESUMED로 판 전체를 준다 (BE #178).
 // 끝난 판은 결과를 볼 수 있게 그대로 둔다
 function handleClose() {
   socket = undefined

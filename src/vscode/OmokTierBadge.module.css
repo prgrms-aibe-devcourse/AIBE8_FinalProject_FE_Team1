@@ -1,0 +1,89 @@
+/* 티어 칭호·연승 표시 (#209). 테마의 글자색을 섞어서 밝은 테마에서도 읽힌다 */
+.tier {
+  --tier: var(--vscode-descriptionForeground);
+
+  display: inline-block;
+  flex: none;
+  padding: 0 6px;
+  border: 1px solid color-mix(in srgb, var(--tier) 60%, transparent);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--tier) 12%, transparent);
+  color: var(--tier);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+/* 티어 색: 낮은 티어는 차분하게, 높을수록 눈에 띄게 */
+.INTERN {
+  --tier: var(--vscode-descriptionForeground);
+}
+
+.JUNIOR {
+  --tier: color-mix(in srgb, #3fb950 75%, var(--vscode-foreground));
+}
+
+.MID {
+  --tier: color-mix(in srgb, #58a6ff 75%, var(--vscode-foreground));
+}
+
+.SENIOR {
+  --tier: color-mix(in srgb, #bc8cff 75%, var(--vscode-foreground));
+}
+
+.STAFF {
+  --tier: color-mix(in srgb, #f0883e 75%, var(--vscode-foreground));
+}
+
+.PRINCIPAL {
+  --tier: color-mix(in srgb, #e3b341 75%, var(--vscode-foreground));
+
+  box-shadow: 0 0 6px color-mix(in srgb, var(--tier) 45%, transparent);
+}
+
+/* 연승: 불꽃 아이콘 + 숫자 */
+.streak {
+  --streak: var(--vscode-descriptionForeground);
+
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  color: var(--streak);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.streak :global(.codicon) {
+  font-size: 13px;
+}
+
+.warm {
+  --streak: color-mix(in srgb, #d29922 80%, var(--vscode-foreground));
+}
+
+.hot {
+  --streak: color-mix(in srgb, #f0883e 85%, var(--vscode-foreground));
+}
+
+.blaze {
+  --streak: #f85149;
+
+  text-shadow: 0 0 6px color-mix(in srgb, #f85149 60%, transparent);
+  animation: blaze 1.6s ease-in-out infinite;
+}
+
+@keyframes blaze {
+  50% {
+    opacity: 0.6;
+  }
+}
+
+/* 움직임을 줄여 달라고 설정한 사람에게는 깜빡이지 않는다 */
+@media (prefers-reduced-motion: reduce) {
+  .blaze {
+    animation: none;
+  }
+}

@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { toRecordText } from '../domains/game/omokRecord'
+import { isStreakShown } from '../domains/game/omokTier'
 import { useOmokRanking } from '../domains/game/useOmokRanking'
+import { OmokStreakBadge, OmokTierBadge } from './OmokTierBadge'
 import styles from './OmokRankingPanel.module.css'
 
 // [React] props: 부모(OmokLobby)가 넘겨주는 값
@@ -10,7 +12,7 @@ type OmokRankingPanelProps = {
 }
 
 // 처음 화면(OmokLobby) "내 전적" 카드의 랭킹 탭 (#203).
-// 위: 닉네임 검색 / 아래: 순위 · 닉네임 · 전적 · 승률 한 줄씩, 다음 쪽이 있으면 [더 보기]
+// 위: 닉네임 검색 / 아래: 순위 · 닉네임 · 티어 · 연승 · 점수 · 승률 한 줄씩 (점수 순, #209), 다음 쪽이 있으면 [더 보기]
 // 이 탭을 열 때마다 새로 그려지므로(OmokLobby가 탭을 바꾸면 이 부품을 지웠다 다시 만든다) 열 때마다 최신 랭킹을 받는다
 export function OmokRankingPanel({ myNickname }: OmokRankingPanelProps) {
   const ranking = useOmokRanking()
@@ -75,16 +77,29 @@ function RankingList({ ranking, myNickname }: RankingListProps) {
   return (
     <>
       <ol className={styles.rankers}>
-        {/* [React] map: 한 사람씩 "1  닉네임  3승 1패  75%". key는 순위 (한 목록 안에서 겹치지 않는다).
-            내 닉네임과 같은 줄은 배경색으로 강조한다 */}
+        {/* [React] map: 한 사람씩 "1  닉네임 (불꽃)3 [Junior]  1040점  75%". key는 순위 (한 목록 안에서 겹치지 않는다).
+            내 닉네임과 같은 줄은 배경색으로 강조한다. 전적(3승 1패)은 점수에 마우스를 올리면 보인다 */}
         {ranking.rankers.map((ranker) => (
           <li
             key={ranker.rank}
             className={`${styles.ranker} ${ranker.nickname === myNickname ? styles.me : ''}`}
           >
             <span className={styles.rank}>{ranker.rank}</span>
-            <span className={styles.nickname}>{ranker.nickname}</span>
-            <span className={styles.record}>{toRecordText(ranker)}</span>
+            {/* 닉네임 칸이 남는 너비를 다 차지해서, 오른쪽 티어·점수·승률은 줄마다 같은 자리에 선다 */}
+            <span className={styles.nickname}>
+              <span className={styles.nicknameText}>{ranker.nickname}</span>
+              {/* [React] &&: 3연승 이상일 때만 닉네임 뒤에 불꽃을 보여 준다 */}
+              {isStreakShown(ranker.winStreak) && (
+                <OmokStreakBadge winStreak={ranker.winStreak} />
+              )}
+            </span>
+            {/* 티어 칸 너비를 맞춰 칭호 길이가 달라도 점수 칸이 같은 자리에 선다 */}
+            <span className={styles.tier}>
+              <OmokTierBadge tier={ranker.tier} />
+            </span>
+            <span className={styles.score} title={toRecordText(ranker)}>
+              {ranker.score}점
+            </span>
             <span className={styles.winRate}>{ranker.winRate}%</span>
           </li>
         ))}

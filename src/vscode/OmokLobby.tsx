@@ -2,10 +2,12 @@ import { useState } from 'react'
 import type { Stone } from '../api/game'
 import { LOBBY_GAME } from '../domains/game/omokBattleStore'
 import { UNKNOWN_NICKNAME } from '../domains/game/omokRecord'
+import { isStreakShown } from '../domains/game/omokTier'
 import type { OmokBattle } from '../domains/game/useOmokBattle'
 import { OmokBoard } from './OmokBoard'
 import { OmokRankingPanel } from './OmokRankingPanel'
 import { OmokRecordPanel } from './OmokRecordPanel'
+import { OmokStreakBadge, OmokTierBadge } from './OmokTierBadge'
 import styles from './OmokLobby.module.css'
 
 const STONE_LABEL: Record<Stone, string> = { BLACK: '흑', WHITE: '백' }
@@ -124,11 +126,16 @@ function MatchPanel({ omok }: OmokLobbyProps) {
             {toClockText(omok.waitingSeconds)}
           </span>
         </div>
-        {/* [React] &&: MATCHED에 상대 정보가 왔을 때만. 내 색도 함께 알려 준다 */}
+        {/* [React] &&: MATCHED에 상대 정보가 왔을 때만. 상대의 티어·점수·연승(3연승부터)과 내 색을 알려 준다 (#209) */}
         {opponent !== undefined && omok.myStone !== undefined && (
-          <p className={styles.caption}>
-            상대: {opponent.nickname ?? UNKNOWN_NICKNAME} · 나는{' '}
-            {STONE_LABEL[omok.myStone]}
+          <p className={`${styles.caption} ${styles.opponent}`}>
+            상대: {opponent.nickname ?? UNKNOWN_NICKNAME}
+            <OmokTierBadge tier={opponent.tier} />
+            {opponent.score}점
+            {isStreakShown(opponent.winStreak) && (
+              <OmokStreakBadge winStreak={opponent.winStreak} />
+            )}
+            · 나는 {STONE_LABEL[omok.myStone]}
           </p>
         )}
       </>
