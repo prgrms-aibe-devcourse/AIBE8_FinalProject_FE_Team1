@@ -24,23 +24,33 @@ import { useForgeSession } from './forgeSession'
 // - loading: 받는 중, loaded: 받음, needsLogin: 비로그인(서버가 401), failed: 그 밖의 실패
 export type ForgeStatus = 'loading' | 'loaded' | 'needsLogin' | 'failed'
 
-// 버튼을 누른 뒤 화면 위쪽에 한 줄로 보여 줄 알림. tone으로 색을 나눈다
-export type ForgeNotice = {
-  text: string
-  tone: 'good' | 'bad' | 'info'
-}
+// 버튼을 누른 결과 한 건 (#212). 화면은 이것을 학습 로그처럼 한 줄씩 보여 준다.
+// 문장은 화면(vscode/)이 만든다: 같은 결과를 노트북 말투 등 화면마다 다르게 보여 줄 수 있게
+export type ForgeLog =
+  | { type: 'attend'; reward: number; streak: number }
+  | { type: 'forge'; weapon: ForgeWeapon; newDiscovery: boolean }
+  | {
+      type: 'enhance'
+      result: EnhanceResult
+      // 강화 전 단계 (하락·성공을 "7 → 8"처럼 보여 줄 때)
+      fromLevel: number
+      weapon: ForgeWeapon
+      tierChanged: boolean
+    }
+  | { type: 'sell'; weapon: ForgeWeapon; price: number }
+  | { type: 'awaken'; from: ForgeWeapon; weapon: ForgeWeapon }
+  | { type: 'pin'; weapon: ForgeWeapon }
+  | { type: 'duel'; duel: ForgeDuel }
+  // 서버가 거절한 요청 (골드 부족 등). message는 서버 문장 그대로
+  | { type: 'error'; message: string }
 
-const ENHANCE_NOTICE: Record<EnhanceResult, ForgeNotice> = {
-  SUCCESS: { text: '강화 성공!', tone: 'good' },
-  KEEP: { text: '강화 실패. 단계는 그대로입니다.', tone: 'info' },
-  DOWN: { text: '강화 실패. 한 단계 내려갔습니다.', tone: 'bad' },
-  DESTROY: {
-    text: '무기가 부서졌습니다. 추억의 서고에 남습니다.',
-    tone: 'bad',
-  },
-}
+// 로그 한 줄. id는 목록 key와 "방금 쌓인 줄" 표시에 쓴다
+export type ForgeLogEntry = ForgeLog & { id: number }
 
-// 천년의 대장간 화면의 데이터와 버튼 동작 (#207).
+// 화면에 남겨 둘 로그 줄 수
+const LOG_LIMIT = 30
+
+// 천년의 대장간 화면의 데이터와 버튼 동작 (#207, #212 결과를 로그로).
 // 화면이 열리면 규칙표·내 정보·무기고·최근 결투를 한 번에 받고,
 // 버튼(출석·만들기·강화·팔기·각성·대표 무기·결투)을 누르면 서버에 보낸 뒤 받은 값으로 화면을 바꾼다
 export function useForge() {
@@ -53,7 +63,8 @@ export function useForge() {
   const [duels, setDuels] = useState<ForgeDuel[]>([])
   // 무기고에서 고른 무기 id. 큰 그림과 강화 버튼이 이 무기를 가리킨다
   const [selectedId, setSelectedId] = useState<number>()
-  const [notice, setNotice] = useState<ForgeNotice>()
+  // 버튼을 누른 결과. 최근 것이 맨 뒤
+  const [logs, setLogs] = useState<ForgeLogEntry[]>([])
   // 서버에 보내는 중이면 true. 버튼을 연달아 눌러 두 번 보내지 않게 막는다
   const [isBusy, setIsBusy] = useState(false)
 
@@ -65,7 +76,7 @@ export function useForge() {
     let isCancelled = false
     const loadAll = async () => {
       setStatus('loading')
-      setNotice(undefined)
+      setLogs([])
       try {
         // 내 정보를 먼저 받는다: 처음 온 사람이면 서버가 이때 첫 무기를 만들어 준다
         const myProfile = await getForgeProfile()
@@ -102,16 +113,27 @@ export function useForge() {
 
   const selectedWeapon = weapons.find((weapon) => weapon.id === selectedId)
 
-  // 버튼 하나의 동작을 감싼다: 보내는 동안 버튼을 막고, 서버가 거절하면(골드 부족 등) 서버 문장을 알림에 띄운다
-  const run = async (action: () => Promise<void>) => {
+  // 로그 한 줄을 맨 뒤에 붙인다 (오래된 줄은 LOG_LIMIT를 넘으면 버린다)
+  const addLog = (log: ForgeLog) => {
+    setLogs((previous) =>
+      [...previous, { ...log, id: (previous.at(-1)?.id ?? 0) + 1 }].slice(
+        -LOG_LIMIT,
+      ),
+    )
+  }
+
+  // 버튼 하나의 동작을 감싼다: 보내는 동안 버튼을 막고, 서버가 거절하면(골드 부족 등) 서버 문장을 로그에 남긴다.
+  // 성공하면 action의 결과를, 막혔거나 실패하면 undefined를 돌려준다 (화면이 결과에 맞춰 연출을 고를 때 쓴다)
+  const run = async <T>(action: () => Promise<T>): Promise<T | undefined> => {
     if (isBusy) {
-      return
+      return undefined
     }
     setIsBusy(true)
     try {
-      await action()
+      return await action()
     } catch (error) {
-      setNotice({ text: toErrorMessage(error), tone: 'bad' })
+      addLog({ type: 'error', message: toErrorMessage(error) })
+      return undefined
     } finally {
       setIsBusy(false)
     }
@@ -158,9 +180,10 @@ export function useForge() {
             attendanceStreak: attendance.attendanceStreak,
           },
       )
-      setNotice({
-        text: `출석 보상 ${formatGold(attendance.reward)}G를 받았습니다. (${attendance.attendanceStreak}일 연속)`,
-        tone: 'good',
+      addLog({
+        type: 'attend',
+        reward: attendance.reward,
+        streak: attendance.attendanceStreak,
       })
     })
 
@@ -171,46 +194,47 @@ export function useForge() {
       setWeapons((previous) => [...previous, result.weapon])
       setSelectedId(result.weapon.id)
       updateGold(result.gold)
-      setNotice({
-        text: `${result.weapon.name}을(를) 만들었습니다.${result.newDiscovery ? ' 도감에 새로 남았습니다.' : ''}`,
-        tone: 'good',
+      addLog({
+        type: 'forge',
+        weapon: result.weapon,
+        newDiscovery: result.newDiscovery,
       })
     })
 
-  // 고른 무기 강화: 결과(성공·유지·하락·파괴)를 알림에 띄운다
-  const enhance = (weaponId: number) =>
+  // 고른 무기 강화: 결과(성공·유지·하락·파괴)를 로그에 남기고 돌려준다 (화면이 결과에 맞는 연출을 고른다)
+  const enhance = (weapon: ForgeWeapon) =>
     run(async () => {
-      const result = await enhanceForgeWeapon(weaponId)
+      const result = await enhanceForgeWeapon(weapon.id)
       replaceWeapon(result.weapon)
       updateGold(result.gold)
-      const base = ENHANCE_NOTICE[result.result]
-      const extra = result.tierChanged
-        ? ` 모습이 바뀌었습니다: ${result.weapon.name}`
-        : ''
-      setNotice({ ...base, text: base.text + extra })
+      addLog({
+        type: 'enhance',
+        result: result.result,
+        fromLevel: weapon.level,
+        weapon: result.weapon,
+        tierChanged: result.tierChanged,
+      })
+      return result.result
     })
 
   // 고른 무기 팔기: 무기고에서 빼고 남은 첫 무기를 고른다
-  const sell = (weaponId: number) =>
+  const sell = (weapon: ForgeWeapon) =>
     run(async () => {
-      const result = await sellForgeWeapon(weaponId)
-      const rest = weapons.filter((weapon) => weapon.id !== weaponId)
+      const result = await sellForgeWeapon(weapon.id)
+      const rest = weapons.filter((item) => item.id !== weapon.id)
       setWeapons(rest)
       setSelectedId(rest[0]?.id)
       updateGold(result.gold)
-      setNotice({
-        text: `${formatGold(result.price)}G에 팔았습니다.`,
-        tone: 'info',
-      })
+      addLog({ type: 'sell', weapon, price: result.price })
     })
 
   // +20 무기 각성: 원래 무기는 추억의 서고로 가고 새 무기가 무기고에 들어온다
-  const awaken = (weaponId: number) =>
+  const awaken = (weapon: ForgeWeapon) =>
     run(async () => {
-      const result = await awakenForgeWeapon(weaponId)
-      const wasRepresentative = profile?.representativeWeaponId === weaponId
+      const result = await awakenForgeWeapon(weapon.id)
+      const wasRepresentative = profile?.representativeWeaponId === weapon.id
       setWeapons((previous) => [
-        ...previous.filter((weapon) => weapon.id !== weaponId),
+        ...previous.filter((item) => item.id !== weapon.id),
         result.weapon,
       ])
       setSelectedId(result.weapon.id)
@@ -218,17 +242,14 @@ export function useForge() {
         markRepresentative(result.weapon.id)
       }
       updateGold(result.gold)
-      setNotice({
-        text: `각성했습니다: ${result.weapon.name}`,
-        tone: 'good',
-      })
+      addLog({ type: 'awaken', from: weapon, weapon: result.weapon })
     })
 
-  const changeRepresentative = (weaponId: number) =>
+  const changeRepresentative = (weapon: ForgeWeapon) =>
     run(async () => {
-      await updateForgeRepresentative(weaponId)
-      markRepresentative(weaponId)
-      setNotice({ text: '대표 무기를 바꿨습니다.', tone: 'info' })
+      await updateForgeRepresentative(weapon.id)
+      markRepresentative(weapon.id)
+      addLog({ type: 'pin', weapon })
     })
 
   // 더미와 결투: 결과를 최근 결투 맨 앞에 붙인다
@@ -250,7 +271,8 @@ export function useForge() {
               previous.duelLosses + (result.duel.result === 'LOSE' ? 1 : 0),
           },
       )
-      setNotice(toDuelNotice(result.duel))
+      addLog({ type: 'duel', duel: result.duel })
+      return result.duel
     })
 
   return {
@@ -261,7 +283,7 @@ export function useForge() {
     weapons,
     duels,
     selectedWeapon,
-    notice,
+    logs,
     isBusy,
     select: setSelectedId,
     attend,
@@ -276,18 +298,7 @@ export function useForge() {
 
 export type ForgeState = ReturnType<typeof useForge>
 
-function toDuelNotice(duel: ForgeDuel): ForgeNotice {
-  const reward = `보상 ${formatGold(duel.rewardGold)}G`
-  if (duel.result === 'WIN') {
-    return { text: `결투 승리! ${reward}`, tone: 'good' }
-  }
-  if (duel.result === 'DRAW') {
-    return { text: `무승부. ${reward}`, tone: 'info' }
-  }
-  return { text: `결투 패배. ${reward}`, tone: 'bad' }
-}
-
-// 골드를 세 자리마다 쉼표로. 예) 200000 → "200,000"
+// 숫자를 세 자리마다 쉼표로. 예) 200000 → "200,000"
 export function formatGold(gold: number) {
   return gold.toLocaleString('ko-KR')
 }

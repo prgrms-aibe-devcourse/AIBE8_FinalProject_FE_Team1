@@ -1,34 +1,43 @@
-import { useState } from 'react'
 import { formatGold, useForge } from '../domains/game/forge/useForge'
-import { ForgeArmory } from './ForgeArmory'
-import { ForgeCollectionPanel } from './ForgeCollectionPanel'
-import { ForgeDuelPanel } from './ForgeDuelPanel'
-import { ForgeRankingPanel } from './ForgeRankingPanel'
-import styles from './Forge.module.css'
+import { ForgeCheckpointsCell, ForgeSampleCell } from './ForgeCheckpointCells'
+import { ForgeCoverageCell } from './ForgeCoverageCell'
+import { ForgeEvaluateCell } from './ForgeEvaluateCell'
+import { ForgeLeaderboardCell } from './ForgeLeaderboardCell'
+import { ForgeTrainCell } from './ForgeTrainCell'
+import { Code, NotebookCell, NotebookMarkdown } from './NotebookCell'
+import styles from './ForgeNotebook.module.css'
 
-// 위쪽 탭: 대장간(무기고) / 결투 / 랭킹 / 도감
-const TABS = [
-  ['armory', '대장간'],
-  ['duel', '결투'],
-  ['ranking', '랭킹'],
-  ['collection', '도감'],
-] as const
-type ForgeTab = (typeof TABS)[number][0]
+// 사용법 셀의 줄들. 주석만 있는 코드 셀이라 노트북 모양은 그대로이고, 게임 용어를 한국어로 풀어 준다
+const HELP_LINES = [
+  '# ── 사용법 (#212) ───────────────────────────────',
+  '# checkpoint = 무기   epoch = 강화 단계(+N)   score = 전투력   cr = 골드',
+  '# channel = 희귀도 (common 일반 · rare 희귀 · epic 에픽 · legendary 레전더리 · special 특별)',
+  '#',
+  '# 1. gpu.sync()        ▷ 누르면 하루 한 번 크레딧(출석 골드)',
+  '# 2. ckpts             표에서 무기를 고르고, new_checkpoint()로 새 무기 만들기',
+  '# 3. Train 1 epoch     강화. success 성공 · no change 유지 · down 하락 · crashed 파괴',
+  '#    Delete            팔기 (두 번 눌러 확정)   Upgrade to v2  +20에서 각성',
+  '#    Set as default    대표 무기 (결투·랭킹에 나간다)',
+  '# 4. evaluate()        대표 무기로 결투, 이기면 크레딧',
+  '# 5. leaderboard()     랭킹   6. plot_coverage()  도감',
+]
 
-// 천년의 대장간 화면 (#207). Extensions에서 「천년의 대장간」을 누르면 웹 페이지 탭과 작은 창에 들어간다 (GameScreen).
-// 위쪽: 제목·닉네임·골드·출석 버튼 / 알림 한 줄 / 탭 / 탭 내용
+// 천년의 대장간 화면 (#207 → #212 노트북 위장). 웹 페이지 탭과 작은 창에 들어간다 (GameScreen).
+// 오목을 그래프 판으로 가린 것처럼, 에디터 탭에 Jupyter 노트북이 열린 것처럼 보이게 한다.
+// 위: 노트북 도구 막대(크레딧·커널) / 아래: 셀을 위에서 아래로
+//   출석 → 무기고 표 → 고른 무기 그림 → 강화·팔기·각성 → 결투 → 랭킹 → 도감
 export function ForgeScreen() {
   const forge = useForge()
-  // [React] useState: 지금 보고 있는 탭. 탭을 누르면 바뀌고 아래 내용이 그 탭으로 바뀐다
-  const [tab, setTab] = useState<ForgeTab>('armory')
 
-  // [React] 조건에 따라 다른 화면을 돌려준다: 받는 중 / 비로그인 / 실패면 안내 한 줄만
+  // [React] 조건에 따라 다른 화면을 돌려준다: 받는 중 / 비로그인 / 실패면 커널 상태 한 줄만
   if (forge.status === 'loading') {
-    return <p className={styles.center}>대장간을 여는 중입니다.</p>
+    return <p className={styles.center}>Connecting to kernel…</p>
   }
   if (forge.status === 'needsLogin') {
     return (
-      <p className={styles.center}>로그인하면 대장간에 들어갈 수 있습니다.</p>
+      <p className={styles.center}>
+        Kernel not available. 로그인하면 대장간에 들어갈 수 있습니다.
+      </p>
     )
   }
   if (forge.status === 'failed' || forge.profile === undefined) {
@@ -38,57 +47,79 @@ export function ForgeScreen() {
   const { profile } = forge
 
   return (
-    <div className={styles.forgeScreen}>
-      <div className={styles.content}>
-        <header className={styles.header}>
-          <div>
-            <h1 className={styles.title}>천년의 대장간</h1>
-            <p className={styles.subtitle}>
-              {profile.nickname ?? '이름 없는 대장장이'}의 대장간
-            </p>
-          </div>
-          <div className={styles.wallet}>
-            <span className={styles.gold}>{formatGold(profile.gold)}G</span>
+    <div className={styles.notebook}>
+      <div className={styles.toolbar}>
+        <span>
+          <i className="codicon codicon-add" /> Code
+        </span>
+        <span>
+          <i className="codicon codicon-add" /> Markdown
+        </span>
+        <span>
+          <i className="codicon codicon-run-all" /> Run All
+        </span>
+        <span className={styles.grow} />
+        <span className={styles.credits}>{formatGold(profile.gold)} cr</span>
+        {/* 서버에 보내는 동안 커널 점이 노랗게 깜빡인다 */}
+        <span className={`${styles.kernel} ${forge.isBusy ? styles.busy : ''}`}>
+          <i /> forge (Python 3.12)
+        </span>
+      </div>
+
+      <div className={styles.cells}>
+        <NotebookMarkdown>
+          <h1 className={styles.title}>Checkpoint tuning</h1>
+          <p className={styles.description}>
+            {profile.nickname ?? 'anonymous'}의 실험 노트. 체크포인트마다
+            epoch를 올리고, 점수가 좋은 것을 <code>default</code>로 고정한다.
+          </p>
+        </NotebookMarkdown>
+
+        {/* 사용법: 주석만 있는 코드 셀 (실행 번호 없음) */}
+        <NotebookCell
+          source={HELP_LINES.map((line) => (
+            <Code key={line} tone="cm">
+              {line}
+              {'\n'}
+            </Code>
+          ))}
+        />
+
+        {/* 출석: ▷를 누르면 하루 한 번 크레딧을 받는다 */}
+        <NotebookCell
+          count={profile.attendedToday ? 1 : undefined}
+          onRun={profile.attendedToday ? undefined : () => void forge.attend()}
+          source={
+            <>
+              <Code tone="var">credits</Code> = <Code tone="var">gpu</Code>.
+              <Code tone="fn">sync</Code>(){'   '}
+              <Code tone="cm"># 출석: ▷ 누르면 하루 한 번 크레딧(골드)</Code>
+            </>
+          }
+        >
+          {/* [React] 조건 ? A : B: 오늘 받았으면 연속 일수, 아니면 실행 안내 */}
+          {profile.attendedToday ? (
+            <span className={styles.gold}>
+              synced today · streak {profile.attendanceStreak}d
+            </span>
+          ) : (
             <button
               type="button"
-              className={styles.primaryButton}
-              disabled={profile.attendedToday || forge.isBusy}
+              className={styles.syncButton}
+              disabled={forge.isBusy}
               onClick={() => void forge.attend()}
             >
-              {/* [React] 조건 ? A : B: 오늘 이미 받았으면 연속 출석 일수를 보여 준다 */}
-              {profile.attendedToday
-                ? `출석 완료 (${profile.attendanceStreak}일 연속)`
-                : '출석하고 골드 받기'}
+              <i className="codicon codicon-sync" /> Run sync
             </button>
-          </div>
-        </header>
+          )}
+        </NotebookCell>
 
-        {/* [React] &&: 버튼을 누른 결과가 있을 때만 알림 한 줄 */}
-        {forge.notice !== undefined && (
-          <p className={`${styles.notice} ${styles[forge.notice.tone]}`}>
-            {forge.notice.text}
-          </p>
-        )}
-
-        <nav className={styles.tabs}>
-          {/* [React] map: 탭 4개를 버튼으로. 지금 탭에는 밑줄 */}
-          {TABS.map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              className={`${styles.tab} ${tab === id ? styles.activeTab : ''}`}
-              onClick={() => setTab(id)}
-            >
-              {label}
-            </button>
-          ))}
-        </nav>
-
-        {/* [React] 지금 탭의 내용만 그린다. 랭킹·도감은 그 탭을 열 때 처음 받는다 */}
-        {tab === 'armory' && <ForgeArmory forge={forge} />}
-        {tab === 'duel' && <ForgeDuelPanel forge={forge} />}
-        {tab === 'ranking' && <ForgeRankingPanel />}
-        {tab === 'collection' && <ForgeCollectionPanel />}
+        <ForgeCheckpointsCell forge={forge} />
+        <ForgeSampleCell forge={forge} />
+        <ForgeTrainCell forge={forge} />
+        <ForgeEvaluateCell forge={forge} />
+        <ForgeLeaderboardCell />
+        <ForgeCoverageCell />
       </div>
     </div>
   )

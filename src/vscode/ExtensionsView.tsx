@@ -1,5 +1,12 @@
 import { GAME_PAGES, GAMES, type GamePage } from '../domains/game/games'
+import { GraphLogoIcon, NotebookLogoIcon } from './icons/GameLogoIcons'
 import styles from './ExtensionsView.module.css'
+
+// 게임 정보의 logo 이름 → 그림
+const GAME_LOGOS = {
+  graph: <GraphLogoIcon />,
+  notebook: <NotebookLogoIcon />,
+}
 
 // [React] props: 부모(Workbench)가 넘겨주는 값
 type ExtensionsViewProps = {
@@ -34,7 +41,14 @@ export function ExtensionsView({ onOpenGame }: ExtensionsViewProps) {
                 className={styles.item}
                 onClick={() => onOpenGame(page)}
               >
-                <i className={`codicon codicon-${game.icon} ${styles.icon}`} />
+                {/* [React] 조건 ? A : B: 로고가 있는 게임은 위장 모습의 그림, 없으면 Codicon 아이콘 */}
+                {game.logo === undefined ? (
+                  <i
+                    className={`codicon codicon-${game.icon} ${styles.icon}`}
+                  />
+                ) : (
+                  <span className={styles.logo}>{GAME_LOGOS[game.logo]}</span>
+                )}
                 <span className={styles.texts}>
                   <span className={styles.name}>{game.name}</span>
                   <span className={styles.description}>{game.description}</span>

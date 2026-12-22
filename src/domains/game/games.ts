@@ -21,6 +21,9 @@ export type Game = {
   publisher: string
   // 목록 왼쪽·탭에 보이는 아이콘 (Codicon 이름)
   icon: string
+  // 목록 왼쪽의 큰 로고 (#212). 게임을 위장한 모습의 그림: graph(그래프 판) · notebook(노트북).
+  // 없으면 icon을 크게 그린다. 그림은 vscode/icons/GameLogoIcons.tsx
+  logo?: 'graph' | 'notebook'
 }
 
 // 이름표로 게임 정보를 찾는다. 목록 순서는 GAME_PAGES 순서다.
@@ -31,12 +34,14 @@ export const GAMES: Record<GamePage, Game> = {
     description: '친구와 실시간으로 두는 오목',
     publisher: 'teum',
     icon: 'circle-large-filled',
+    logo: 'graph',
   },
   forge: {
     name: '천년의 대장간',
     description: '무기를 강화해 컬렉션을 모으는 게임',
     publisher: 'teum',
     icon: 'tools',
+    logo: 'notebook',
   },
   'imported-1': {
     name: '가져올 게임 1',
