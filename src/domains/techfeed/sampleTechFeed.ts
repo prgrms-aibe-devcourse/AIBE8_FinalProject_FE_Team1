@@ -37,7 +37,7 @@ const SAMPLE_GEEKNEWS_TOPICS = [
 const SAMPLE_GEEKNEWS_COUNT = 30
 
 // 앞에 있는 글일수록 최신이다 (toSampleDate). 5시간 간격이라 30개가 7일 안에 들어간다
-const SAMPLE_GEEKNEWS: GeekNewsArticle[] = Array.from(
+export const SAMPLE_GEEKNEWS: GeekNewsArticle[] = Array.from(
   { length: SAMPLE_GEEKNEWS_COUNT },
   (_, index) => {
     const [title, content] =
@@ -81,12 +81,12 @@ function toSampleHackerNewsItem(index: number, hnId: number): HackerNewsItem {
   }
 }
 
-const SAMPLE_HACKER_NEWS_TOP: HackerNewsItem[] = Array.from(
+export const SAMPLE_HACKER_NEWS_TOP: HackerNewsItem[] = Array.from(
   { length: SAMPLE_TOP_COUNT },
   (_, index) => toSampleHackerNewsItem(index, 42000000 + index),
 )
 
-const SAMPLE_HACKER_NEWS_LATEST: HackerNewsItem[] = Array.from(
+export const SAMPLE_HACKER_NEWS_LATEST: HackerNewsItem[] = Array.from(
   { length: SAMPLE_LATEST_COUNT },
   (_, index) => toSampleHackerNewsItem(index, 42100000 + index),
 )

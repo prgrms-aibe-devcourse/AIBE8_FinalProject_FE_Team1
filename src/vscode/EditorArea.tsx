@@ -12,13 +12,19 @@ import {
 import {
   GEEKNEWS_VARIABLE_NAME,
   HACKER_NEWS_TOP_VARIABLE_NAME,
+  TECH_FEED_SUBSCRIBED_VARIABLE_NAME,
+  toTechFeedKeywordsFile,
   type GeekNews,
 } from '../domains/techfeed/techFeedFiles'
 import type { HackerNewsItems } from '../api/techFeed'
 import type { KeywordGroup } from '../api/news'
 import { toKeywordFile } from '../domains/news/keywordFile'
 import { toNewsCodeStyle } from '../shared/newsCodeStyles'
-import { toNewsFileContentByPath } from './newsFileContent'
+import {
+  toNewsFileContentByPath,
+  type TechFeedSubscriptionSources,
+} from './newsFileContent'
+import type { KeywordLine } from '../domains/news/keywordFile'
 import { FileIcon } from './FileIcon'
 import { getFileType } from './fileTypes'
 import {
@@ -79,6 +85,12 @@ type EditorAreaProps = {
   hackerNews: HackerNewsItems
   // GeekNews를 끝까지 스크롤하면 다음 20개를 불러온다 (HN은 개수가 정해져 있어 더 불러오지 않는다)
   onLoadMoreGeekNews: () => void
+  // 테크 피드 구독 폴더(키워드 파일·구독한 글 파일)에 보여줄 것
+  techFeedSubscription: TechFeedSubscriptionSources
+  // 테크 피드 키워드 줄 옆 점 자리를 누르면 그 키워드를 구독하거나 해제한다 (useTechFeedSubscription)
+  onToggleTechFeedSubscription: (keywordId: number) => void
+  // 테크 피드 구독한 글 파일을 끝까지 스크롤하면 다음 20개를 불러온다
+  onLoadMoreTechFeedSubscribed: () => void
   // 설정 모달의 Font Size·Color Theme. 에디터 글자 크기와 색에 쓴다
   fontSize: number
   colorTheme: ColorTheme
@@ -114,6 +126,9 @@ export function EditorArea({
   geekNews,
   hackerNews,
   onLoadMoreGeekNews,
+  techFeedSubscription,
+  onToggleTechFeedSubscription,
+  onLoadMoreTechFeedSubscribed,
   fontSize,
   colorTheme,
   windowContent,
@@ -159,6 +174,9 @@ export function EditorArea({
           geekNews={geekNews}
           hackerNews={hackerNews}
           onLoadMoreGeekNews={onLoadMoreGeekNews}
+          techFeedSubscription={techFeedSubscription}
+          onToggleTechFeedSubscription={onToggleTechFeedSubscription}
+          onLoadMoreTechFeedSubscribed={onLoadMoreTechFeedSubscribed}
           fontSize={fontSize}
           colorTheme={colorTheme}
           searchReveal={searchReveal}
@@ -187,6 +205,9 @@ type FileEditorProps = {
   geekNews: GeekNews
   hackerNews: HackerNewsItems
   onLoadMoreGeekNews: () => void
+  techFeedSubscription: TechFeedSubscriptionSources
+  onToggleTechFeedSubscription: (keywordId: number) => void
+  onLoadMoreTechFeedSubscribed: () => void
   fontSize: number
   colorTheme: ColorTheme
   searchReveal: SearchReveal | undefined
@@ -216,6 +237,9 @@ function FileEditor({
   geekNews,
   hackerNews,
   onLoadMoreGeekNews,
+  techFeedSubscription,
+  onToggleTechFeedSubscription,
+  onLoadMoreTechFeedSubscribed,
   fontSize,
   colorTheme,
   searchReveal,
@@ -232,13 +256,17 @@ function FileEditor({
   const isHackerNewsFile = path === layout.hackerNewsFilePath
   // 키워드 파일(#177)인지. 위장 없이 처음부터 키워드 목록이 보이고, 줄 옆을 눌러 구독한다
   const isKeywordFile = path === layout.keywordFilePath
+  // 테크 피드 subscribe 폴더의 키워드 파일(위장 없이 늘 보임, 줄 옆 점으로 구독)과 구독한 글 파일(위장 + Z)
+  const isTechFeedKeywordsFile = path === layout.techFeedKeywordsFilePath
+  const isTechFeedSubscribedFile = path === layout.techFeedSubscribedFilePath
   // 위장 코드 + Z 키로 보는 파일인지: 뉴스 카테고리 파일, 구독한 키워드 기사 파일, 기술 블로그 파일, 테크 피드 파일
   const isNewsFile =
     newsCategory !== undefined ||
     isSubscribedNewsFile ||
     techBlogCompany !== undefined ||
     isGeekNewsFile ||
-    isHackerNewsFile
+    isHackerNewsFile ||
+    isTechFeedSubscribedFile
   // 뉴스 파일이고 Z를 누르고 있을 때만 뉴스 배열을 보여준다. 그 밖에는 위장 코드(또는 일반 파일 내용)
   const isShowingNews = isNewsFile && isNewsRevealed
   // 에디터에 넘길 모델 경로. 뉴스를 보여줄 때만 뉴스 모델 경로로 바꾼다
@@ -270,6 +298,7 @@ function FileEditor({
         techBlogCompanies,
         geekNews,
         hackerNews,
+        techFeedSubscription,
       },
       layout,
     )
@@ -296,34 +325,41 @@ function FileEditor({
     if (isHackerNewsFile) {
       return HACKER_NEWS_TOP_VARIABLE_NAME
     }
+    if (isTechFeedSubscribedFile) {
+      return TECH_FEED_SUBSCRIBED_VARIABLE_NAME
+    }
     return REALTIME_NEWS_VARIABLE_NAME
   }
 
   // 키워드 파일의 브레이크포인트: 구독한 키워드 줄에 점을 찍고, 키워드 줄을 누르면 그 키워드를 구독, 해제한다.
   // 줄 번호와 키워드 id는 파일 글을 만드는 함수(toKeywordFile)가 같이 돌려준다. 키워드 파일이 아니면 undefined
+  // 테크 피드 키워드 파일도 같은 방식이다. 구독 목록과 토글 함수만 테크 피드 것을 쓴다
   const toBreakpoints = (): EditorBreakpoints | undefined => {
-    if (!isKeywordFile) {
-      return undefined
+    if (isKeywordFile) {
+      const { keywordLines } = toKeywordFile(
+        keywordGroups,
+        newsCategories,
+        toNewsCodeStyle(path),
+      )
+      return toKeywordBreakpoints(
+        keywordLines,
+        subscribedKeywordIds,
+        onToggleKeywordSubscription,
+      )
     }
-    const { keywordLines } = toKeywordFile(
-      keywordGroups,
-      newsCategories,
-      toNewsCodeStyle(path),
-    )
-    return {
-      lines: keywordLines
-        .filter((line) => subscribedKeywordIds.has(line.keywordId))
-        .map((line) => line.lineNumber),
-      targetLines: keywordLines.map((line) => line.lineNumber),
-      onToggle: (lineNumber) => {
-        const keywordLine = keywordLines.find(
-          (line) => line.lineNumber === lineNumber,
-        )
-        if (keywordLine) {
-          onToggleKeywordSubscription(keywordLine.keywordId)
-        }
-      },
+    if (isTechFeedKeywordsFile) {
+      const { keywordLines } = toTechFeedKeywordsFile(
+        techFeedSubscription.keywordGroups,
+        newsCategories,
+        toNewsCodeStyle(path),
+      )
+      return toKeywordBreakpoints(
+        keywordLines,
+        techFeedSubscription.subscribedKeywordIds,
+        onToggleTechFeedSubscription,
+      )
     }
+    return undefined
   }
 
   // 끝까지 스크롤하면 다음 20개를 불러올 함수. HN은 더 불러올 글이 없어 undefined
@@ -339,6 +375,9 @@ function FileEditor({
     }
     if (isGeekNewsFile) {
       return onLoadMoreGeekNews
+    }
+    if (isTechFeedSubscribedFile) {
+      return onLoadMoreTechFeedSubscribed
     }
     return undefined
   }
@@ -375,6 +414,7 @@ function FileEditor({
           isReadOnly={
             isNewsFile ||
             isKeywordFile ||
+            isTechFeedKeywordsFile ||
             policyDocument !== undefined ||
             projectFile !== undefined
           }
@@ -399,6 +439,28 @@ function FileEditor({
       </div>
     </>
   )
+}
+
+// 키워드 파일의 브레이크포인트: 구독한 키워드 줄에 점을 찍고, 키워드 줄을 누르면 그 키워드를 구독, 해제한다
+function toKeywordBreakpoints(
+  keywordLines: KeywordLine[],
+  subscribedKeywordIds: Set<number>,
+  onToggle: (keywordId: number) => void,
+): EditorBreakpoints {
+  return {
+    lines: keywordLines
+      .filter((line) => subscribedKeywordIds.has(line.keywordId))
+      .map((line) => line.lineNumber),
+    targetLines: keywordLines.map((line) => line.lineNumber),
+    onToggle: (lineNumber) => {
+      const keywordLine = keywordLines.find(
+        (line) => line.lineNumber === lineNumber,
+      )
+      if (keywordLine) {
+        onToggle(keywordLine.keywordId)
+      }
+    },
+  }
 }
 
 const EMPTY_EDITOR_SHORTCUTS = [

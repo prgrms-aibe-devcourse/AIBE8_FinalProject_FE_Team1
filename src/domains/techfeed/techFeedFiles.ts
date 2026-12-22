@@ -1,21 +1,29 @@
+import type { KeywordGroup, NewsCategoryResponse } from '../../api/news'
 import type {
   GeekNewsArticle,
   HackerNewsItem,
   HackerNewsItems,
+  TechFeedSubscribedArticle,
 } from '../../api/techFeed'
+import type { KeywordLine } from '../news/keywordFile'
 import {
   toComment,
   type ArticleField,
   type NewsCodeStyle,
 } from '../../shared/newsCodeStyles'
 
-// 테크 피드 파일은 탐색기의 techfeed 폴더 안 언어별 폴더(ko·en)에 하나씩 있다 (요구사항 FEED-01, 서비스 정책 POL-FEED-10).
+// 테크 피드 파일은 탐색기의 techfeed 폴더 안에 있다 (요구사항 FEED-01, 서비스 정책 POL-FEED-10).
+//   techfeed/hackernews/hackernews.tsx, techfeed/geeknews/geeknews.tsx  ← 출처별 폴더에 파일 하나씩
+//   techfeed/subscribe/keywords.tsx   ← 구독할 수 있는 키워드 목록. 브레이크포인트로 구독한다
+//   techfeed/subscribe/subscribed.tsx ← 구독한 키워드가 들어간 글 (GeekNews·HN, 최신순)
 // 파일 경로는 폴더 구조 테마마다 달라서 vscode/workspaceLayout.ts가 정한다 (#137)
 
 // 파일 안의 배열 이름. 에디터 위 경로 표시줄(src > techfeed > ko > geeknews.ts > 긱뉴스)에도 보인다
 export const GEEKNEWS_VARIABLE_NAME = '긱뉴스'
 export const HACKER_NEWS_TOP_VARIABLE_NAME = '인기글'
 export const HACKER_NEWS_LATEST_VARIABLE_NAME = '최신글'
+export const TECH_FEED_KEYWORDS_VARIABLE_NAME = '구독_키워드'
+export const TECH_FEED_SUBSCRIBED_VARIABLE_NAME = '구독한_글'
 
 // 화면이 들고 있는 GeekNews 글: 지금까지 불러온 글 + 다음 페이지 커서
 export type GeekNews = {
@@ -112,6 +120,155 @@ function toHackerNewsItemFields(item: HackerNewsItem): ArticleField[] {
   fields.push(
     { name: 'source', value: 'Hacker News' },
     { name: 'date', value: item.date },
+  )
+  return fields
+}
+
+// ─── 구독 (techfeed/subscribe 폴더) ───
+
+// 테크 피드 키워드 목록 파일 하나. 뉴스 키워드 파일(news/keywordFile.ts)과 같은 모양
+// - content: 에디터와 터미널 cat에 보일 글
+// - keywordLines: 키워드가 있는 줄의 줄 번호(1부터)와 그 키워드 id. 이 줄들만 브레이크포인트로 구독할 수 있다
+export type TechFeedKeywordsFile = {
+  content: string
+  keywordLines: KeywordLine[]
+}
+
+const KEYWORDS_HEADER =
+  '테크 피드 구독 키워드 — 줄 번호 옆을 누르면 구독 (최대 10개)'
+
+// 구독할 수 있는 키워드를 배열 하나에 한 줄씩 쓰고, 카테고리는 배열 안 주석으로 나눈다.
+//   // 테크 피드 구독 키워드 — 줄 번호 옆을 누르면 구독 (최대 10개)
+//   const 구독_키워드 = [
+//     // AI
+//     "LLM",       ← 이 줄 번호와 LLM의 keywordId를 keywordLines에 같이 넣는다
+//     "에이전트",
+//     // 개발/기술
+//     "Rust",
+//   ]
+// 글은 구독 상태와 상관없이 늘 같다. 구독은 줄 옆 점으로만 보인다
+// (글이 바뀌면 Monaco가 찍혀 있던 점을 다른 줄로 옮겨서, 구독 수 같은 바뀌는 값은 글에 넣지 않는다)
+// categories: 카테고리 이름(예: 개발/기술)을 주석에 쓰려고 받는다. 못 찾으면 카테고리 값(예: DEV)을 쓴다
+export function toTechFeedKeywordsFile(
+  groups: KeywordGroup[],
+  categories: NewsCategoryResponse[],
+  style: NewsCodeStyle,
+): TechFeedKeywordsFile {
+  const keywords = groups.flatMap((group) => group.keywords)
+  // 배열 모양(Java는 List.of, 마지막 칸 쉼표 등)은 newsCodeStyles가 정한다. keywords[i]는 arrayLines[i + 1]에 있다
+  const arrayLines = style.toStringArrayLines(
+    TECH_FEED_KEYWORDS_VARIABLE_NAME,
+    keywords.map((keyword) => keyword.word),
+  )
+  const header = [toComment(style, KEYWORDS_HEADER)]
+  if (keywords.length === 0) {
+    return {
+      content: [...style.wrapFile([...header, ...arrayLines]), ''].join('\n'),
+      keywordLines: [],
+    }
+  }
+
+  // 배열을 여는 줄 다음부터, 카테고리 첫 키워드 앞마다 카테고리 주석을 끼워 넣는다.
+  // 주석은 그 키워드 줄과 같은 들여쓰기로 쓴다
+  const bodyLines: string[] = []
+  const keywordLines: KeywordLine[] = []
+  // 파일 앞에 붙는 줄(Vue의 <script setup>) + 머리 주석 + 배열을 여는 줄 다음이 1번째 본문 줄이다
+  const lineNumberOffset = style.fileStartLines.length + header.length + 1
+  let keywordIndex = 0
+  groups.forEach((group) => {
+    group.keywords.forEach((keyword, indexInGroup) => {
+      const keywordLine = arrayLines[keywordIndex + 1]
+      if (indexInGroup === 0) {
+        const indent = keywordLine.match(/^\s*/)?.[0] ?? ''
+        bodyLines.push(
+          indent + toComment(style, toCategoryName(group.category, categories)),
+        )
+      }
+      bodyLines.push(keywordLine)
+      keywordLines.push({
+        lineNumber: lineNumberOffset + bodyLines.length,
+        keywordId: keyword.keywordId,
+      })
+      keywordIndex += 1
+    })
+  })
+
+  const lines = [
+    ...header,
+    arrayLines[0],
+    ...bodyLines,
+    ...arrayLines.slice(keywords.length + 1),
+  ]
+  return {
+    content: [...style.wrapFile(lines), ''].join('\n'),
+    keywordLines,
+  }
+}
+
+function toCategoryName(
+  category: string,
+  categories: NewsCategoryResponse[],
+): string {
+  return categories.find((item) => item.category === category)?.name ?? category
+}
+
+// 화면이 들고 있는 구독한 글: 지금까지 불러온 글 + 다음 페이지 커서 (GeekNews와 같은 모양)
+export type TechFeedSubscribed = {
+  articles: TechFeedSubscribedArticle[]
+  nextCursor: string | undefined
+}
+
+// 구독한 글 파일 내용.
+//   // 구독한 키워드 · LLM, Rust · 최신순
+//   const 구독한_글 = [ { title, content?, link, discussion?, source, date }, ... ]
+// subscribedWords: 구독한 키워드 글자. 맨 위 주석에 보여 준다
+export function toTechFeedSubscribedFileContent(
+  subscribed: TechFeedSubscribed,
+  subscribedWords: string[],
+  style: NewsCodeStyle,
+): string {
+  if (subscribedWords.length === 0) {
+    const lines = [
+      toComment(style, '구독한 키워드가 없습니다'),
+      toComment(
+        style,
+        'subscribe 폴더의 키워드 파일에서 줄 번호 옆을 눌러 키워드를 구독하세요',
+      ),
+      ...style.toArrayLines(TECH_FEED_SUBSCRIBED_VARIABLE_NAME, []),
+    ]
+    return [...style.wrapFile(lines), ''].join('\n')
+  }
+  const lines = [
+    toComment(style, `구독한 키워드 · ${subscribedWords.join(', ')} · 최신순`),
+    ...style.toArrayLines(
+      TECH_FEED_SUBSCRIBED_VARIABLE_NAME,
+      subscribed.articles.map(toSubscribedArticleFields),
+    ),
+  ]
+  if (subscribed.articles.length === 0) {
+    lines.push(toComment(style, '구독한 키워드가 들어간 글이 아직 없습니다'))
+  }
+  if (subscribed.nextCursor !== undefined) {
+    lines.push('', toComment(style, '스크롤하면 20개씩 더 불러옵니다'))
+  }
+  return [...style.wrapFile(lines), ''].join('\n')
+}
+
+// 구독한 글 하나. GeekNews 글은 GeekNews 파일처럼(content 있음), HN 글은 HN 파일처럼(discussion 있음) 보인다
+function toSubscribedArticleFields(
+  article: TechFeedSubscribedArticle,
+): ArticleField[] {
+  const fields = [{ name: 'title', value: article.title }]
+  if (article.content !== null) {
+    fields.push({ name: 'content', value: article.content })
+  }
+  fields.push({ name: 'link', value: article.link })
+  if (article.discussionLink !== null) {
+    fields.push({ name: 'discussion', value: article.discussionLink })
+  }
+  fields.push(
+    { name: 'source', value: article.source },
+    { name: 'date', value: article.date },
   )
   return fields
 }

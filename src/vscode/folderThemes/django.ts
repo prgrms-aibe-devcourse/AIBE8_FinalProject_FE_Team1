@@ -121,7 +121,9 @@ export const DJANGO_THEME: FolderStructureThemeDefinition = {
   newsFolderPath: 'news',
   toNewsFileName: (baseName) => `${toSnakeCase(baseName)}.py`,
   techBlogFolderPath: 'tech_blog',
-  geekNewsFilePath: 'techfeed/ko/geeknews.py',
-  hackerNewsFilePath: 'techfeed/en/hackernews.py',
+  hackerNewsFilePath: 'techfeed/hackernews/hackernews.py',
+  geekNewsFilePath: 'techfeed/geeknews/geeknews.py',
+  techFeedKeywordsFilePath: 'techfeed/subscribe/keywords.py',
+  techFeedSubscribedFilePath: 'techfeed/subscribe/subscribed.py',
   toDisguiseCode: toDjangoDisguiseCode,
 }

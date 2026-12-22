@@ -43,6 +43,7 @@ import { startGoogleLogin } from '../domains/member/googleLogin'
 import { useSignUpFlow } from '../domains/member/useSignUpFlow'
 import { useTechBlog } from '../domains/blog/useTechBlog'
 import { useTechFeed } from '../domains/techfeed/useTechFeed'
+import { useTechFeedSubscription } from '../domains/techfeed/useTechFeedSubscription'
 import { resetOmokBattle } from '../domains/game/omokBattleStore'
 import {
   PRIVACY_POLICY_TAB_ID,
@@ -151,6 +152,16 @@ export function Workbench() {
     onSubscriptionChanged: () => void subscription.reload(),
     onError: notification.show,
   })
+  // 테크 피드 키워드 구독 (techfeed/subscribe 폴더). 뉴스 키워드 구독과 따로 센다. 실패하면 같은 알림 창에 띄운다
+  const techFeedSubscription = useTechFeedSubscription({
+    onError: notification.show,
+  })
+  // 에디터와 터미널이 테크 피드 구독 폴더 파일 내용을 만들 재료
+  const techFeedSubscriptionSources = {
+    keywordGroups: techFeedSubscription.keywordGroups,
+    subscribedKeywordIds: techFeedSubscription.subscribedKeywordIds,
+    subscribed: techFeedSubscription.subscribed,
+  }
   // 회원가입 선택창. 가입이 끝나면 로그인 선택창(비밀번호 단계)으로 넘긴다
   const signUpFlow = useSignUpFlow({
     onOpenTermsOfService: () => editorTabs.openTab(TERMS_OF_SERVICE_TAB_ID),
@@ -315,6 +326,13 @@ export function Workbench() {
           ? await techFeed.loadAllGeekNews()
           : techFeed.geekNews,
       hackerNews: techFeed.hackerNews,
+      techFeedSubscription: {
+        ...techFeedSubscriptionSources,
+        subscribed:
+          path === workspaceLayout.techFeedSubscribedFilePath
+            ? await techFeedSubscription.loadAllSubscribed()
+            : techFeedSubscription.subscribed,
+      },
     }
   }
 
@@ -340,6 +358,7 @@ export function Workbench() {
           techBlogCompanies: techBlog.companies,
           geekNews: techFeed.geekNews,
           hackerNews: techFeed.hackerNews,
+          techFeedSubscription: techFeedSubscriptionSources,
         },
         workspaceLayout,
       ),
@@ -531,6 +550,13 @@ export function Workbench() {
                   geekNews={techFeed.geekNews}
                   hackerNews={techFeed.hackerNews}
                   onLoadMoreGeekNews={techFeed.loadMoreGeekNews}
+                  techFeedSubscription={techFeedSubscriptionSources}
+                  onToggleTechFeedSubscription={
+                    techFeedSubscription.toggleSubscription
+                  }
+                  onLoadMoreTechFeedSubscribed={
+                    techFeedSubscription.loadMoreSubscribed
+                  }
                   fontSize={fontSize}
                   colorTheme={colorTheme}
                   windowContent={gameWindow?.content}
@@ -663,7 +689,8 @@ export function Workbench() {
                 subscription.hasLoadError ||
                 keywordFile.hasLoadError ||
                 techBlog.hasLoadError ||
-                techFeed.hasLoadError
+                techFeed.hasLoadError ||
+                techFeedSubscription.hasLoadError
               }
               revealMode={revealMode}
               onToggleRevealMode={() =>

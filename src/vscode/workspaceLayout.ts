@@ -96,9 +96,11 @@ function createWorkspaceLayout(
     companies: T[],
     path: string,
   ) => companies.find((company) => techBlogFilePath(company) === path)
+  // 위장 코드 + Z 키로 보는 테크 피드 파일. 구독 키워드 목록 파일은 키워드만 있어 위장하지 않으므로 빠진다
   const techFeedFilePaths = [
-    definition.geekNewsFilePath,
     definition.hackerNewsFilePath,
+    definition.geekNewsFilePath,
+    definition.techFeedSubscribedFilePath,
   ]
 
   return {
@@ -129,8 +131,10 @@ function createWorkspaceLayout(
         ]),
         [subscribedNewsFilePath, 'subscribedNews'],
         [keywordFilePath, 'keywords'],
-        [definition.geekNewsFilePath, 'geekNews'],
         [definition.hackerNewsFilePath, 'hackerNews'],
+        [definition.geekNewsFilePath, 'geekNews'],
+        [definition.techFeedKeywordsFilePath, 'techFeedKeywords'],
+        [definition.techFeedSubscribedFilePath, 'techFeedSubscribed'],
       ]),
   }
 }

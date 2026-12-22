@@ -14,7 +14,10 @@ import type { KeywordGroup } from '../api/news'
 import {
   toGeekNewsFileContent,
   toHackerNewsFileContent,
+  toTechFeedKeywordsFile,
+  toTechFeedSubscribedFileContent,
   type GeekNews,
+  type TechFeedSubscribed,
 } from '../domains/techfeed/techFeedFiles'
 import { toNewsCodeStyle } from '../shared/newsCodeStyles'
 import type { WorkspaceLayout } from './workspaceLayout'
@@ -28,6 +31,14 @@ export type NewsFileSources = {
   techBlogCompanies: TechBlogCompany[]
   geekNews: GeekNews
   hackerNews: HackerNewsItems
+  techFeedSubscription: TechFeedSubscriptionSources
+}
+
+// 테크 피드 구독 폴더(키워드 파일·구독한 글 파일)의 재료 (useTechFeedSubscription)
+export type TechFeedSubscriptionSources = {
+  keywordGroups: KeywordGroup[]
+  subscribedKeywordIds: Set<number>
+  subscribed: TechFeedSubscribed
 }
 
 // 뉴스처럼 보는 파일이면 그 뉴스 배열 내용, 아니면 undefined.
@@ -65,5 +76,29 @@ export function toNewsFileContentByPath(
   if (path === layout.hackerNewsFilePath) {
     return toHackerNewsFileContent(sources.hackerNews, style)
   }
+  const techFeedSubscription = sources.techFeedSubscription
+  // 테크 피드 키워드 파일도 뉴스 키워드 파일처럼 키워드 목록만 (구독 표시는 에디터의 점으로만)
+  if (path === layout.techFeedKeywordsFilePath) {
+    return toTechFeedKeywordsFile(
+      techFeedSubscription.keywordGroups,
+      sources.newsCategories,
+      style,
+    ).content
+  }
+  if (path === layout.techFeedSubscribedFilePath) {
+    return toTechFeedSubscribedFileContent(
+      techFeedSubscription.subscribed,
+      toSubscribedWords(techFeedSubscription),
+      style,
+    )
+  }
   return undefined
+}
+
+// 구독한 키워드 글자 (키워드 목록 순서대로). 구독한 글 파일 맨 위 주석에 보여 준다
+function toSubscribedWords(sources: TechFeedSubscriptionSources): string[] {
+  return sources.keywordGroups
+    .flatMap((group) => group.keywords)
+    .filter((keyword) => sources.subscribedKeywordIds.has(keyword.keywordId))
+    .map((keyword) => keyword.word)
 }
