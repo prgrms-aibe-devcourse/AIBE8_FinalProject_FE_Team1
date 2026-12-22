@@ -7,7 +7,8 @@ import {
 } from '../domains/techfeed/sampleTechFeed'
 import {
   getSampleMyTechFeedSubscriptions,
-  getSampleSubscribedArticlesPage,
+  getSampleKeywordArticlesPage,
+  getSampleSubscribedBlocks,
   getSampleTechFeedKeywordGroups,
   subscribeSampleKeyword,
   unsubscribeSampleKeyword,
@@ -69,8 +70,6 @@ export type TechFeedSubscriptions = {
 
 // 구독한 키워드가 들어간 테크 피드 글 하나. GeekNews 글과 HN 글이 섞여 최신순으로 온다.
 // GeekNews는 요약(content)이 있고 토론 링크가 없다. HN은 요약이 없고 토론 링크가 있다
-// ※ 지금 백엔드(GET /api/tech-feeds/subscriptions/articles)는 HN 글(HnItemResponse)만 준다.
-//   GeekNews 글도 넣기로 해서(12/21) 백엔드 응답을 이 모양으로 바꿔야 한다
 export type TechFeedSubscribedArticle = {
   // 출처. id는 출처마다 따로 매겨지므로 목록에서는 출처 + id로 구분한다
   source: 'GeekNews' | 'Hacker News'
@@ -113,9 +112,30 @@ export async function deleteTechFeedSubscription(
   unsubscribeSampleKeyword(keywordId)
 }
 
-// GET /api/tech-feeds/subscriptions/articles?cursor=. 구독한 키워드가 들어간 글, 최신순으로 20개씩
-export async function getTechFeedSubscribedArticles(
+// 구독한 키워드 하나의 블록: 최신 글 몇 개 + 전체 글 수. 구독한 글 파일에 키워드마다 배열 하나로 보인다
+export type TechFeedSubscribedBlock = {
+  keywordId: number
+  word: string
+  // 이 키워드가 들어간 글 전체 수. 블록에 보이는 글보다 많으면 "더 보기" 줄에 남은 수가 보인다
+  totalCount: number
+  // 최신 글 (최대 BLOCK_SIZE개)
+  articles: TechFeedSubscribedArticle[]
+}
+
+// ※ 아래 두 API는 아직 백엔드에 없다. 지금 백엔드(GET /api/tech-feeds/subscriptions/articles)는
+//   HN 글(HnItemResponse)을 키워드 구분 없이 섞어서 준다. GeekNews 글도 넣고 키워드별로 나눠 주도록 바꿔야 한다
+// GET /api/tech-feeds/subscriptions/blocks (예정). 구독한 키워드마다 최신 글 5개와 전체 글 수, 키워드 목록 순서대로
+export async function getTechFeedSubscribedBlocks(): Promise<
+  TechFeedSubscribedBlock[]
+> {
+  return getSampleSubscribedBlocks()
+}
+
+// GET /api/tech-feeds/subscriptions/{keywordId}/articles?cursor= (예정). 한 키워드의 글 전체, 최신순으로 20개씩.
+// 변수 이름에 마우스를 올리면 뜨는 창이 스크롤할 때마다 부른다
+export async function getTechFeedKeywordArticles(
+  keywordId: number,
   cursor?: string,
 ): Promise<CursorResponse<TechFeedSubscribedArticle>> {
-  return getSampleSubscribedArticlesPage(cursor)
+  return getSampleKeywordArticlesPage(keywordId, cursor)
 }

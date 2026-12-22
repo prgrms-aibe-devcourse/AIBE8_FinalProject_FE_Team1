@@ -160,7 +160,7 @@ export function Workbench() {
   const techFeedSubscriptionSources = {
     keywordGroups: techFeedSubscription.keywordGroups,
     subscribedKeywordIds: techFeedSubscription.subscribedKeywordIds,
-    subscribed: techFeedSubscription.subscribed,
+    subscribedBlocks: techFeedSubscription.subscribedBlocks,
   }
   // 회원가입 선택창. 가입이 끝나면 로그인 선택창(비밀번호 단계)으로 넘긴다
   const signUpFlow = useSignUpFlow({
@@ -326,13 +326,8 @@ export function Workbench() {
           ? await techFeed.loadAllGeekNews()
           : techFeed.geekNews,
       hackerNews: techFeed.hackerNews,
-      techFeedSubscription: {
-        ...techFeedSubscriptionSources,
-        subscribed:
-          path === workspaceLayout.techFeedSubscribedFilePath
-            ? await techFeedSubscription.loadAllSubscribed()
-            : techFeedSubscription.subscribed,
-      },
+      // 구독한 글 파일은 키워드마다 5개만 보여 주는 파일이라 터미널 cat도 그대로 찍는다
+      techFeedSubscription: techFeedSubscriptionSources,
     }
   }
 
@@ -553,9 +548,6 @@ export function Workbench() {
                   techFeedSubscription={techFeedSubscriptionSources}
                   onToggleTechFeedSubscription={
                     techFeedSubscription.toggleSubscription
-                  }
-                  onLoadMoreTechFeedSubscribed={
-                    techFeedSubscription.loadMoreSubscribed
                   }
                   fontSize={fontSize}
                   colorTheme={colorTheme}

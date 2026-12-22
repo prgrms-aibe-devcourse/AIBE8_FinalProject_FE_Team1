@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import type { NewsCategory } from '../domains/news/useNewsCategories'
 import { findPolicyDocument } from '../domains/policy/policyDocuments'
 import { REALTIME_NEWS_VARIABLE_NAME } from '../domains/news/toNewsFileContent'
@@ -14,6 +15,7 @@ import {
   HACKER_NEWS_TOP_VARIABLE_NAME,
   TECH_FEED_SUBSCRIBED_VARIABLE_NAME,
   toTechFeedKeywordsFile,
+  toTechFeedSubscribedFile,
   type GeekNews,
 } from '../domains/techfeed/techFeedFiles'
 import type { HackerNewsItems } from '../api/techFeed'
@@ -31,8 +33,11 @@ import {
   NewsEditor,
   type CursorPosition,
   type EditorBreakpoints,
+  type EditorHotspots,
   type SearchReveal,
 } from './NewsEditor'
+import { KeywordArticlesPopover } from './KeywordArticlesPopover'
+import { useKeywordPopover } from './useKeywordPopover'
 import type { AgentTab } from './SecondarySideBar'
 import { EditorTabs } from './EditorTabs'
 import type { ColorTheme } from './colorThemes'
@@ -89,8 +94,6 @@ type EditorAreaProps = {
   techFeedSubscription: TechFeedSubscriptionSources
   // 테크 피드 키워드 줄 옆 점 자리를 누르면 그 키워드를 구독하거나 해제한다 (useTechFeedSubscription)
   onToggleTechFeedSubscription: (keywordId: number) => void
-  // 테크 피드 구독한 글 파일을 끝까지 스크롤하면 다음 20개를 불러온다
-  onLoadMoreTechFeedSubscribed: () => void
   // 설정 모달의 Font Size·Color Theme. 에디터 글자 크기와 색에 쓴다
   fontSize: number
   colorTheme: ColorTheme
@@ -128,7 +131,6 @@ export function EditorArea({
   onLoadMoreGeekNews,
   techFeedSubscription,
   onToggleTechFeedSubscription,
-  onLoadMoreTechFeedSubscribed,
   fontSize,
   colorTheme,
   windowContent,
@@ -176,7 +178,6 @@ export function EditorArea({
           onLoadMoreGeekNews={onLoadMoreGeekNews}
           techFeedSubscription={techFeedSubscription}
           onToggleTechFeedSubscription={onToggleTechFeedSubscription}
-          onLoadMoreTechFeedSubscribed={onLoadMoreTechFeedSubscribed}
           fontSize={fontSize}
           colorTheme={colorTheme}
           searchReveal={searchReveal}
@@ -207,7 +208,6 @@ type FileEditorProps = {
   onLoadMoreGeekNews: () => void
   techFeedSubscription: TechFeedSubscriptionSources
   onToggleTechFeedSubscription: (keywordId: number) => void
-  onLoadMoreTechFeedSubscribed: () => void
   fontSize: number
   colorTheme: ColorTheme
   searchReveal: SearchReveal | undefined
@@ -239,7 +239,6 @@ function FileEditor({
   onLoadMoreGeekNews,
   techFeedSubscription,
   onToggleTechFeedSubscription,
-  onLoadMoreTechFeedSubscribed,
   fontSize,
   colorTheme,
   searchReveal,
@@ -269,6 +268,29 @@ function FileEditor({
     isTechFeedSubscribedFile
   // 뉴스 파일이고 Z를 누르고 있을 때만 뉴스 배열을 보여준다. 그 밖에는 위장 코드(또는 일반 파일 내용)
   const isShowingNews = isNewsFile && isNewsRevealed
+  // 구독한 글 파일의 변수 이름에 마우스를 올리면 뜨는 창 (그 키워드의 글 전체)
+  const keywordPopover = useKeywordPopover()
+  // 구독한 글 파일이면 키워드 블록 글과 "마우스를 올릴 자리". 아니면 undefined
+  const techFeedSubscribedFile = isTechFeedSubscribedFile
+    ? toTechFeedSubscribedFile(
+        techFeedSubscription.subscribedBlocks,
+        toNewsCodeStyle(path),
+      )
+    : undefined
+  // 창은 Z를 누르고 있는 동안(글을 보여 주는 동안)에만 뜬다 (보스 키).
+  // Z를 누른 채 변수 이름에 마우스를 올려야 열리고, 보다가 Z를 떼면 바로 닫힌다
+  const isPopoverVisible =
+    keywordPopover.popover !== undefined &&
+    isShowingNews &&
+    isTechFeedSubscribedFile
+  // [React] useEffect + [isShowingNews, path]: Z를 떼거나(위장 코드로 돌아가면) 다른 파일로 가면 창을 닫는다.
+  // 숨기기만 하면 Z를 다시 눌렀을 때 그 창이 그대로 다시 뜨므로, 창과 열기 예약(1초 타이머)을 모두 지운다
+  const closeKeywordPopover = keywordPopover.close
+  useEffect(() => {
+    if (!isShowingNews) {
+      closeKeywordPopover()
+    }
+  }, [isShowingNews, path, closeKeywordPopover])
   // 에디터에 넘길 모델 경로. 뉴스를 보여줄 때만 뉴스 모델 경로로 바꾼다
   const modelPath = isShowingNews ? NEWS_MODEL_PREFIX + path : path
   // 이용약관·개인정보처리방침 탭이면 그 문서, 아니면 undefined
@@ -325,8 +347,12 @@ function FileEditor({
     if (isHackerNewsFile) {
       return HACKER_NEWS_TOP_VARIABLE_NAME
     }
+    // 구독한 글 파일은 첫 키워드 블록의 변수 이름 (블록이 없으면 '구독한_글')
     if (isTechFeedSubscribedFile) {
-      return TECH_FEED_SUBSCRIBED_VARIABLE_NAME
+      return (
+        techFeedSubscription.subscribedBlocks[0]?.word ??
+        TECH_FEED_SUBSCRIBED_VARIABLE_NAME
+      )
     }
     return REALTIME_NEWS_VARIABLE_NAME
   }
@@ -362,6 +388,33 @@ function FileEditor({
     return undefined
   }
 
+  // 구독한 글 파일에서 마우스를 올리거나 누를 자리: 블록마다 변수 이름과 "더 보기" 줄.
+  // 글을 보여 주는 동안(Z)에만 넘긴다. 위장 코드에는 자리가 없다
+  const toHotspots = (): EditorHotspots | undefined => {
+    if (techFeedSubscribedFile === undefined || !isShowingNews) {
+      return undefined
+    }
+    const spots = techFeedSubscribedFile.keywordSpots
+    const toTarget = (id: string) => {
+      const spot = spots[Number(id)]
+      const block = techFeedSubscription.subscribedBlocks.find(
+        (item) => item.keywordId === spot.keywordId,
+      )
+      return {
+        keywordId: spot.keywordId,
+        word: spot.word,
+        totalCount: block?.totalCount ?? 0,
+      }
+    }
+    return {
+      // 자리 id는 keywordSpots 안의 위치
+      spots: spots.map((spot, index) => ({ ...spot, id: String(index) })),
+      onEnter: (id, anchor) => keywordPopover.hoverStart(toTarget(id), anchor),
+      onLeave: keywordPopover.scheduleClose,
+      onClick: (id, anchor) => keywordPopover.clickOpen(toTarget(id), anchor),
+    }
+  }
+
   // 끝까지 스크롤하면 다음 20개를 불러올 함수. HN은 더 불러올 글이 없어 undefined
   const toLoadMore = () => {
     if (newsCategory) {
@@ -375,9 +428,6 @@ function FileEditor({
     }
     if (isGeekNewsFile) {
       return onLoadMoreGeekNews
-    }
-    if (isTechFeedSubscribedFile) {
-      return onLoadMoreTechFeedSubscribed
     }
     return undefined
   }
@@ -435,8 +485,18 @@ function FileEditor({
           wordWrap={techBlogCompany !== undefined}
           // 키워드 파일에서만 줄 번호 옆 점(브레이크포인트)을 찍고 누를 수 있다. 다른 파일은 undefined라 지금과 같다
           breakpoints={toBreakpoints()}
+          // 구독한 글 파일에서만 변수 이름과 "더 보기" 줄에 마우스를 올리거나 누를 수 있다
+          hotspots={toHotspots()}
         />
       </div>
+      {/* [React] 창이 열려 있고 글을 보여 주는 동안에만 그린다 */}
+      {isPopoverVisible && keywordPopover.popover && (
+        <KeywordArticlesPopover
+          popover={keywordPopover.popover}
+          onMouseEnter={keywordPopover.enterPopover}
+          onMouseLeave={keywordPopover.leavePopover}
+        />
+      )}
     </>
   )
 }

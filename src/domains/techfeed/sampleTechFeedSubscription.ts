@@ -3,6 +3,7 @@ import type { CursorResponse } from '../../api/cursorResponse'
 import type { Keyword, KeywordGroup } from '../../api/news'
 import type {
   TechFeedSubscribedArticle,
+  TechFeedSubscribedBlock,
   TechFeedSubscriptions,
 } from '../../api/techFeed'
 import {
@@ -121,19 +122,50 @@ export function unsubscribeSampleKeyword(keywordId: number): void {
   subscribedKeywordIds = subscribedKeywordIds.filter((id) => id !== keywordId)
 }
 
-// 구독한 키워드가 제목·요약에 들어간 글을 GeekNews·HN에서 모아 최신순으로 20개씩 준다.
+// 구독한 키워드 블록에 보이는 글 수 (BLOCK_SIZE, techFeedFiles.ts와 같은 값)
+const BLOCK_SIZE = 5
+
+// 구독한 키워드마다 그 키워드(또는 별칭)가 제목·요약에 들어간 글을 최신순으로 모아, 최신 5개와 전체 수를 준다
+export function getSampleSubscribedBlocks(): TechFeedSubscribedBlock[] {
+  return SAMPLE_KEYWORDS.flatMap((group) => group.keywords)
+    .filter((keyword) => subscribedKeywordIds.includes(keyword.keywordId))
+    .map((keyword) => {
+      const articles = toKeywordArticles(keyword.keywordId)
+      return {
+        keywordId: keyword.keywordId,
+        word: keyword.word,
+        totalCount: articles.length,
+        articles: articles.slice(0, BLOCK_SIZE),
+      }
+    })
+}
+
+// 한 키워드의 글 전체를 최신순으로 20개씩 준다.
 // 샘플에서는 커서를 "몇 번째 글부터"인 숫자 글자로 쓴다 (화면은 커서를 해석하지 않는다)
-export function getSampleSubscribedArticlesPage(
+export function getSampleKeywordArticlesPage(
+  keywordId: number,
   cursor?: string,
 ): CursorResponse<TechFeedSubscribedArticle> {
-  const matched = toAllSampleArticles()
-    .filter((article) => matchesSubscription(article))
-    .sort((a, b) => b.date.localeCompare(a.date))
+  const articles = toKeywordArticles(keywordId)
   const start = cursor === undefined ? 0 : Number(cursor)
-  const items = matched.slice(start, start + PAGE_SIZE)
+  const items = articles.slice(start, start + PAGE_SIZE)
   const end = start + items.length
-  const hasNext = end < matched.length
+  const hasNext = end < articles.length
   return { items, nextCursor: hasNext ? String(end) : null, hasNext }
+}
+
+// 키워드(또는 그 별칭)가 제목·요약에 들어간 글, 최신순. 영어는 대소문자를 가리지 않는다
+function toKeywordArticles(keywordId: number): TechFeedSubscribedArticle[] {
+  const keyword = findSampleKeyword(keywordId)
+  const spellings = [keyword.word, ...keyword.aliases].map((spelling) =>
+    spelling.toLowerCase(),
+  )
+  return toAllSampleArticles()
+    .filter((article) => {
+      const text = `${article.title} ${article.content ?? ''}`.toLowerCase()
+      return spellings.some((spelling) => text.includes(spelling))
+    })
+    .sort((a, b) => b.date.localeCompare(a.date))
 }
 
 // GeekNews 글과 HN 글을 구독 글 모양으로 바꿔 한 목록에 모은다.
@@ -168,17 +200,6 @@ function toAllSampleArticles(): TechFeedSubscribedArticle[] {
     }),
   )
   return [...geekNews, ...hackerNews]
-}
-
-// 구독한 키워드(또는 그 별칭)가 제목·요약에 들어 있는지. 영어는 대소문자를 가리지 않는다
-function matchesSubscription(article: TechFeedSubscribedArticle): boolean {
-  const text = `${article.title} ${article.content ?? ''}`.toLowerCase()
-  return subscribedKeywordIds.some((keywordId) => {
-    const keyword = findSampleKeyword(keywordId)
-    return [keyword.word, ...keyword.aliases].some((spelling) =>
-      text.includes(spelling.toLowerCase()),
-    )
-  })
 }
 
 function findSampleKeyword(keywordId: number) {
