@@ -5,7 +5,7 @@
 ## 맡는 기능
 
 - 오목 실시간 대전, 천년의 대장간
-- 혼자 하는 게임 점수 랭킹
+- 혼자 하는 게임(HTTP 상태 코드 · 포트 번호 퀴즈, 지뢰찾기)과 내 최고 기록 (랭킹 없음) — `arcade/` 폴더
 
 ## VSCode 화면에서 보이는 곳
 
@@ -13,3 +13,4 @@
 - 웹 페이지 탭의 창 모드 버튼 → 화면 오른쪽 아래 작은 창
 - 게임 목록은 `games.ts`
 - 천년의 대장간은 `forge/` 폴더 (forge/README.md)
+- 혼자 하는 게임은 `arcade/` 폴더. 화면은 `vscode/QuizScreen`(두 퀴즈가 같이 씀) · `vscode/MinesweeperScreen` · `vscode/ArcadeRecordCard`

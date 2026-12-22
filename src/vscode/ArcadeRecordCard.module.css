@@ -1,0 +1,51 @@
+/* 미니게임 "내 기록" 카드. 오목 로비 카드와 같은 모양 */
+.card {
+  padding: 20px;
+  border: 1px solid var(--vscode-widget-border);
+  border-radius: 6px;
+  background: var(--vscode-editorWidget-background);
+}
+
+.title {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.empty,
+.saveText {
+  margin: 0 0 8px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.newBest {
+  margin: 0 0 8px;
+  color: var(--vscode-testing-iconPassed);
+  font-weight: 600;
+}
+
+/* 이름 · 값 두 칸 표 */
+.stats {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 16px;
+  margin: 0;
+}
+
+.stats dt {
+  color: var(--vscode-descriptionForeground);
+}
+
+.stats dd {
+  margin: 0;
+  font-family: var(--vscode-editor-font-family);
+}
+
+.perfect {
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 3px;
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+  font-size: 11px;
+}

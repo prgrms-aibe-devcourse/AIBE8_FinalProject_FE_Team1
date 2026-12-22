@@ -1,0 +1,207 @@
+/* 지뢰찾기 화면. 판 밖은 지금 색 테마(--vscode-*)를 따른다 */
+.minesweeperScreen {
+  /* 칸 한 변의 길이. 판 격자(gridTemplateColumns)도 이 값을 쓴다 */
+  --cell-size: 22px;
+
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  color: var(--vscode-foreground);
+  font-size: 13px;
+}
+
+.content {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 40px 16px 16px;
+}
+
+.header {
+  margin-bottom: 24px;
+}
+
+.title {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.description {
+  margin: 8px 0 0;
+  color: var(--vscode-descriptionForeground);
+  font-size: 14px;
+}
+
+/* 판 · 내 기록. 한 줄에 안 들어가면 내 기록이 판 아래로 내려간다 */
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.main {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.side {
+  flex: 1 0 240px;
+  max-width: 320px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.levels {
+  display: flex;
+  gap: 4px;
+}
+
+.level {
+  padding: 3px 10px;
+  border: 1px solid var(--vscode-widget-border);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--vscode-foreground);
+  font: inherit;
+  cursor: pointer;
+}
+
+.selected {
+  border-color: var(--vscode-focusBorder);
+  background: var(--vscode-list-activeSelectionBackground);
+}
+
+.counter {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--vscode-editor-font-family);
+  font-variant-numeric: tabular-nums;
+}
+
+.restart {
+  margin-left: auto;
+  padding: 3px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--vscode-icon-foreground);
+  cursor: pointer;
+}
+
+.restart:hover {
+  background: var(--vscode-toolbar-hoverBackground);
+}
+
+.guide,
+.won,
+.lost {
+  margin: 0 0 12px;
+}
+
+.guide {
+  color: var(--vscode-descriptionForeground);
+}
+
+.won {
+  color: var(--vscode-testing-iconPassed);
+  font-weight: 600;
+}
+
+.lost {
+  color: var(--vscode-errorForeground);
+  font-weight: 600;
+}
+
+.boardScroll {
+  overflow-x: auto;
+}
+
+/* 칸 사이 1px 선은 판 배경이 비쳐 보이는 것 */
+.board {
+  display: grid;
+  gap: 1px;
+  width: max-content;
+  padding: 1px;
+  background: var(--vscode-widget-border);
+  user-select: none;
+}
+
+.cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--cell-size);
+  height: var(--cell-size);
+  padding: 0;
+  border: none;
+  font-family: var(--vscode-editor-font-family);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.closed {
+  background: var(--vscode-input-background);
+  color: var(--vscode-errorForeground);
+}
+
+.closed:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+
+.open {
+  background: var(--vscode-editor-background);
+  cursor: default;
+}
+
+.mine {
+  background: var(--vscode-inputValidation-errorBackground);
+  color: var(--vscode-errorForeground);
+  cursor: default;
+}
+
+/* Codicon 크기는 Monaco CSS가 덮어써서 클래스를 겹쳐 더 세게 지정한다 (GameScreen과 같다) */
+.cell :global(.codicon[class*='codicon-']) {
+  font-size: 14px;
+}
+
+/* 숫자 색. 어두운 배경에서도 잘 보이는 밝은 색으로 윈도우 지뢰찾기 순서(파랑·초록·빨강…)를 따른다 */
+.n1 {
+  color: #4daafc;
+}
+
+.n2 {
+  color: #73c991;
+}
+
+.n3 {
+  color: #f48771;
+}
+
+.n4 {
+  color: #b180d7;
+}
+
+.n5 {
+  color: #e5a453;
+}
+
+.n6 {
+  color: #4ec9b0;
+}
+
+.n7 {
+  color: #cccccc;
+}
+
+.n8 {
+  color: #9d9d9d;
+}
