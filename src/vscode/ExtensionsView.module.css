@@ -82,6 +82,15 @@
   font-size: 36px;
 }
 
+/* 확장 로고 (#212): 위장 모습의 그림. Codicon 아이콘과 같은 자리·크기 */
+.logo {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+}
+
 .texts {
   display: flex;
   flex-direction: column;
