@@ -156,7 +156,7 @@ function getSettingItems(settings: SettingsValues): SettingItem[] {
     sections: ['Commonly Used'],
     title: 'Reveal Key Mode',
     description:
-      'hold: Alt+Z(맥은 ⌥Z)를 누르고 있는 동안만 뉴스 / toggle: 누를 때마다 켜고 끄기',
+      'hold: Alt+X(맥은 ⌥X)를 누르고 있는 동안만 뉴스 / toggle: 누를 때마다 켜고 끄기',
     control: (
       <select
         className={styles.select}
