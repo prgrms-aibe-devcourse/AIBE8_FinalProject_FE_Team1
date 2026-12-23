@@ -125,7 +125,7 @@ export const VUE_THEME: FolderStructureThemeDefinition = {
   techBlogFolderPath: 'src/tech-blog',
   hackerNewsFilePath: 'src/techfeed/hackernews/hackernews.ts',
   geekNewsFilePath: 'src/techfeed/geeknews/geeknews.ts',
-  techFeedKeywordsFilePath: 'src/techfeed/subscribe/keywords.ts',
-  techFeedSubscribedFilePath: 'src/techfeed/subscribe/subscribed.ts',
+  techFeedKeywordsFilePath: 'src/techfeed/subscription/keywords.ts',
+  techFeedSubscribedFilePath: 'src/techfeed/subscription/subscribed.ts',
   toDisguiseCode: toVueDisguiseCode,
 }
