@@ -3,3 +3,8 @@
   flex: 1;
   overflow-y: auto;
 }
+
+/* 코드 에디터(Monaco)의 스크롤바 폭과 맞춘다 */
+.welcomePage::-webkit-scrollbar {
+  width: 14px;
+}
