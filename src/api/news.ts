@@ -56,14 +56,37 @@ export async function getNewsArticles(
   return response.data
 }
 
-// GET /api/news/subscriptions?cursor= (BE #252, KEYWORD-05). 로그인이 필요하고(비로그인 401), 한 번에 20개.
-// 구독한 키워드가 붙은 대표 기사를 실시간과 뉴스 블록 구분 없이 발행 시각 최신순으로 준다. 구독이 없으면 빈 목록
+// 구독한 키워드 하나의 블록 (BE NewsSubscribedBlockResponse, BE #296). 구독한 기사 파일에 키워드마다 배열 하나로 보인다
+export type SubscribedNewsBlock = {
+  keywordId: number
+  word: string
+  // 이 키워드가 붙은 기사 전체 수. 블록에 보이는 5개보다 많으면 "더 보기" 줄에 남은 수가 보인다
+  totalCount: number
+  // 최신 기사 (최대 5개)
+  articles: NewsArticle[]
+}
+
+// GET /api/news/subscriptions/blocks (BE #296, KEYWORD-05). 로그인이 필요하다 (비로그인 401).
+// 구독한 키워드마다 최신 기사 5개와 전체 수를 구독한 순서대로 준다. 구독이 없으면 빈 목록
+export async function getSubscribedNewsBlocks(): Promise<
+  SubscribedNewsBlock[]
+> {
+  const response = await apiClient.get<SubscribedNewsBlock[]>(
+    '/api/news/subscriptions/blocks',
+  )
+  return response.data
+}
+
+// GET /api/news/subscriptions/{keywordId}/articles?cursor= (BE #296, KEYWORD-05). 로그인이 필요하고, 한 번에 20개.
+// 한 키워드의 기사 전체를 최신순으로 준다 (블록의 5개 포함). 구독하지 않은 키워드면 404.
+// 구독한 기사 파일의 변수 이름에 마우스를 올리면 뜨는 창이 스크롤할 때마다 부른다.
 // cursor: 첫 페이지는 비우고, 다음 페이지는 앞 응답의 nextCursor를 그대로 넣는다
-export async function getSubscribedNews(
+export async function getSubscribedKeywordNews(
+  keywordId: number,
   cursor?: string,
 ): Promise<CursorResponse<NewsArticle>> {
   const response = await apiClient.get<CursorResponse<NewsArticle>>(
-    '/api/news/subscriptions',
+    `/api/news/subscriptions/${keywordId}/articles`,
     { params: { cursor } },
   )
   return response.data

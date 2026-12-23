@@ -37,6 +37,8 @@ type KeywordArticlesPopoverProps<Article extends PopoverArticle> = {
   toFields: (article: Article) => ArticleField[]
   // 제목 줄의 타입 이름 (const LLM: Article[] (6)의 Article)
   typeName: string
+  // 제목 줄 아래에 주석으로 보일 출처 표시. 뉴스 구독한 기사 창만 NewsData.io 출처를 넘긴다 (테크 피드 창은 없음)
+  attribution?: string
 }
 
 // VSCode hover 모양의 창. 한 키워드의 글 전체를 코드 모양으로 보여 주고, 끝까지 스크롤하면 20개씩 더 불러온다.
@@ -48,6 +50,7 @@ export function KeywordArticlesPopover<Article extends PopoverArticle>({
   loadPage,
   toFields,
   typeName,
+  attribution,
 }: KeywordArticlesPopoverProps<Article>) {
   const { articles, hasMore, hasLoadError, loadMore } = useKeywordArticles(
     popover.keywordId,
@@ -88,6 +91,10 @@ export function KeywordArticlesPopover<Article extends PopoverArticle>({
         <span className={styles.variable}>{popover.word}</span>:{' '}
         <span className={styles.type}>{typeName}</span>[]{' '}
         <span className={styles.count}>({popover.totalCount})</span>
+        {/* [React] &&: 출처 표시를 넘긴 창(뉴스 구독한 기사 창)에서만 제목 줄 아래에 한 줄 더 그린다 */}
+        {attribution !== undefined && (
+          <div className={styles.comment}>{`// ${attribution}`}</div>
+        )}
       </div>
       <div className={styles.list} onScroll={handleScroll}>
         {/* [React] map: 받은 글마다 객체 하나를 코드 모양으로 그린다 */}

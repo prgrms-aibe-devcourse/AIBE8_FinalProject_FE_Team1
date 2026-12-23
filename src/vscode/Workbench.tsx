@@ -319,10 +319,8 @@ export function Workbench() {
           ? loadedCategory
           : category,
       ),
-      subscribedNews:
-        path === workspaceLayout.subscribedNewsFilePath
-          ? await subscription.loadAll()
-          : subscription.subscribedNews,
+      // 구독한 기사 파일은 키워드마다 5개만 보여 주는 파일이라 터미널 cat도 그대로 찍는다 (테크 피드 구독한 글 파일과 같다)
+      subscribedNews: subscription.subscribedNews,
       keywordGroups: keywordFile.keywordGroups,
       techBlogCompanies: techBlog.companies.map((company) =>
         company.sourceId === loadedCompany?.sourceId ? loadedCompany : company,
@@ -542,7 +540,6 @@ export function Workbench() {
                   onDisguiseCodeChange={disguiseEdits.updateCode}
                   onLoadMoreNews={news.loadMore}
                   subscribedNews={subscription.subscribedNews}
-                  onLoadMoreSubscribedNews={subscription.loadMore}
                   keywordGroups={keywordFile.keywordGroups}
                   subscribedKeywordIds={keywordFile.subscribedKeywordIds}
                   onToggleKeywordSubscription={(keywordId) =>
