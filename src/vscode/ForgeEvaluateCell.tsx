@@ -1,4 +1,8 @@
-import { formatGold, type ForgeState } from '../domains/game/forge/useForge'
+import {
+  formatGold,
+  formatPowerBonus,
+  type ForgeState,
+} from '../domains/game/forge/useForge'
 import {
   toCheckpointName,
   toEvaluateTone,
@@ -15,10 +19,11 @@ type ForgeEvaluateCellProps = {
   forge: ForgeState
 }
 
-// 결투 셀 (#212): evaluate(default, baseline). 대표 무기와 더미(같은 전투력)가 겨룬다.
+// 결투 셀 (#212): evaluate(default, baseline). 대표 무기와 더미(무기 전투력이 같다)가 겨룬다.
+// 계정 전투력 보너스는 내 점수에만 붙어서, 보너스가 쌓일수록 잘 이긴다.
 // 버튼을 누르면 한 판, 아래 표에 최근 결투가 평가 결과처럼(better·tie·worse) 쌓인다
 export function ForgeEvaluateCell({ forge }: ForgeEvaluateCellProps) {
-  const { profile, weapons, duels } = forge
+  const { profile, weapons, duels, catalog } = forge
   const representative = weapons.find((weapon) => weapon.representative)
   if (profile === undefined) {
     return null
@@ -44,7 +49,9 @@ export function ForgeEvaluateCell({ forge }: ForgeEvaluateCellProps) {
       {representative === undefined ? (
         <span className={styles.bad}>
           ValueError: no default checkpoint{'   '}
-          <span className={styles.note}># 위 셀에서 Set as default</span>
+          <span className={styles.note}>
+            # 무기를 만들거나 Set as default를 누르세요
+          </span>
         </span>
       ) : (
         <div className={styles.evaluateRow}>
@@ -60,8 +67,13 @@ export function ForgeEvaluateCell({ forge }: ForgeEvaluateCellProps) {
           </button>
           <span className={styles.dim}>
             {toCheckpointName(representative)} · score{' '}
-            {formatGold(representative.power)} · record {profile.duelWins}W{' '}
-            {profile.duelDraws}D {profile.duelLosses}L
+            {formatGold(representative.power)}
+            {/* [React] &&: 계정 보너스가 있을 때만 점수 옆에 붙인다 */}
+            {catalog !== undefined && profile.powerBonus > 0 && (
+              <> (+{formatPowerBonus(profile.powerBonus, catalog)})</>
+            )}{' '}
+            · record {profile.duelWins}W {profile.duelDraws}D{' '}
+            {profile.duelLosses}L
           </span>
         </div>
       )}

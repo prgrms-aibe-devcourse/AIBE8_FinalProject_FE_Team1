@@ -28,6 +28,13 @@ const ENHANCE_LINE: Record<
     note: tierChanged ? `강화 성공, 모습이 바뀜: ${weapon.name}` : '강화 성공',
     tone: 'good',
   }),
+  JUMP: ({ fromLevel, weapon, tierChanged }) => ({
+    text: `⇈ jump · epoch ${fromLevel} → ${weapon.level} · score ${weapon.power}${tierChanged ? ' · new sample' : ''}`,
+    note: tierChanged
+      ? `도약! 두 단계 성공, 모습이 바뀜: ${weapon.name}`
+      : '도약! 한 번에 두 단계 성공',
+    tone: 'gold',
+  }),
   KEEP: ({ weapon }) => ({
     text: `● no change · epoch ${weapon.level}`,
     note: '강화 실패 (단계 유지)',
@@ -100,6 +107,12 @@ export function toLogLine(log: ForgeLog): LogLine {
         text: `default = '${toCheckpointName(log.weapon)}'`,
         note: '대표 무기',
         tone: 'info',
+      }
+    case 'mastery':
+      return {
+        text: `★ mastered ${toCheckpointName(log.weapon)} · account score +${log.bonusText}`,
+        note: '일반 무기 첫 +20: 계정 전투력 보너스가 올랐다',
+        tone: 'epic',
       }
     case 'duel':
       return {
