@@ -19,11 +19,11 @@ export type Game = {
   description: string
   // 목록에서 설명 아래 작게 보이는 만든 곳 (VSCode 확장의 게시자 자리)
   publisher: string
-  // 목록 왼쪽·탭에 보이는 아이콘 (Codicon 이름)
+  // 탭에 보이는 아이콘 (Codicon 이름)
   icon: string
-  // 목록 왼쪽의 큰 로고 (#212). 게임을 위장한 모습의 그림: graph(그래프 판) · notebook(노트북).
-  // 없으면 icon을 크게 그린다. 그림은 vscode/icons/GameLogoIcons.tsx
-  logo?: 'graph' | 'notebook'
+  // 목록 왼쪽의 큰 로고 (#212): graph(그래프 판) · notebook(노트북) · response(서버 응답) ·
+  // socket(랜선 포트) · mines(지뢰찾기 판). 그림은 vscode/icons/GameLogoIcons.tsx
+  logo: 'graph' | 'notebook' | 'response' | 'socket' | 'mines'
 }
 
 // 이름표로 게임 정보를 찾는다. 목록 순서는 GAME_PAGES 순서다.
@@ -48,18 +48,21 @@ export const GAMES: Record<GamePage, Game> = {
     description: '응답 줄의 빈칸을 채우는 10문제 퀴즈',
     publisher: 'teum',
     icon: 'globe',
+    logo: 'response',
   },
   port: {
     name: '포트 번호',
     description: '기본 포트와 서비스를 짝짓는 10문제 퀴즈',
     publisher: 'teum',
     icon: 'plug',
+    logo: 'socket',
   },
   minesweeper: {
     name: '지뢰찾기',
     description: '버그가 숨은 칸을 피해 판을 여는 게임',
     publisher: 'teum',
     icon: 'bug',
+    logo: 'mines',
   },
 }
 

@@ -12,6 +12,7 @@ import {
   getForgeWeapons,
   sellForgeWeapon,
   updateForgeRepresentative,
+  updateForgeWeaponLock,
   type EnhanceResult,
   type ForgeCatalog,
   type ForgeDuel,
@@ -40,6 +41,8 @@ export type ForgeLog =
   | { type: 'sell'; weapon: ForgeWeapon; price: number }
   | { type: 'awaken'; from: ForgeWeapon; weapon: ForgeWeapon }
   | { type: 'pin'; weapon: ForgeWeapon }
+  // 잠금을 바꿈. weapon.locked가 바뀐 뒤의 값
+  | { type: 'lock'; weapon: ForgeWeapon }
   // 일반 무기를 처음 +20으로 만들어 계정 전투력 보너스가 오름. bonusText는 오른 뒤의 보너스 (예: 0.4%)
   | { type: 'mastery'; weapon: ForgeWeapon; bonusText: string }
   | { type: 'duel'; duel: ForgeDuel }
@@ -285,6 +288,15 @@ export function useForge() {
       addLog({ type: 'pin', weapon })
     })
 
+  // 무기를 잠그거나 푼다. 잠근 무기는 팔 수 없다
+  const toggleLock = (weapon: ForgeWeapon) =>
+    run(async () => {
+      const changed = { ...weapon, locked: !weapon.locked }
+      await updateForgeWeaponLock(weapon.id, changed.locked)
+      replaceWeapon(changed)
+      addLog({ type: 'lock', weapon: changed })
+    })
+
   // 더미와 결투: 결과를 최근 결투 맨 앞에 붙인다
   const duel = () =>
     run(async () => {
@@ -325,6 +337,7 @@ export function useForge() {
     sell,
     awaken,
     changeRepresentative,
+    toggleLock,
     duel,
   }
 }

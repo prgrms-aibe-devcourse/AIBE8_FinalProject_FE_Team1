@@ -393,6 +393,45 @@
   color: #b71c1c;
 }
 
+/* 잠금: 줄마다 있는 자물쇠. 잠그면 금색 */
+.rowLock {
+  display: inline-flex;
+  padding: 3px 6px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+.rowLock:hover:not(:disabled) {
+  border-color: currentColor;
+  opacity: 1;
+}
+
+.rowLock:disabled {
+  cursor: default;
+}
+
+.rowLock.locked {
+  color: #e8c77c;
+  opacity: 1;
+}
+
+/* 만들기 버튼과 가득 찼다는 안내를 한 줄에 (안내가 생겨도 표가 밀리지 않게) */
+.forgeRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.forgeRow .smallButton {
+  flex-shrink: 0;
+  margin-top: 0;
+}
+
 /* 판 금액이 만들기 버튼 옆으로 떠오른다 */
 .soldPop {
   position: absolute;
@@ -411,9 +450,23 @@
   }
 }
 
-/* 각성: +20일 때만 켜지고, 버튼 위로 빛이 흘러간다 */
+/* 각성 봉인: 고른 무기가 +20이 아닐 때. 색도 빛도 없이 점선 테두리와 자물쇠만 */
+.sealed {
+  border: 1px dashed var(--vscode-panel-border);
+  background: transparent;
+  color: var(--vscode-disabledForeground, var(--vscode-descriptionForeground));
+}
+
+.sealed:disabled {
+  cursor: not-allowed;
+  filter: none;
+}
+
+/* 각성 가능: +20 무기를 고르면 봉인이 풀리며 한 번 번쩍이고, 버튼 위로 빛이 계속 흘러간다 */
 .awaken {
   isolation: isolate;
+  box-shadow: 0 0 14px rgba(177, 128, 215, 0.55);
+  animation: forge-unseal 0.7s ease-out;
   border: 1px solid #c29bf0;
   background: linear-gradient(100deg, #5b2a86, #8a4fd1 45%, #5b2a86);
 }
@@ -433,8 +486,23 @@
   animation: forge-sheen 2.4s ease-in-out infinite;
 }
 
-.awaken:disabled::before {
-  animation: none;
+/* 서버 응답을 기다리는 동안에도 봉인된 것처럼 어두워지지 않게 */
+.awaken:disabled {
+  filter: none;
+}
+
+@keyframes forge-unseal {
+  from {
+    transform: scale(0.94);
+    filter: grayscale(1) brightness(0.5);
+    box-shadow: 0 0 0 0 rgba(216, 184, 255, 0.9);
+  }
+
+  55% {
+    transform: scale(1.03);
+    filter: brightness(1.5);
+    box-shadow: 0 0 0 14px rgba(216, 184, 255, 0);
+  }
 }
 
 @keyframes forge-sheen {
@@ -547,6 +615,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .awaken,
   .awaken::before,
   .busy i,
   .pop,
