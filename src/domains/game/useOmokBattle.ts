@@ -13,6 +13,7 @@ import {
   requestOmokUndo,
   resignOmokGame,
   resumeOmokBattle,
+  startOmokAiGame,
   subscribeOmokBattle,
 } from './omokBattleStore'
 import { playStoneSound, playWinSound } from './omokSound'
@@ -116,7 +117,7 @@ export function useOmokBattle() {
     if (game === undefined || previous?.id !== game.id) {
       setIsResultOpen(false)
       // 판이 없다가(대전 찾는 중) 새 판이 생겼으면 방금 매칭된 것이다.
-      // 다시 접속해 이어받은 판(RESUMED)은 매칭 시각이 없어서 "상대를 찾았습니다"를 띄우지 않는다
+      // 다시 접속해 이어받은 판(RESUMED)과 AI 대전은 매칭 시각이 없어서 "상대를 찾았습니다"를 띄우지 않는다
       if (
         previous === undefined &&
         game !== undefined &&
@@ -214,6 +215,7 @@ export function useOmokBattle() {
     closeResult: () => setIsResultOpen(false),
     isResignArmed,
     findMatch: findOmokMatch,
+    startAiGame: startOmokAiGame,
     cancelMatch: cancelOmokMatch,
     placeStone,
     requestUndo: () => {
