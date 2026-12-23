@@ -71,11 +71,13 @@ urlpatterns = [
 export const DJANGO_THEME: FolderStructureThemeDefinition = {
   label: 'Django (Python)',
   projectFiles: PROJECT_FILES,
-  emptyFolderPaths: ['jobs', 'static', 'templates'],
+  emptyFolderPaths: ['static', 'templates'],
   initiallyOpenFolderPaths: ['news'],
   newsFolderPath: 'news',
   toNewsFileName: (baseName) => `${toSnakeCase(baseName)}.py`,
   techBlogFolderPath: 'tech_blog',
+  // 채용공고 폴더 (#229). 안에 직군 폴더와 신입(junior.md)·경력(senior.md) 파일이 있다
+  jobsFolderPath: 'jobs',
   hackerNewsFilePath: 'techfeed/hackernews/hackernews.py',
   geekNewsFilePath: 'techfeed/geeknews/geeknews.py',
   techFeedKeywordsFilePath: 'techfeed/subscription/keywords.py',
