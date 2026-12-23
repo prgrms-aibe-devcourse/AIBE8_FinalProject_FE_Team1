@@ -267,7 +267,7 @@ function FileEditor({
   const isHackerNewsFile = path === layout.hackerNewsFilePath
   // 키워드 파일(#177)인지. 위장 없이 처음부터 키워드 목록이 보이고, 줄 옆을 눌러 구독한다
   const isKeywordFile = path === layout.keywordFilePath
-  // 테크 피드 subscribe 폴더의 키워드 파일(위장 없이 늘 보임, 줄 옆 점으로 구독)과 구독한 글 파일(위장 + Z)
+  // 테크 피드 subscription 폴더의 키워드 파일(위장 없이 늘 보임, 줄 옆 점으로 구독)과 구독한 글 파일(위장 + Z)
   const isTechFeedKeywordsFile = path === layout.techFeedKeywordsFilePath
   const isTechFeedSubscribedFile = path === layout.techFeedSubscribedFilePath
   // 위장 코드 + Alt+X로 보는 파일인지: 뉴스 카테고리 파일, 구독한 키워드 기사 파일, 기술 블로그 파일, 테크 피드 파일

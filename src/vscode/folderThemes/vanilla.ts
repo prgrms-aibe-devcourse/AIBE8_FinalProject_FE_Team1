@@ -76,7 +76,7 @@ export const VANILLA_THEME: FolderStructureThemeDefinition = {
   techBlogFolderPath: 'js/tech-blog',
   hackerNewsFilePath: 'js/techfeed/hackernews/hackernews.js',
   geekNewsFilePath: 'js/techfeed/geeknews/geeknews.js',
-  techFeedKeywordsFilePath: 'js/techfeed/subscribe/keywords.js',
-  techFeedSubscribedFilePath: 'js/techfeed/subscribe/subscribed.js',
+  techFeedKeywordsFilePath: 'js/techfeed/subscription/keywords.js',
+  techFeedSubscribedFilePath: 'js/techfeed/subscription/subscribed.js',
   toDisguiseCode: toVanillaDisguiseCode,
 }

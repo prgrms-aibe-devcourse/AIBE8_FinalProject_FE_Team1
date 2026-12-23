@@ -156,7 +156,7 @@ export function Workbench() {
     onSubscriptionChanged: () => void subscription.reload(),
     onError: notification.show,
   })
-  // 테크 피드 키워드 구독 (techfeed/subscribe 폴더). 뉴스 키워드 구독과 따로 센다. 실패하면 같은 알림 창에 띄운다
+  // 테크 피드 키워드 구독 (techfeed/subscription 폴더). 뉴스 키워드 구독과 따로 센다. 실패하면 같은 알림 창에 띄운다
   const techFeedSubscription = useTechFeedSubscription({
     onError: notification.show,
   })

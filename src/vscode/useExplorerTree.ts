@@ -41,7 +41,7 @@ function toBuiltInNodes(
     ...companies.map(layout.techBlogFilePath),
     layout.hackerNewsFilePath,
     layout.geekNewsFilePath,
-    // 테크 피드 subscribe 폴더의 키워드 목록 파일과 구독한 글 파일
+    // 테크 피드 subscription 폴더의 키워드 목록 파일과 구독한 글 파일
     layout.techFeedKeywordsFilePath,
     layout.techFeedSubscribedFilePath,
     // 뉴스 폴더 안 subscription 폴더에 있다. 로그인 전에도 파일은 보인다

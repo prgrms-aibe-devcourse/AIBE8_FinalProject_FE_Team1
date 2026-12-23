@@ -151,7 +151,7 @@ export const REACT_THEME: FolderStructureThemeDefinition = {
   techBlogFolderPath: 'src/tech-blog',
   hackerNewsFilePath: 'src/techfeed/hackernews/hackernews.tsx',
   geekNewsFilePath: 'src/techfeed/geeknews/geeknews.tsx',
-  techFeedKeywordsFilePath: 'src/techfeed/subscribe/keywords.tsx',
-  techFeedSubscribedFilePath: 'src/techfeed/subscribe/subscribed.tsx',
+  techFeedKeywordsFilePath: 'src/techfeed/subscription/keywords.tsx',
+  techFeedSubscribedFilePath: 'src/techfeed/subscription/subscribed.tsx',
   toDisguiseCode: toReactDisguiseCode,
 }
