@@ -1,9 +1,15 @@
 import { useEffect } from 'react'
 import type { NewsCategory } from '../domains/news/useNewsCategories'
 import { findPolicyDocument } from '../domains/policy/policyDocuments'
-import { REALTIME_NEWS_VARIABLE_NAME } from '../domains/news/toNewsFileContent'
 import {
+  REALTIME_NEWS_VARIABLE_NAME,
+  toArticleFields,
+} from '../domains/news/toNewsFileContent'
+import {
+  NEWS_DATA_ATTRIBUTION,
+  SUBSCRIBED_NEWS_ARTICLE_TYPE_NAME,
   SUBSCRIBED_NEWS_VARIABLE_NAME,
+  toSubscribedNewsFile,
   type SubscribedNews,
 } from '../domains/news/subscribedNewsFile'
 import {
@@ -24,7 +30,8 @@ import {
   getTechFeedKeywordArticles,
   type HackerNewsItems,
 } from '../api/techFeed'
-import type { KeywordGroup } from '../api/news'
+import { getSubscribedKeywordNews, type KeywordGroup } from '../api/news'
+import type { KeywordBlock, KeywordSpot } from '../shared/keywordBlocksFile'
 import { toKeywordFile } from '../domains/news/keywordFile'
 import { toNewsCodeStyle } from '../shared/newsCodeStyles'
 import {
@@ -80,10 +87,8 @@ type EditorAreaProps = {
   onDisguiseCodeChange: (path: string, code: string) => void
   // 뉴스를 끝까지 스크롤하면 그 카테고리의 다음 20개를 불러온다
   onLoadMoreNews: (category: string) => void
-  // 구독한 키워드 기사 파일(subscribed.tsx)에 보여줄 기사. 비로그인이면 status가 signedOut
+  // 구독한 키워드 기사 파일(subscribed.tsx)에 보여줄 키워드 블록. 비로그인이면 status가 signedOut
   subscribedNews: SubscribedNews
-  // 구독한 키워드 기사 파일을 끝까지 스크롤하면 다음 20개를 불러온다
-  onLoadMoreSubscribedNews: () => void
   // 키워드 파일(subscription/keywords, #177)에 보일 카테고리별 키워드
   keywordGroups: KeywordGroup[]
   // 내가 구독한 키워드 id. 이 키워드 줄에 점(브레이크포인트)이 찍힌다. 비로그인이면 비어 있다
@@ -131,7 +136,6 @@ export function EditorArea({
   onDisguiseCodeChange,
   onLoadMoreNews,
   subscribedNews,
-  onLoadMoreSubscribedNews,
   keywordGroups,
   subscribedKeywordIds,
   onToggleKeywordSubscription,
@@ -180,7 +184,6 @@ export function EditorArea({
           onDisguiseCodeChange={onDisguiseCodeChange}
           onLoadMoreNews={onLoadMoreNews}
           subscribedNews={subscribedNews}
-          onLoadMoreSubscribedNews={onLoadMoreSubscribedNews}
           keywordGroups={keywordGroups}
           subscribedKeywordIds={subscribedKeywordIds}
           onToggleKeywordSubscription={onToggleKeywordSubscription}
@@ -212,7 +215,6 @@ type FileEditorProps = {
   onDisguiseCodeChange: (path: string, code: string) => void
   onLoadMoreNews: (category: string) => void
   subscribedNews: SubscribedNews
-  onLoadMoreSubscribedNews: () => void
   keywordGroups: KeywordGroup[]
   subscribedKeywordIds: Set<number>
   onToggleKeywordSubscription: (keywordId: number) => void
@@ -245,7 +247,6 @@ function FileEditor({
   onDisguiseCodeChange,
   onLoadMoreNews,
   subscribedNews,
-  onLoadMoreSubscribedNews,
   keywordGroups,
   subscribedKeywordIds,
   onToggleKeywordSubscription,
@@ -314,6 +315,25 @@ function FileEditor({
       closeKeywordPopover()
     }
   }, [isShowingNews, path, closeKeywordPopover])
+  // 구독한 기사 파일의 변수 이름에 마우스를 올리면 뜨는 창 (그 키워드의 기사 전체).
+  // 테크 피드 창과 상태를 따로 둔다. 하나를 같이 쓰면 탭을 바꿔도 FileEditor가 그대로 남아 있어서
+  // 한 파일의 창이 다른 파일에 남을 수 있고, 두 파일의 키워드 id는 같은 키워드 목록에서 와서 겹칠 수 있다
+  const subscribedNewsPopover = useKeywordPopover()
+  // 구독한 기사 파일이면 키워드 블록 기사와 "마우스를 올릴 자리". 아니면 undefined
+  const subscribedNewsFile = isSubscribedNewsFile
+    ? toSubscribedNewsFile(subscribedNews, toNewsCodeStyle(path))
+    : undefined
+  // 창은 구독한 기사 파일에서 기사를 보여 주는 동안(Alt+X)에만 보인다
+  const isSubscribedNewsPopoverVisible =
+    subscribedNewsPopover.popover !== undefined &&
+    isShowingNews &&
+    isSubscribedNewsFile
+  // [React] useEffect + [isShowingNews, path]: 기사 보기를 켜고 끄거나 다른 파일로 갈 때마다 구독한 기사 창을 닫는다.
+  // 창과 열기 예약(1초 타이머)을 모두 지워서, 다시 기사 보기를 켜거나 이 파일로 돌아와도 앞의 창이 다시 뜨지 않는다
+  const closeSubscribedNewsPopover = subscribedNewsPopover.close
+  useEffect(() => {
+    closeSubscribedNewsPopover()
+  }, [isShowingNews, path, closeSubscribedNewsPopover])
   // 에디터에 넘길 모델 경로. 뉴스를 보여줄 때만 뉴스 모델 경로로 바꾼다
   const modelPath = isShowingNews ? NEWS_MODEL_PREFIX + path : path
   // 이용약관·개인정보처리방침 탭이면 그 문서, 아니면 undefined
@@ -359,8 +379,13 @@ function FileEditor({
 
   // 뉴스를 보여줄 때 경로 표시줄 끝에 붙일 배열 이름 (파일 안 첫 번째 배열)
   const toVariableName = () => {
+    // 구독한 기사 파일은 첫 키워드 블록의 변수 이름 (비로그인이거나 블록이 없으면 'subscribedNews')
     if (isSubscribedNewsFile) {
-      return SUBSCRIBED_NEWS_VARIABLE_NAME
+      return (
+        (subscribedNews.status === 'loaded'
+          ? subscribedNews.blocks[0]?.word
+          : undefined) ?? SUBSCRIBED_NEWS_VARIABLE_NAME
+      )
     }
     if (techBlogCompany) {
       return TECH_BLOG_VARIABLE_NAME
@@ -439,13 +464,27 @@ function FileEditor({
     }
   }
 
-  // 끝까지 스크롤하면 다음 20개를 불러올 함수. HN은 더 불러올 글이 없어 undefined
+  // 구독한 기사 파일에서 마우스를 올리거나 누를 자리: 블록마다 변수 이름과 "더 보기" 줄.
+  // 기사를 보여 주는 동안(Alt+X)에만 넘긴다. 위장 코드에는 자리가 없다
+  const toSubscribedNewsHotspots = (): EditorHotspots | undefined => {
+    if (
+      subscribedNewsFile === undefined ||
+      subscribedNews.status === 'signedOut' ||
+      !isShowingNews
+    ) {
+      return undefined
+    }
+    return toKeywordHotspots(
+      subscribedNewsFile.keywordSpots,
+      subscribedNews.blocks,
+      subscribedNewsPopover,
+    )
+  }
+
+  // 끝까지 스크롤하면 다음 20개를 불러올 함수. HN과 구독한 기사 파일은 더 불러올 글이 없어 undefined
   const toLoadMore = () => {
     if (newsCategory) {
       return () => onLoadMoreNews(newsCategory.category)
-    }
-    if (isSubscribedNewsFile) {
-      return onLoadMoreSubscribedNews
     }
     if (techBlogCompany) {
       return () => onLoadMoreTechBlog(techBlogCompany.sourceId)
@@ -512,7 +551,8 @@ function FileEditor({
           // 키워드 파일에서만 줄 번호 옆 점(브레이크포인트)을 찍고 누를 수 있다. 다른 파일은 undefined라 지금과 같다
           breakpoints={toBreakpoints()}
           // 구독한 글 파일에서만 변수 이름과 "더 보기" 줄에 마우스를 올리거나 누를 수 있다
-          hotspots={toHotspots()}
+          // 구독한 기사 파일도 같다 (창은 파일마다 따로)
+          hotspots={toHotspots() ?? toSubscribedNewsHotspots()}
         />
       </div>
       {/* [React] 창이 열려 있고 글을 보여 주는 동안에만 그린다 */}
@@ -527,8 +567,46 @@ function FileEditor({
           typeName={TECH_FEED_ARTICLE_TYPE_NAME}
         />
       )}
+      {/* [React] 구독한 기사 창이 열려 있고 구독한 기사 파일에서 기사를 보여 주는 동안에만 그린다.
+          기사는 카테고리 파일과 같은 { title, content, link, source, date } 모양이고, 제목 줄 아래에 NewsData 출처가 보인다 */}
+      {isSubscribedNewsPopoverVisible && subscribedNewsPopover.popover && (
+        <KeywordArticlesPopover
+          popover={subscribedNewsPopover.popover}
+          onMouseEnter={subscribedNewsPopover.enterPopover}
+          onMouseLeave={subscribedNewsPopover.leavePopover}
+          loadPage={getSubscribedKeywordNews}
+          toFields={toArticleFields}
+          typeName={SUBSCRIBED_NEWS_ARTICLE_TYPE_NAME}
+          attribution={NEWS_DATA_ATTRIBUTION}
+        />
+      )}
     </>
   )
+}
+
+// 키워드 블록 파일의 마우스 자리를 에디터에 넘길 모양으로 바꾼다.
+// 자리에 들어오면 1초 뒤, 누르면 바로 그 키워드 창을 열고, 나가면 잠시 뒤 닫는다 (useKeywordPopover).
+// 자리 id는 spots 안의 위치이고, 창 제목 줄의 전체 수는 그 키워드 블록의 totalCount다
+function toKeywordHotspots<Article>(
+  spots: KeywordSpot[],
+  blocks: KeywordBlock<Article>[],
+  popover: ReturnType<typeof useKeywordPopover>,
+): EditorHotspots {
+  const toTarget = (id: string) => {
+    const spot = spots[Number(id)]
+    const block = blocks.find((item) => item.keywordId === spot.keywordId)
+    return {
+      keywordId: spot.keywordId,
+      word: spot.word,
+      totalCount: block?.totalCount ?? 0,
+    }
+  }
+  return {
+    spots: spots.map((spot, index) => ({ ...spot, id: String(index) })),
+    onEnter: (id, anchor) => popover.hoverStart(toTarget(id), anchor),
+    onLeave: popover.scheduleClose,
+    onClick: (id, anchor) => popover.clickOpen(toTarget(id), anchor),
+  }
 }
 
 // 키워드 파일의 브레이크포인트: 구독한 키워드 줄에 점을 찍고, 키워드 줄을 누르면 그 키워드를 구독, 해제한다
