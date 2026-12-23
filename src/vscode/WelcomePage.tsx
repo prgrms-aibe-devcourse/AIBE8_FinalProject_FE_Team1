@@ -11,7 +11,7 @@ type WelcomePageProps = {
 }
 
 // Welcome 탭 = 사이트 사용 가이드(Welcome.md 도움말, #201).
-// 처음 접속했을 때 열리고, 메뉴 Help → Welcome (도움말)로 다시 연다
+// 접속할 때마다 열리고(#221), 닫아도 메뉴 Help → Welcome (도움말)로 다시 연다
 export function WelcomePage({ onOpenFile }: WelcomePageProps) {
   // 단축키를 지금 OS 모양(⌘P / Ctrl+P)으로 바꿔 주는 함수
   const shortcut = useShortcutFormatter()

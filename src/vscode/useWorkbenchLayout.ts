@@ -12,7 +12,8 @@ export type SideBarView =
 export function useWorkbenchLayout() {
   const [activeView, setActiveView] = useState<SideBarView>('explorer')
   const [isSideBarVisible, setIsSideBarVisible] = useState(true)
-  const [isPanelVisible, setIsPanelVisible] = useState(true)
+  // 아래 터미널(패널)도 처음에 접혀 있다. Welcome.md 도움말이 에디터에 크게 보이도록 (#221)
+  const [isPanelVisible, setIsPanelVisible] = useState(false)
   // 오른쪽 AI agent 창(채팅)은 처음에 닫혀 있다. 에디터가 넓게 보이도록 (#201)
   const [isSecondarySideBarVisible, setIsSecondarySideBarVisible] =
     useState(false)
