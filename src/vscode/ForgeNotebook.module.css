@@ -212,6 +212,7 @@
 .smallButton,
 .syncButton,
 .collapsed {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -294,7 +295,7 @@
 /* 노트북 위젯 버튼 (ipywidgets). 강화가 가장 크고, 나머지도 손가락으로 누를 만큼 크게 */
 .widgets {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr;
+  grid-template-columns: 2fr 1fr;
   gap: 8px;
 }
 
@@ -364,24 +365,41 @@
   transition: width 0.07s linear;
 }
 
-/* 팔기: 빨간 버튼. 한 번 누르면 흰 바탕으로 뒤집혀 "Confirm delete" */
-.delete {
+/* 팔기: 무기고 표의 줄마다 있는 작은 빨간 버튼. 한 번 누르면 흰 바탕으로 뒤집혀 "Confirm" */
+.rowDelete {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
   border: 1px solid #e53935;
+  border-radius: 3px;
   background: #b71c1c;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
 }
 
-.armed {
+.rowDelete:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+.rowDelete:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.rowDelete.armed {
   background: #fff;
   color: #b71c1c;
 }
 
-/* 판 금액이 버튼 위로 떠오른다 */
-.pop {
+/* 판 금액이 만들기 버튼 옆으로 떠오른다 */
+.soldPop {
   position: absolute;
-  top: 6px;
-  left: 50%;
+  left: calc(100% + 12px);
   color: #e8c77c;
-  font: 700 14px var(--vscode-editor-font-family, monospace);
+  font-weight: 700;
+  white-space: nowrap;
   pointer-events: none;
   animation: forge-pop 0.9s forwards;
 }

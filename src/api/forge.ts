@@ -12,8 +12,8 @@ export type ForgeRarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY' | 'SPECIAL'
 // 무기 상태: 무기고에 있음 / 강화하다 부서짐 / 각성해서 새 무기로 바뀜 (뒤의 둘은 추억의 서고에 남는다)
 export type ForgeWeaponStatus = 'ACTIVE' | 'DESTROYED' | 'AWAKENED'
 
-// 강화 결과: 한 단계 오름 / 그대로 / 한 단계 내려감 / 부서짐
-export type EnhanceResult = 'SUCCESS' | 'KEEP' | 'DOWN' | 'DESTROY'
+// 강화 결과: 한 단계 오름 / 두 단계 오름(도약) / 그대로 / 한 단계 내려감 / 부서짐
+export type EnhanceResult = 'SUCCESS' | 'JUMP' | 'KEEP' | 'DOWN' | 'DESTROY'
 
 export type DuelResult = 'WIN' | 'DRAW' | 'LOSE'
 
@@ -23,6 +23,8 @@ export type ForgeChances = {
   keep: number
   down: number
   destroy: number
+  // 한 번에 두 단계 오르는 도약
+  jump: number
 }
 
 // 무기 한 자루 (백엔드 ForgeWeaponResponse)
@@ -37,6 +39,7 @@ export type ForgeWeapon = {
   level: number
   // 모습 번호 0~4 (+1~5, +6~10, +11~15, +16~19, +20)
   tier: number
+  // 무기의 전투력. 계정 보너스(ForgeProfile.powerBonus)는 빠져 있다
   power: number
   // 지금까지 오른 가장 높은 단계
   bestLevel: number
@@ -44,6 +47,7 @@ export type ForgeWeapon = {
   // 다음 강화 비용과 확률. +20이거나 무기고에 없으면 null
   nextCost: number | null
   nextChances: ForgeChances | null
+  // 지금 팔면 받는 골드
   sellPrice: number
   // +20이라 각성할 수 있는지
   awakenable: boolean
@@ -64,6 +68,8 @@ export type ForgeProfile = {
   duelLosses: number
   // 오늘 더 신청할 수 있는 결투 수
   remainingDuels: number
+  // 계정 전투력 보너스. catalog.powerBonusTotal이 100%다 (천분율이면 4 = 0.4%)
+  powerBonus: number
 }
 
 // 규칙표 (백엔드 ForgeCatalogResponse). 화면에 쓰는 칸만 적었다
@@ -74,6 +80,10 @@ export type ForgeCatalog = {
   attendanceGold: number
   // 무기고에 둘 수 있는 무기 수
   weaponLimit: number
+  // 계정 전투력 보너스를 나누는 수 (천분율이면 1000)
+  powerBonusTotal: number
+  // 일반 무기를 종류마다 처음 +20으로 만들 때 오르는 보너스
+  powerBonusPerMastery: number
   // 확률을 나누는 수 (천분율이면 1000)
   chanceTotal: number
 }
@@ -219,7 +229,7 @@ export async function awakenForgeWeapon(
   return response.data
 }
 
-// POST /api/forge/weapons/{weaponId}/sell (대표 무기는 409 FORGE_REPRESENTATIVE_WEAPON_SELL_EXCEPTION)
+// POST /api/forge/weapons/{weaponId}/sell
 export async function sellForgeWeapon(weaponId: number): Promise<ForgeSell> {
   const response = await apiClient.post<ForgeSell>(
     `/api/forge/weapons/${weaponId}/sell`,

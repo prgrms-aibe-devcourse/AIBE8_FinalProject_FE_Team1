@@ -9,9 +9,6 @@ import styles from './ForgeNotebook.module.css'
 const TRAIN_MS = 700
 // 진행 막대 칸 수 (tqdm처럼 10칸)
 const PROGRESS_STEPS = 10
-// 팔기 버튼을 한 번 누른 뒤 확인을 기다리는 시간
-const SELL_CONFIRM_MS = 2500
-
 // 버튼에 한 번 재생하는 움직임 (Web Animations API: element.animate)
 type Motion = {
   keyframes: Keyframe[]
@@ -27,7 +24,7 @@ const SHAKE: Keyframe[] = [
   { transform: 'translateX(0)' },
 ]
 
-// 강화 결과마다 다른 움직임: 성공은 초록 물결, 유지는 살짝 밀림, 하락은 노랗게 흔들림, 파괴는 빨갛게 크게 흔들림
+// 강화 결과마다 다른 움직임: 성공은 초록 물결, 도약은 금빛 큰 물결, 유지는 살짝 밀림, 하락은 노랗게 흔들림, 파괴는 빨갛게 크게 흔들림
 const RESULT_MOTION: Record<EnhanceResult, Motion> = {
   SUCCESS: {
     keyframes: [
@@ -35,6 +32,19 @@ const RESULT_MOTION: Record<EnhanceResult, Motion> = {
       { boxShadow: '0 0 0 18px rgba(115, 201, 145, 0)' },
     ],
     options: { duration: 600, easing: 'ease-out' },
+  },
+  JUMP: {
+    keyframes: [
+      {
+        boxShadow: '0 0 0 0 rgba(232, 199, 124, 0.95)',
+        filter: 'brightness(1.8)',
+      },
+      {
+        boxShadow: '0 0 0 30px rgba(232, 199, 124, 0)',
+        filter: 'brightness(1)',
+      },
+    ],
+    options: { duration: 900, easing: 'ease-out' },
   },
   KEEP: {
     keyframes: [
@@ -90,16 +100,12 @@ type ForgeTrainCellProps = {
   forge: ForgeState
 }
 
-// 강화 셀 (#212): model.train(epochs=1). 노트북의 위젯 버튼 3개(Train·Delete·Upgrade)와 진행 막대, 학습 로그.
+// 강화 셀 (#212): model.train(epochs=1). 노트북의 위젯 버튼 3개(Train·Upgrade·Set as default)와 진행 막대, 학습 로그.
 // 가장 많이 누르는 강화 버튼을 가장 크게 두고, 누를 때마다 막대가 차오른 뒤 결과마다 다른 움직임을 보여 준다
 export function ForgeTrainCell({ forge }: ForgeTrainCellProps) {
   const weapon = forge.selectedWeapon
   // [React] useState: 진행 막대 칸 수. undefined면 학습 중이 아니다
   const [progress, setProgress] = useState<number>()
-  // [React] useState: 팔기를 한 번 누른 무기 id. 같은 무기를 한 번 더 누르면 판다 (실수로 팔지 않게)
-  const [sellArmedId, setSellArmedId] = useState<number>()
-  // [React] useState: 판 금액이 버튼 위로 떠오르는 글자. id가 바뀔 때마다 새로 떠오른다
-  const [soldPop, setSoldPop] = useState<{ id: number; text: string }>()
   // [React] useRef: 움직임을 재생할 버튼. 화면을 다시 그릴 필요가 없어서 state가 아니다
   const trainRef = useRef<HTMLButtonElement>(null)
   const awakenRef = useRef<HTMLButtonElement>(null)
@@ -109,15 +115,6 @@ export function ForgeTrainCell({ forge }: ForgeTrainCellProps) {
 
   // [React] useEffect + []: 화면이 닫힐 때 진행 막대 타이머를 멈춘다
   useEffect(() => () => clearInterval(timerRef.current), [])
-
-  // [React] useEffect + [sellArmedId]: 팔기를 한 번 누르고 잠시 안 누르면 다시 처음 상태로
-  useEffect(() => {
-    if (sellArmedId === undefined) {
-      return
-    }
-    const timer = setTimeout(() => setSellArmedId(undefined), SELL_CONFIRM_MS)
-    return () => clearTimeout(timer)
-  }, [sellArmedId])
 
   // [React] useEffect + [logs]: 로그가 쌓이면 맨 아래 줄이 보이게 스크롤한다
   useEffect(() => {
@@ -129,14 +126,12 @@ export function ForgeTrainCell({ forge }: ForgeTrainCellProps) {
 
   const isTraining = progress !== undefined
   const isMaxed = weapon !== undefined && weapon.nextCost === null
-  const isSellArmed = weapon !== undefined && sellArmedId === weapon.id
 
   // Train을 누르면: 막대가 0.7초 동안 차오르고, 서버 결과가 오면 결과에 맞는 움직임을 재생한다
   const handleTrain = async () => {
     if (weapon === undefined || isTraining) {
       return
     }
-    setSellArmedId(undefined)
     setProgress(0)
     timerRef.current = setInterval(() => {
       // [React] setState(이전 값 => 새 값): 한 칸씩 채우되 10칸에서 멈춘다
@@ -152,21 +147,6 @@ export function ForgeTrainCell({ forge }: ForgeTrainCellProps) {
     if (result !== undefined) {
       play(trainRef.current, RESULT_MOTION[result])
     }
-  }
-
-  // Delete를 누르면: 첫 번째는 확인 상태로, 같은 무기에서 한 번 더 누르면 판다
-  const handleSell = async () => {
-    if (weapon === undefined) {
-      return
-    }
-    if (!isSellArmed) {
-      setSellArmedId(weapon.id)
-      return
-    }
-    setSellArmedId(undefined)
-    const price = weapon.sellPrice
-    await forge.sell(weapon)
-    setSoldPop({ id: Date.now(), text: `+${formatGold(price)} cr` })
   }
 
   const handleAwaken = async () => {
@@ -195,12 +175,12 @@ export function ForgeTrainCell({ forge }: ForgeTrainCellProps) {
           <Code tone="cm"># Train = 강화 (아래 막대가 차면 결과)</Code>
           {'\n'}
           <Code tone="cm">
-            # 결과: success 성공 · no change 유지 · down 하락 · crashed 파괴
+            # 결과: success 성공 · jump 두 단계 성공 · no change 유지 · down
+            하락 · crashed 파괴
           </Code>
           {'\n'}
           <Code tone="cm">
-            # Delete = 팔기 · Upgrade to v2 = +20 각성 · Set as default = 대표
-            무기
+            # Upgrade to v2 = +20 각성 · Set as default = 대표 무기
           </Code>
         </>
       }
@@ -229,31 +209,6 @@ export function ForgeTrainCell({ forge }: ForgeTrainCellProps) {
               ? 'max'
               : `${formatGold(weapon.nextCost)} cr`}
           </small>
-        </button>
-
-        <button
-          type="button"
-          className={`${styles.widget} ${styles.delete} ${isSellArmed ? styles.armed : ''}`}
-          disabled={
-            weapon === undefined || weapon.representative || forge.isBusy
-          }
-          onClick={() => void handleSell()}
-        >
-          {/* [React] key가 바뀔 때마다 새 글자로 다시 그려져서 떠오르는 움직임이 처음부터 재생된다 */}
-          {soldPop !== undefined && (
-            <span key={soldPop.id} className={styles.pop}>
-              {soldPop.text}
-            </span>
-          )}
-          <i className="codicon codicon-trash" />
-          {weapon?.representative
-            ? 'Default (삭제 불가)'
-            : isSellArmed
-              ? 'Confirm delete'
-              : 'Delete'}
-          {weapon !== undefined && !weapon.representative && (
-            <small>+{formatGold(weapon.sellPrice)} cr</small>
-          )}
         </button>
 
         <button
