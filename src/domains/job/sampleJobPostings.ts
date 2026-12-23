@@ -32,174 +32,189 @@ type SamplePosting = Omit<JobPosting, 'id' | 'link'> & {
   regions: string[]
 }
 
-const SAMPLE_POSTINGS: SamplePosting[] = [
-  // 백엔드
-  {
-    category: 'BACKEND',
-    careers: ['NEW'],
-    regions: ['서울'],
-    company: '데브웨이브',
-    title: '백엔드 개발자 (신입)',
-    deadline: '2027-01-15',
-    stacks: ['Java', 'Spring', 'JPA', 'MySQL'],
-  },
-  {
-    category: 'BACKEND',
-    careers: ['NEW', 'EXPERIENCED'],
-    regions: ['서울', '원격'],
-    company: '루프랩',
-    title: 'Spring 서버 개발자',
-    deadline: '2027-01-08',
-    stacks: ['Kotlin', 'Spring', 'Redis', 'AWS'],
-  },
-  {
-    category: 'BACKEND',
-    careers: ['NEW'],
-    regions: ['경기'],
-    company: '판교소프트',
-    title: '결제 서비스 백엔드 개발',
-    deadline: '2027-01-20',
-    stacks: ['Java', 'Spring', 'MySQL', 'Docker'],
-  },
-  {
-    category: 'BACKEND',
-    careers: ['NEW'],
-    regions: ['서울'],
-    company: '오픈마켓플러스',
-    title: '커머스 API 개발자 (주니어)',
-    deadline: null,
-    stacks: ['Java', 'JPA', 'Redis'],
-  },
-  {
-    category: 'BACKEND',
-    careers: ['EXPERIENCED'],
-    regions: ['서울'],
-    company: '핀트리',
-    title: '백엔드 리드 엔지니어',
-    deadline: '2027-02-01',
-    stacks: ['Kotlin', 'Spring', 'Kubernetes', 'AWS'],
-  },
-  {
-    category: 'BACKEND',
-    careers: ['NEW', 'EXPERIENCED'],
-    regions: ['대전'],
-    company: '한빛데이터',
-    title: '데이터 플랫폼 서버 개발',
-    deadline: '2027-01-11',
-    stacks: ['Java', 'Spring', 'MySQL'],
-  },
-  {
-    category: 'BACKEND',
-    careers: ['EXPERIENCED'],
-    regions: ['부산', '원격'],
-    company: '해운대테크',
-    title: '물류 시스템 백엔드 (3년 이상)',
-    deadline: null,
-    stacks: ['Java', 'Spring', 'Docker', 'AWS'],
-  },
-  {
-    category: 'BACKEND',
-    careers: ['NEW'],
-    regions: ['인천'],
-    company: '스카이포트',
-    title: '항공 예약 서버 신입 개발자',
-    deadline: '2027-01-30',
-    stacks: ['Spring', 'JPA', 'MySQL', 'Redis'],
-  },
-  // 프론트엔드
-  {
-    category: 'FRONTEND',
-    careers: ['NEW'],
-    regions: ['서울'],
-    company: '픽셀하우스',
-    title: '프론트엔드 개발자 (신입)',
-    deadline: '2027-01-12',
-    stacks: ['React', 'TypeScript'],
-  },
-  {
-    category: 'FRONTEND',
-    careers: ['NEW', 'EXPERIENCED'],
-    regions: ['경기', '원격'],
-    company: '판교소프트',
-    title: '웹 프론트엔드 개발',
-    deadline: '2027-01-25',
-    stacks: ['React', 'Next.js', 'TypeScript'],
-  },
-  {
-    category: 'FRONTEND',
-    careers: ['EXPERIENCED'],
-    regions: ['서울'],
-    company: '핀트리',
-    title: '프론트엔드 테크 리드',
-    deadline: null,
-    stacks: ['React', 'TypeScript', 'AWS'],
-  },
-  {
-    category: 'FRONTEND',
-    careers: ['NEW'],
-    regions: ['부산'],
-    company: '해운대테크',
-    title: '관리자 화면 개발 (주니어)',
-    deadline: '2027-02-05',
-    stacks: ['React', 'TypeScript', 'Docker'],
-  },
-  // 클라우드
-  {
-    category: 'CLOUD',
-    careers: ['NEW'],
-    regions: ['서울'],
-    company: '클라우드베리',
-    title: '클라우드 엔지니어 (신입)',
-    deadline: '2027-01-18',
-    stacks: ['AWS', 'Docker', 'Terraform'],
-  },
-  {
-    category: 'CLOUD',
-    careers: ['EXPERIENCED'],
-    regions: ['경기'],
-    company: '스택브릿지',
-    title: 'AWS 인프라 엔지니어',
-    deadline: '2027-01-09',
-    stacks: ['AWS', 'Kubernetes', 'Terraform'],
-  },
-  {
-    category: 'CLOUD',
-    careers: ['NEW', 'EXPERIENCED'],
-    regions: ['원격'],
-    company: '루프랩',
-    title: '클라우드 운영 엔지니어',
-    deadline: null,
-    stacks: ['AWS', 'Docker', 'Redis'],
-  },
-  // DevOps
-  {
-    category: 'DEVOPS',
-    careers: ['NEW'],
-    regions: ['서울', '경기'],
-    company: '스택브릿지',
-    title: 'DevOps 엔지니어 (신입)',
-    deadline: '2027-01-22',
-    stacks: ['Docker', 'Kubernetes', 'AWS'],
-  },
-  {
-    category: 'DEVOPS',
-    careers: ['EXPERIENCED'],
-    regions: ['서울'],
-    company: '데브웨이브',
-    title: '플랫폼 엔지니어 (CI/CD)',
-    deadline: '2027-01-14',
-    stacks: ['Kubernetes', 'Terraform', 'AWS'],
-  },
-  {
-    category: 'DEVOPS',
-    careers: ['NEW', 'EXPERIENCED'],
-    regions: ['대전'],
-    company: '한빛데이터',
-    title: 'SRE 엔지니어',
-    deadline: null,
-    stacks: ['Docker', 'Kubernetes', 'MySQL'],
-  },
+// 회사와 근무 지역
+const SAMPLE_COMPANIES = [
+  { company: '데브웨이브', regions: ['서울'] },
+  { company: '루프랩', regions: ['서울', '원격'] },
+  { company: '판교소프트', regions: ['경기'] },
+  { company: '오픈마켓플러스', regions: ['서울'] },
+  { company: '핀트리', regions: ['서울'] },
+  { company: '한빛데이터', regions: ['대전'] },
+  { company: '해운대테크', regions: ['부산', '원격'] },
+  { company: '스카이포트', regions: ['인천'] },
+  { company: '픽셀하우스', regions: ['서울'] },
+  { company: '클라우드베리', regions: ['서울', '경기'] },
+  { company: '스택브릿지', regions: ['경기'] },
+  { company: '모먼트페이', regions: ['서울'] },
+  { company: '그린로지스', regions: ['인천'] },
+  { company: '코드포레스트', regions: ['서울'] },
+  { company: '바다게임즈', regions: ['부산'] },
+  { company: '넥스트메디', regions: ['대전'] },
+  { company: '하루배송', regions: ['서울'] },
+  { company: '비트가든', regions: ['경기', '원격'] },
+  { company: '에듀스파크', regions: ['서울'] },
+  { company: '노을스튜디오', regions: ['기타'] },
+  { company: '위드트래블', regions: ['서울'] },
+  { company: '큐브시큐리티', regions: ['경기'] },
+  { company: '라이트하우스랩', regions: ['원격'] },
+  { company: '온기커머스', regions: ['서울', '부산'] },
 ]
+
+// 직군마다 올라오는 공고 종류
+const SAMPLE_ROLES: Record<
+  JobCategory,
+  { title: string; careers: JobCareer[]; stacks: string[] }[]
+> = {
+  BACKEND: [
+    {
+      title: '백엔드 개발자 (신입)',
+      careers: ['NEW'],
+      stacks: ['Java', 'Spring', 'JPA', 'MySQL'],
+    },
+    {
+      title: 'Spring 서버 개발자',
+      careers: ['NEW', 'EXPERIENCED'],
+      stacks: ['Kotlin', 'Spring', 'Redis', 'AWS'],
+    },
+    {
+      title: '결제 서비스 백엔드 개발자 (3년 이상)',
+      careers: ['EXPERIENCED'],
+      stacks: ['Java', 'Spring', 'MySQL', 'Docker'],
+    },
+    {
+      title: '주니어 백엔드 엔지니어',
+      careers: ['NEW'],
+      stacks: ['Java', 'Spring', 'Docker', 'AWS'],
+    },
+    {
+      title: '커머스 API 개발자',
+      careers: ['NEW', 'EXPERIENCED'],
+      stacks: ['Java', 'JPA', 'Redis'],
+    },
+    {
+      title: '백엔드 리드 엔지니어',
+      careers: ['EXPERIENCED'],
+      stacks: ['Kotlin', 'Spring', 'Kubernetes', 'AWS'],
+    },
+    {
+      title: 'Kotlin 서버 개발자 (주니어)',
+      careers: ['NEW'],
+      stacks: ['Kotlin', 'Spring', 'JPA', 'MySQL'],
+    },
+  ],
+  FRONTEND: [
+    {
+      title: '프론트엔드 개발자 (신입)',
+      careers: ['NEW'],
+      stacks: ['React', 'TypeScript'],
+    },
+    {
+      title: '웹 프론트엔드 개발자',
+      careers: ['NEW', 'EXPERIENCED'],
+      stacks: ['React', 'Next.js', 'TypeScript'],
+    },
+    {
+      title: '프론트엔드 테크 리드',
+      careers: ['EXPERIENCED'],
+      stacks: ['React', 'TypeScript', 'AWS'],
+    },
+    {
+      title: '관리자 화면 개발자 (주니어)',
+      careers: ['NEW'],
+      stacks: ['React', 'TypeScript', 'Docker'],
+    },
+    {
+      title: '디자인 시스템 엔지니어 (3년 이상)',
+      careers: ['EXPERIENCED'],
+      stacks: ['React', 'TypeScript', 'Next.js'],
+    },
+  ],
+  CLOUD: [
+    {
+      title: '클라우드 엔지니어 (신입)',
+      careers: ['NEW'],
+      stacks: ['AWS', 'Docker', 'Terraform'],
+    },
+    {
+      title: 'AWS 인프라 엔지니어 (3년 이상)',
+      careers: ['EXPERIENCED'],
+      stacks: ['AWS', 'Kubernetes', 'Terraform'],
+    },
+    {
+      title: '클라우드 운영 엔지니어',
+      careers: ['NEW', 'EXPERIENCED'],
+      stacks: ['AWS', 'Docker', 'Redis'],
+    },
+    {
+      title: '주니어 클라우드 엔지니어',
+      careers: ['NEW'],
+      stacks: ['AWS', 'Docker', 'MySQL'],
+    },
+    {
+      title: '클라우드 아키텍트',
+      careers: ['EXPERIENCED'],
+      stacks: ['AWS', 'Kubernetes', 'Docker', 'Terraform'],
+    },
+  ],
+  DEVOPS: [
+    {
+      title: 'DevOps 엔지니어 (신입)',
+      careers: ['NEW'],
+      stacks: ['Docker', 'Kubernetes', 'AWS'],
+    },
+    {
+      title: '플랫폼 엔지니어 (CI/CD)',
+      careers: ['EXPERIENCED'],
+      stacks: ['Kubernetes', 'Terraform', 'AWS'],
+    },
+    {
+      title: 'SRE 엔지니어',
+      careers: ['NEW', 'EXPERIENCED'],
+      stacks: ['Docker', 'Kubernetes', 'MySQL'],
+    },
+    {
+      title: '주니어 플랫폼 엔지니어',
+      careers: ['NEW'],
+      stacks: ['Docker', 'Terraform', 'AWS'],
+    },
+    {
+      title: '배포 자동화 엔지니어 (5년 이상)',
+      careers: ['EXPERIENCED'],
+      stacks: ['Docker', 'Kubernetes', 'Terraform'],
+    },
+  ],
+}
+
+// 회사 하나가 직군마다 올리는 공고 수
+const POSTINGS_PER_COMPANY = 2
+
+// 여섯 개 중 하나는 상시채용(null), 나머지는 2027-01-04부터 45일 안에 흩어진 마감일
+function toSampleDeadline(index: number): string | null {
+  if (index % 6 === 5) {
+    return null
+  }
+  const deadline = new Date(Date.UTC(2027, 0, 4 + ((index * 7) % 45)))
+  return deadline.toISOString().slice(0, 10)
+}
+
+// 직군마다 회사 24곳 × 2개 = 48개. 규칙으로 만들어서 새로고침해도 같은 공고가 나온다
+const SAMPLE_POSTINGS: SamplePosting[] = (
+  Object.keys(SAMPLE_ROLES) as JobCategory[]
+).flatMap((category) => {
+  const roles = SAMPLE_ROLES[category]
+  return SAMPLE_COMPANIES.flatMap(({ company, regions }, companyIndex) =>
+    Array.from({ length: POSTINGS_PER_COMPANY }, (_, order) => {
+      const index = companyIndex * POSTINGS_PER_COMPANY + order
+      return {
+        category,
+        company,
+        regions,
+        ...roles[index % roles.length],
+        deadline: toSampleDeadline(index),
+      }
+    }),
+  )
+})
 
 // 마감일이 가까운 순, 상시채용(null)은 맨 뒤 (백엔드와 같은 순서)
 function compareDeadline(a: SamplePosting, b: SamplePosting): number {

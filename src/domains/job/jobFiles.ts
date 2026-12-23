@@ -63,13 +63,9 @@ export function findJobFile(
   return JOB_FILES.find((file) => toJobFilePath(jobsFolderPath, file) === path)
 }
 
-// 화면 제목 (예: 백엔드 · 신입)
-export function toJobFileTitle(file: JobFile): string {
-  const folder = JOB_CATEGORY_FOLDERS.find(
-    (item) => item.category === file.category,
+// 직군 이름 (예: 백엔드)
+export function toJobCategoryName(category: JobCategory): string {
+  return (
+    JOB_CATEGORY_FOLDERS.find((item) => item.category === category)?.name ?? ''
   )
-  const careerFile = JOB_CAREER_FILES.find(
-    (item) => item.career === file.career,
-  )
-  return `${folder?.name} · ${careerFile?.name}`
 }

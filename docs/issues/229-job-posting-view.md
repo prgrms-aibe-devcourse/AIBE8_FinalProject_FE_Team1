@@ -4,15 +4,15 @@
 
 ## 한 줄 요약
 
-탐색기 `jobs/<직군>/junior.md · senior.md`를 누르면 보스 키 없이 지역별 채용공고가 마크다운 미리보기 모양으로 보이고, 지역·기술스택 칩으로 거를 수 있다.
+탐색기 `jobs/<직군>/junior.md · senior.md`를 누르면 보스 키 없이 채용공고 목록이 바로 보이고, 지역·기술스택 칩으로 거를 수 있다. 지역을 고르면 맨 위에 `## 서울 · 백엔드` 제목이 붙는다.
 
 ## 한 일
 
 | 종류 | 내용 |
 | --- | --- |
 | 화면 | 탐색기 jobs 폴더 아래 직군 폴더 4개(backend·frontend·cloud·devops) × 신입(`junior.md`)·경력(`senior.md`) 파일. 파일을 열면 Monaco 대신 공고 화면 |
-| 새 컴포넌트 | `JobPostingView` — 필터 도구줄 + 지역 구역(`## 서울`)마다 `회사 · 제목`, 기술스택 칩, `Deadline: ~2027.01.15` |
-| 새 훅·함수 | `useJobPostingFile` — 파일 하나의 공고·기술스택 목록 받기 / `filterJobRegions` — 필터 적용 / `findJobFile`·`toJobFilePath` — 경로 ↔ 파일 |
+| 새 컴포넌트 | `JobPostingView` — 필터 도구줄(왼쪽에 고른 칩, 오른쪽 끝에 `+ Filter`) + 공고마다 `회사 • 제목`, 기술스택 칩, `Deadline: ~2027.01.15`와 구분선 |
+| 새 훅·함수 | `useJobPostingFile` — 파일 하나의 공고·기술스택 목록 받기 / `filterJobRegions` — 필터 적용 / `mergeJobRegions` — 지역을 안 골랐을 때 한 목록으로 합치기 / `findJobFile`·`toJobFilePath` — 경로 ↔ 파일 |
 | api | `api/job.ts` — `GET /api/public/job-postings?category=&career=`(BE #134) 모양 + `stacks`. 지금은 샘플이 답한다 |
 | 바뀐 것 | 폴더 구조 테마에 `jobsFolderPath` 추가(빈 폴더 목록에서 옮김), `EditorArea`가 채용공고 파일이면 `JobPostingView`를 그림, `useExplorerTree`·`toFileKeys`에 채용공고 파일 추가 |
 
@@ -23,7 +23,8 @@
  → EditorArea(FileEditor): findJobFile로 채용공고 파일인지 확인 → JobPostingView
  → useJobPostingFile: ① getJobPostingFile(BACKEND, NEW) ② getJobStacks()   (실패하면 오류 문구)
  → filterJobRegions: 고른 지역·기술스택으로 거른다
- → 화면: 지역 구역별 공고                (남는 공고가 없으면 "조건에 맞는 공고가 없습니다.")
+   지역을 안 골랐으면 mergeJobRegions로 한 목록 (여러 지역에 올라온 공고는 한 번만)
+ → 화면: 공고 목록. 지역을 골랐으면 지역마다 '## 서울 · 백엔드' 제목   (남는 공고가 없으면 "조건에 맞는 공고가 없습니다.")
 사용자: + Filter → 지역 칩(먼저) / 아래로 스크롤 → 기술스택 칩 → 칩 클릭
  → 도구줄에 고른 칩이 생기고(× 로 빼기) 목록이 바로 바뀐다
 ```
@@ -59,5 +60,5 @@
 ## 한계·다음 이슈
 
 - 백엔드 #134에는 기술스택이 없다. 공고 응답에 `stacks`, 기술스택 목록 API(`GET /api/public/job-postings/stacks`)가 생기면 `api/job.ts`의 두 함수 안만 `apiClient` 호출로 바꾼다
-- 샘플 회사 이름은 지어낸 이름이고, 링크는 사람인 검색 주소다
+- 샘플은 직군마다 48개(회사 24곳 × 2개)를 규칙으로 만든다. 회사 이름은 지어낸 이름이고, 링크는 사람인 검색 주소다
 - 터미널 `cat`으로 채용공고 파일을 볼 수는 없다

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   JOB_REGIONS,
-  toJobFileTitle,
+  toJobCategoryName,
   type JobFile,
 } from '../domains/job/jobFiles'
 import {
   filterJobRegions,
   formatDeadline,
+  mergeJobRegions,
   toggleValue,
   type JobFilter,
 } from '../domains/job/jobPostingFilter'
@@ -22,7 +23,7 @@ type JobPostingViewProps = {
 }
 
 // 채용공고 파일(junior.md · senior.md)을 마크다운 미리보기처럼 그린다 (#229).
-// 보스 키 없이 파일을 열면 바로 지역별 공고가 보인다
+// 보스 키 없이 파일을 열면 바로 공고 목록이 보이고, 지역을 고르면 맨 위에 '## 서울 · 백엔드' 제목이 붙는다
 export function JobPostingView({
   file,
   filter,
@@ -65,6 +66,14 @@ export function JobPostingView({
     ...filter.stacks.map((value) => ({ value, onRemove: toggleStack })),
   ]
   const visibleRegions = regions ? filterJobRegions(regions, filter) : []
+  // 지역을 고르기 전에는 제목 없이 한 목록, 고르면 지역마다 제목이 붙은 구역
+  const sections =
+    filter.regions.length === 0
+      ? [{ title: undefined, postings: mergeJobRegions(visibleRegions) }]
+      : visibleRegions.map(({ region, postings }) => ({
+          title: `${region} · ${toJobCategoryName(file.category)}`,
+          postings,
+        }))
 
   const renderChoices = (
     values: string[],
@@ -127,7 +136,6 @@ export function JobPostingView({
       </div>
       <div className={styles.scrollArea}>
         <article className={styles.preview}>
-          <h1>{toJobFileTitle(file)}</h1>
           {regions === undefined && (
             <p className={styles.muted}>불러오는 중…</p>
           )}
@@ -137,28 +145,34 @@ export function JobPostingView({
             visibleRegions.length === 0 && (
               <p className={styles.muted}>조건에 맞는 공고가 없습니다.</p>
             )}
-          {/* [React] map: 지역 구역마다 제목(## 서울)과 공고 목록을 그린다 */}
-          {visibleRegions.map((section) => (
-            <section key={section.region}>
-              <h2>{section.region}</h2>
+          {/* [React] map: 구역마다 제목(지역을 골랐을 때만)과 공고 목록을 그린다 */}
+          {sections.map(({ title, postings }) => (
+            <section key={title ?? 'all'}>
+              {title && (
+                <h2>
+                  <span className={styles.headingMark}>##</span> {title}
+                </h2>
+              )}
               <ul className={styles.postings}>
-                {section.postings.map((posting) => (
+                {postings.map((posting) => (
                   <li key={posting.id} className={styles.posting}>
-                    <div>
+                    <div className={styles.postingTitle}>
                       {/* 상세 화면 없이 사람인 원문을 새 탭으로 연다 */}
                       <a href={posting.link} target="_blank" rel="noreferrer">
                         {posting.company}
                       </a>
-                      <span className={styles.separator}> · </span>
+                      <span className={styles.separator}>•</span>
                       {posting.title}
                     </div>
-                    <div className={styles.stacks}>
+                    <div className={styles.postingInfo}>
                       {posting.stacks.map((stack) => (
-                        <code key={stack}>{stack}</code>
+                        <span key={stack} className={styles.stack}>
+                          {stack}
+                        </span>
                       ))}
-                    </div>
-                    <div className={styles.deadline}>
-                      Deadline: {formatDeadline(posting.deadline)}
+                      <span className={styles.deadline}>
+                        Deadline: {formatDeadline(posting.deadline)}
+                      </span>
                     </div>
                   </li>
                 ))}
