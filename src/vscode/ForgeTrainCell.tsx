@@ -125,6 +125,8 @@ export function ForgeTrainCell({ forge }: ForgeTrainCellProps) {
   }, [forge.logs])
 
   const isTraining = progress !== undefined
+  // 고른 무기가 각성할 수 있는 +20인지. 아니면 각성 버튼을 봉인된 모습으로 그린다
+  const isAwakenReady = weapon?.awakenable === true
   const isMaxed = weapon !== undefined && weapon.nextCost === null
 
   // Train을 누르면: 막대가 0.7초 동안 차오르고, 서버 결과가 오면 결과에 맞는 움직임을 재생한다
@@ -214,13 +216,19 @@ export function ForgeTrainCell({ forge }: ForgeTrainCellProps) {
         <button
           ref={awakenRef}
           type="button"
-          className={`${styles.widget} ${styles.awaken}`}
-          disabled={weapon === undefined || !weapon.awakenable || forge.isBusy}
+          // [React] 조건 ? A : B: +20 무기를 고르면 봉인 모습에서 빛나는 모습으로 바뀌고, 그 순간 봉인이 풀리는 움직임이 한 번 나온다
+          className={`${styles.widget} ${isAwakenReady ? styles.awaken : styles.sealed}`}
+          disabled={!isAwakenReady || forge.isBusy}
           onClick={() => void handleAwaken()}
         >
-          <i className="codicon codicon-sparkle" />
+          <i
+            className={`codicon ${isAwakenReady ? 'codicon-sparkle-filled' : 'codicon-lock'}`}
+          />
           Upgrade to v2
-          <small>{weapon?.awakenable ? '각성' : 'epoch 20에서'}</small>
+          <small>
+            {/* +20인데도 각성할 수 없으면 더 높은 희귀도가 없는 무기(레전더리·특별)다 */}
+            {isAwakenReady ? '각성' : isMaxed ? '최종 등급' : 'epoch 20에서'}
+          </small>
         </button>
 
         <button

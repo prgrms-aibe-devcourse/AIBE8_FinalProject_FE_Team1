@@ -108,6 +108,12 @@ export function toLogLine(log: ForgeLog): LogLine {
         note: '대표 무기',
         tone: 'info',
       }
+    case 'lock':
+      return {
+        text: `${toCheckpointName(log.weapon)}.protected = ${log.weapon.locked ? 'True' : 'False'}`,
+        note: log.weapon.locked ? '무기 잠금 (팔 수 없음)' : '무기 잠금 풀기',
+        tone: 'info',
+      }
     case 'mastery':
       return {
         text: `★ mastered ${toCheckpointName(log.weapon)} · account score +${log.bonusText}`,

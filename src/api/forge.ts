@@ -53,6 +53,8 @@ export type ForgeWeapon = {
   awakenable: boolean
   // 대표 무기인지 (결투·랭킹에 나간다)
   representative: boolean
+  // 잠갔는지. 잠근 무기는 서버가 팔기를 거절한다
+  locked: boolean
 }
 
 // 내 대장간 정보 (백엔드 ForgeProfileResponse). 처음 오면 서버가 첫 무기를 준다
@@ -235,6 +237,15 @@ export async function sellForgeWeapon(weaponId: number): Promise<ForgeSell> {
     `/api/forge/weapons/${weaponId}/sell`,
   )
   return response.data
+}
+
+// PUT(잠그기)·DELETE(풀기) /api/forge/weapons/{weaponId}/lock (204). 잠근 무기를 팔면 409 FORGE_WEAPON_LOCKED_EXCEPTION
+export async function updateForgeWeaponLock(
+  weaponId: number,
+  locked: boolean,
+): Promise<void> {
+  const url = `/api/forge/weapons/${weaponId}/lock`
+  await (locked ? apiClient.put(url) : apiClient.delete(url))
 }
 
 // PUT /api/forge/weapons/{weaponId}/representative (204)

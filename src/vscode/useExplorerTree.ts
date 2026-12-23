@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { JOB_FILES, toJobFilePath } from '../domains/job/jobFiles'
 import type { TechBlogCompany } from '../domains/blog/techBlogFile'
 import type { NewsCategory } from '../domains/news/useNewsCategories'
 import { EASY_README_PATH, README_PATH } from './workspaceFiles'
@@ -52,6 +53,8 @@ function toBuiltInNodes(
     layout.subscribedNewsFilePath,
     // 같은 subscription 폴더의 키워드 파일 (#177). 로그인 전에도 보이고, 키워드 목록도 보인다
     layout.keywordFilePath,
+    // 채용공고 폴더의 직군 폴더 4개 × 신입·경력 파일 (#229)
+    ...JOB_FILES.map((file) => toJobFilePath(layout.jobsFolderPath, file)),
   ]
   const filePaths = [
     ...otherFilePaths,
@@ -63,6 +66,7 @@ function toBuiltInNodes(
     ...layout.emptyFolderPaths,
     layout.newsFolderPath,
     layout.techBlogFolderPath,
+    layout.jobsFolderPath,
   ]
   const folderPaths = new Set([
     ...leafFolderPaths,
