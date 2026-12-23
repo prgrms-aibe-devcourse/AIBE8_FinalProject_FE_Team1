@@ -31,7 +31,7 @@ export type KeywordSpot = {
 // 키워드 블록 파일 하나
 // - content: 에디터와 터미널 cat에 보일 글
 // - keywordSpots: 키워드마다 마우스를 올리거나 누를 수 있는 자리 (배열 변수 이름, "더 보기" 줄).
-//   에디터가 이 자리에 마우스를 1초 올리거나 누르면 그 키워드의 글 전체를 보여 주는 창을 띄운다
+//   에디터가 이 자리에 마우스를 0.3초 올리거나 누르면 그 키워드의 글 전체를 보여 주는 창을 띄운다
 export type KeywordBlocksFile = {
   content: string
   keywordSpots: KeywordSpot[]

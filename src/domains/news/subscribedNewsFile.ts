@@ -33,7 +33,7 @@ export type SubscribedNews =
 // 구독한 키워드 기사를 에디터에 열 파일로 바꾼다. 키워드마다 배열 하나, 배열마다 최신 5개.
 //   // 구독한 키워드 기사 · AI, 반도체 · 키워드마다 최신 5개
 //   // Powered by NewsData.io API — https://newsdata.io
-//   // 변수 이름에 마우스를 1초 올리거나 누르면 그 키워드의 기사 전체가 보입니다
+//   // 변수 이름에 마우스를 0.3초 올리거나 누르면 그 키워드의 기사 전체가 보입니다
 //
 //   const AI = [
 //     { title, content, link, source, date },   ← 필드는 카테고리 파일과 같다 (toArticleFields)
@@ -67,7 +67,7 @@ export function toSubscribedNewsFile(
       // 이 파일에는 NewsData.io 기사가 섞이는데 블록 구분이 없어 어느 기사인지 알 수 없다.
       // 그래서 NewsData.io 약관과 서비스 정책 NEWS-P08의 출처 표시를 항상 맨 위에 둔다
       NEWS_DATA_ATTRIBUTION,
-      '변수 이름에 마우스를 1초 올리거나 누르면 그 키워드의 기사 전체가 보입니다',
+      '변수 이름에 마우스를 0.3초 올리거나 누르면 그 키워드의 기사 전체가 보입니다',
     ],
     emptyBlockComment: '구독한 키워드에 걸린 기사가 아직 없습니다',
     // 블록에 보이는 5개를 뺀 나머지 수. 5개 이하면 더 볼 기사가 없어 "더 보기" 줄을 넣지 않는다
