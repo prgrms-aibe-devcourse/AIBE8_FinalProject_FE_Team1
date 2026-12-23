@@ -7,8 +7,8 @@ export const POPOVER_HEIGHT = 380
 // 단어와 창 사이 간격, 창과 화면 끝 사이 최소 간격
 const ANCHOR_GAP = 2
 const SCREEN_MARGIN = 8
-// 변수 이름에 마우스를 이만큼 올려 두면 창을 연다
-const OPEN_DELAY_MS = 1000
+// 변수 이름에 마우스를 이만큼 올려 두면 창을 연다. VS Code editor.hover.delay 기본값과 같은 0.3초
+const OPEN_DELAY_MS = 300
 // 변수 이름이나 창 밖으로 나가면 이만큼 뒤에 닫는다. 그 사이에 창 안으로 들어오면 닫지 않는다
 const CLOSE_DELAY_MS = 150
 
@@ -25,7 +25,7 @@ export type KeywordPopoverState = {
 type PopoverTarget = Omit<KeywordPopoverState, 'x' | 'y'>
 
 // 변수 이름에 마우스를 올리면 뜨는 창의 열고 닫는 시점 (VSCode hover처럼).
-// - 자리에 1초 머무르면 연다. 누르면 바로 연다
+// - 자리에 0.3초 머무르면 연다. 누르면 바로 연다
 // - 자리나 창 밖으로 나가면 0.15초 뒤 닫는다. 그 사이 창 안으로 들어오면 닫지 않는다
 // - Esc로 닫는다
 export function useKeywordPopover() {
@@ -94,7 +94,7 @@ export function useKeywordPopover() {
 
   return {
     popover,
-    // 자리에 마우스가 들어왔을 때: 1초 뒤 연다
+    // 자리에 마우스가 들어왔을 때: 0.3초 뒤 연다
     hoverStart: (target: PopoverTarget, anchor: HotspotAnchor) => {
       clearTimers()
       openTimerRef.current = setTimeout(

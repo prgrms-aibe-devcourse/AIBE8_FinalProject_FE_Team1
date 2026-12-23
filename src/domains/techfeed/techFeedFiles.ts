@@ -225,7 +225,7 @@ export const TECH_FEED_ARTICLE_TYPE_NAME = 'Article'
 
 // 구독한 글 파일. 구독한 키워드마다 배열 하나, 배열마다 최신 5개, 배열 끝에 "더 보기" 주석 줄.
 //   // 구독한 키워드 · LLM, Rust · 키워드마다 최신 5개
-//   // 변수 이름에 마우스를 1초 올리거나 누르면 그 키워드의 글 전체가 보입니다
+//   // 변수 이름에 마우스를 0.3초 올리거나 누르면 그 키워드의 글 전체가 보입니다
 //
 //   const LLM = [
 //     { title, content?, link, discussion?, source, date },
@@ -245,7 +245,7 @@ export function toTechFeedSubscribedFile(
     ],
     headerComments: [
       `구독한 키워드 · ${blocks.map((block) => block.word).join(', ')} · 키워드마다 최신 ${TECH_FEED_BLOCK_SIZE}개`,
-      '변수 이름에 마우스를 1초 올리거나 누르면 그 키워드의 글 전체가 보입니다',
+      '변수 이름에 마우스를 0.3초 올리거나 누르면 그 키워드의 글 전체가 보입니다',
     ],
     emptyBlockComment: '구독한 키워드가 들어간 글이 아직 없습니다',
     // 블록에 글이 있으면 늘 "더 보기" 줄을 넣는다. 남은 글이 없으면 "전체 보기"

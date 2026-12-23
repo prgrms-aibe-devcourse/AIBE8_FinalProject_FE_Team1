@@ -308,7 +308,7 @@ function FileEditor({
     isShowingNews &&
     isTechFeedSubscribedFile
   // [React] useEffect + [isShowingNews, path]: Alt+X를 떼거나(위장 코드로 돌아가면) 다른 파일로 가면 창을 닫는다.
-  // 숨기기만 하면 Alt+X를 다시 눌렀을 때 그 창이 그대로 다시 뜨므로, 창과 열기 예약(1초 타이머)을 모두 지운다
+  // 숨기기만 하면 Alt+X를 다시 눌렀을 때 그 창이 그대로 다시 뜨므로, 창과 열기 예약(0.3초 타이머)을 모두 지운다
   const closeKeywordPopover = keywordPopover.close
   useEffect(() => {
     if (!isShowingNews) {
@@ -329,7 +329,7 @@ function FileEditor({
     isShowingNews &&
     isSubscribedNewsFile
   // [React] useEffect + [isShowingNews, path]: 기사 보기를 켜고 끄거나 다른 파일로 갈 때마다 구독한 기사 창을 닫는다.
-  // 창과 열기 예약(1초 타이머)을 모두 지워서, 다시 기사 보기를 켜거나 이 파일로 돌아와도 앞의 창이 다시 뜨지 않는다
+  // 창과 열기 예약(0.3초 타이머)을 모두 지워서, 다시 기사 보기를 켜거나 이 파일로 돌아와도 앞의 창이 다시 뜨지 않는다
   const closeSubscribedNewsPopover = subscribedNewsPopover.close
   useEffect(() => {
     closeSubscribedNewsPopover()
@@ -585,7 +585,7 @@ function FileEditor({
 }
 
 // 키워드 블록 파일의 마우스 자리를 에디터에 넘길 모양으로 바꾼다.
-// 자리에 들어오면 1초 뒤, 누르면 바로 그 키워드 창을 열고, 나가면 잠시 뒤 닫는다 (useKeywordPopover).
+// 자리에 들어오면 0.3초 뒤, 누르면 바로 그 키워드 창을 열고, 나가면 잠시 뒤 닫는다 (useKeywordPopover).
 // 자리 id는 spots 안의 위치이고, 창 제목 줄의 전체 수는 그 키워드 블록의 totalCount다
 function toKeywordHotspots<Article>(
   spots: KeywordSpot[],
