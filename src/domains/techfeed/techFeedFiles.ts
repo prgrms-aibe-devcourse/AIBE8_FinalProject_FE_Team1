@@ -12,6 +12,10 @@ import {
   type ArticleField,
   type NewsCodeStyle,
 } from '../../shared/newsCodeStyles'
+import {
+  toKeywordBlocksFile,
+  type KeywordBlocksFile,
+} from '../../shared/keywordBlocksFile'
 
 // 테크 피드 파일은 탐색기의 techfeed 폴더 안에 있다 (요구사항 FEED-01, 서비스 정책 POL-FEED-10).
 //   techfeed/hackernews/hackernews.tsx, techfeed/geeknews/geeknews.tsx  ← 출처별 폴더에 파일 하나씩
@@ -213,26 +217,11 @@ function toCategoryName(
   return categories.find((item) => item.category === category)?.name ?? category
 }
 
-// 구독한 글 파일 하나
-// - content: 에디터와 터미널 cat에 보일 글
-// - keywordSpots: 키워드마다 마우스를 올리거나 누를 수 있는 자리 두 곳 (배열 변수 이름, "더 보기" 줄).
-//   에디터가 이 자리에 마우스를 1초 올리거나 누르면 그 키워드의 글 전체를 보여 주는 창을 띄운다
-export type TechFeedSubscribedFile = {
-  content: string
-  keywordSpots: KeywordSpot[]
-}
-
-// 줄 번호(1부터)와 그 줄의 글자 범위 [startColumn, endColumn) (Monaco처럼 1부터 센다)
-export type KeywordSpot = {
-  keywordId: number
-  word: string
-  lineNumber: number
-  startColumn: number
-  endColumn: number
-}
-
 // 키워드 블록 하나에 보이는 글 수. 나머지는 변수 이름에 마우스를 올리면 뜨는 창에서 본다
 export const TECH_FEED_BLOCK_SIZE = 5
+
+// 마우스를 올리면 뜨는 창의 제목 줄에 보일 타입 이름 (const LLM: Article[] (6))
+export const TECH_FEED_ARTICLE_TYPE_NAME = 'Article'
 
 // 구독한 글 파일. 구독한 키워드마다 배열 하나, 배열마다 최신 5개, 배열 끝에 "더 보기" 주석 줄.
 //   // 구독한 키워드 · LLM, Rust · 키워드마다 최신 5개
@@ -243,86 +232,31 @@ export const TECH_FEED_BLOCK_SIZE = 5
 //     ...
 //     // ▸ LLM 글 7개 더 보기       ← 이 줄과 변수 이름 LLM이 마우스를 올리는 자리
 //   ]
+// 블록을 쓰는 모양과 마우스 자리 세기는 뉴스 구독한 기사 파일과 같이 쓰는 toKeywordBlocksFile이 맡는다.
+// 여기서는 테크 피드의 주석 문구와 글 필드만 정한다
 export function toTechFeedSubscribedFile(
   blocks: TechFeedSubscribedBlock[],
   style: NewsCodeStyle,
-): TechFeedSubscribedFile {
-  if (blocks.length === 0) {
-    const lines = [
-      toComment(style, '구독한 키워드가 없습니다'),
-      toComment(
-        style,
-        'subscription 폴더의 키워드 파일에서 줄 번호 옆을 눌러 키워드를 구독하세요',
-      ),
-    ]
-    return {
-      content: [...style.wrapFile(lines), ''].join('\n'),
-      keywordSpots: [],
-    }
-  }
-
-  const lines = [
-    toComment(
-      style,
+): KeywordBlocksFile {
+  return toKeywordBlocksFile(blocks, style, {
+    emptyComments: [
+      '구독한 키워드가 없습니다',
+      'subscription 폴더의 키워드 파일에서 줄 번호 옆을 눌러 키워드를 구독하세요',
+    ],
+    headerComments: [
       `구독한 키워드 · ${blocks.map((block) => block.word).join(', ')} · 키워드마다 최신 ${TECH_FEED_BLOCK_SIZE}개`,
-    ),
-    toComment(
-      style,
       '변수 이름에 마우스를 1초 올리거나 누르면 그 키워드의 글 전체가 보입니다',
-    ),
-  ]
-  const keywordSpots: KeywordSpot[] = []
-  // 파일 앞에 붙는 줄(Vue의 <script setup>)만큼 실제 줄 번호가 밀린다
-  const lineNumberOffset = style.fileStartLines.length
-
-  blocks.forEach((block) => {
-    lines.push('')
-    const arrayLines = style.toArrayLines(
-      block.word,
-      block.articles.map(toSubscribedArticleFields),
-    )
-    // 배열을 여는 줄(첫 줄)의 변수 이름 자리
-    const variableLine = arrayLines[0]
-    const variableIndex = variableLine.indexOf(block.word)
-    keywordSpots.push({
-      keywordId: block.keywordId,
-      word: block.word,
-      lineNumber: lineNumberOffset + lines.length + 1,
-      startColumn: variableIndex + 1,
-      endColumn: variableIndex + 1 + block.word.length,
-    })
-
-    if (block.articles.length === 0) {
-      lines.push(...arrayLines)
-      lines.push(toComment(style, '구독한 키워드가 들어간 글이 아직 없습니다'))
-      return
-    }
-
-    // 배열을 닫는 줄(마지막 줄) 앞에 "더 보기" 주석을 글과 같은 들여쓰기로 넣는다
-    const closingLine = arrayLines[arrayLines.length - 1]
-    const indent = arrayLines[arrayLines.length - 2].match(/^\s*/)?.[0] ?? ''
-    const rest = block.totalCount - block.articles.length
-    const moreText =
-      rest > 0
+    ],
+    emptyBlockComment: '구독한 키워드가 들어간 글이 아직 없습니다',
+    // 블록에 글이 있으면 늘 "더 보기" 줄을 넣는다. 남은 글이 없으면 "전체 보기"
+    toMoreText: (block) => {
+      const rest = block.totalCount - block.articles.length
+      return rest > 0
         ? `▸ ${block.word} 글 ${rest}개 더 보기`
         : `▸ ${block.word} 글 전체 보기`
-    const moreLine = indent + toComment(style, moreText)
-    lines.push(...arrayLines.slice(0, -1))
-    lines.push(moreLine)
-    keywordSpots.push({
-      keywordId: block.keywordId,
-      word: block.word,
-      lineNumber: lineNumberOffset + lines.length,
-      startColumn: indent.length + 1,
-      endColumn: moreLine.length + 1,
-    })
-    lines.push(closingLine)
+    },
+    toFields: toSubscribedArticleFields,
   })
-
-  return {
-    content: [...style.wrapFile(lines), ''].join('\n'),
-    keywordSpots,
-  }
 }
 
 // 구독한 글 하나. GeekNews 글은 GeekNews 파일처럼(content 있음), HN 글은 HN 파일처럼(discussion 있음) 보인다
@@ -336,6 +270,28 @@ export function toSubscribedArticleFields(
   fields.push({ name: 'link', value: article.link })
   if (article.discussionLink !== null) {
     fields.push({ name: 'discussion', value: article.discussionLink })
+  }
+  fields.push(
+    { name: 'source', value: article.source },
+    { name: 'date', value: article.date },
+  )
+  return fields
+}
+
+// 마우스를 올리면 뜨는 창 안의 글 하나. 창은 { title, link, discussion?, content?, source, date } 순서로 보인다
+// (파일과 순서가 다르다). link와 discussion은 창에서 눌러 새 탭으로 열 수 있다
+export function toKeywordPopoverFields(
+  article: TechFeedSubscribedArticle,
+): ArticleField[] {
+  const fields = [
+    { name: 'title', value: article.title },
+    { name: 'link', value: article.link },
+  ]
+  if (article.discussionLink !== null) {
+    fields.push({ name: 'discussion', value: article.discussionLink })
+  }
+  if (article.content !== null) {
+    fields.push({ name: 'content', value: article.content })
   }
   fields.push(
     { name: 'source', value: article.source },
