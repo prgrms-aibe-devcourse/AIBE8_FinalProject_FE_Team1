@@ -29,7 +29,12 @@ import { SearchView } from './SearchView'
 import { StatusBar } from './StatusBar'
 import { TitleBar } from './TitleBar'
 import { useDirtyFiles } from './useDirtyFiles'
-import { toWebTabId, useEditorTabs, WELCOME_TAB_ID } from './useEditorTabs'
+import {
+  EASY_WELCOME_TAB_ID,
+  toWebTabId,
+  useEditorTabs,
+  WELCOME_TAB_ID,
+} from './useEditorTabs'
 import { useExplorerTree, type ExplorerNodeKind } from './useExplorerTree'
 import { useNewsCategories } from '../domains/news/useNewsCategories'
 import { useSubscribedNews } from '../domains/news/useSubscribedNews'
@@ -71,6 +76,7 @@ import {
   type FolderStructureTheme,
 } from './workspaceLayout'
 import type { NewsLineMatch } from '../domains/news/searchNews'
+import { findWelcomeGuide } from './welcomeGuide'
 import styles from './Workbench.module.css'
 
 const START_CURSOR_POSITION: CursorPosition = { lineNumber: 1, column: 1 }
@@ -345,6 +351,7 @@ export function Workbench() {
         await loadAllNewsFileSources(path),
         workspaceLayout,
       ) ??
+      findWelcomeGuide(path)?.toMarkdown(workspaceLayout) ??
       workspaceLayout.findProjectFile(path)?.content ??
       dirtyFiles.getSavedContent(path),
     readLoadedNewsFile: (path) =>
@@ -442,6 +449,7 @@ export function Workbench() {
               onOpenCommandPalette={layout.openCommandPalette}
               onNewTerminal={layout.showPanel}
               onOpenWelcome={() => editorTabs.openTab(WELCOME_TAB_ID)}
+              onOpenEasyWelcome={() => editorTabs.openTab(EASY_WELCOME_TAB_ID)}
               onRun={() => setIsServiceIntroOpen(true)}
               onOpenTermsOfService={() =>
                 editorTabs.openTab(TERMS_OF_SERVICE_TAB_ID)

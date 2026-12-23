@@ -60,20 +60,6 @@ export default nextConfig
 `,
   },
   {
-    path: 'README.md',
-    content: `# Dashboard
-
-사내 지표 대시보드 (Next.js).
-
-## 실행
-
-\`\`\`bash
-npm install
-npm run dev
-\`\`\`
-`,
-  },
-  {
     path: 'app/layout.tsx',
     content: `import type { Metadata } from 'next'
 import './globals.css'

@@ -34,20 +34,6 @@ djangorestframework==3.15.2
 `,
   },
   {
-    path: 'README.md',
-    content: `# Dashboard
-
-사내 지표 대시보드 API (Django).
-
-## 실행
-
-\`\`\`bash
-pip install -r requirements.txt
-python manage.py runserver
-\`\`\`
-`,
-  },
-  {
     path: 'dashboard/settings.py',
     content: `from pathlib import Path
 

@@ -45,19 +45,6 @@ dependencies {
 `,
   },
   {
-    path: 'README.md',
-    content: `# Dashboard
-
-사내 지표 대시보드 API (Spring Boot).
-
-## 실행
-
-\`\`\`bash
-./gradlew bootRun
-\`\`\`
-`,
-  },
-  {
     path: 'src/main/resources/application.yml',
     content: `spring:
   application:
