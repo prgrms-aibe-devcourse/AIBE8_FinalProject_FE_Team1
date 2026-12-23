@@ -43,6 +43,7 @@ export function OmokLobby({ omok }: OmokLobbyProps) {
           <h1 className={styles.title}>오목 대전</h1>
           <p className={styles.description}>
             로그인한 사람끼리 실시간으로 둡니다. 먼저 들어온 사람이 흑입니다.
+            상대가 없으면 AI와 연습할 수 있습니다.
           </p>
         </header>
         <div className={styles.layout}>
@@ -179,7 +180,7 @@ function MatchPanel({ omok }: OmokLobbyProps) {
     )
   }
 
-  // 기본: 큰 파란 버튼
+  // 기본: 큰 파란 버튼 [대국 상대 찾기] / 그 아래 [AI 대전(연습)]
   return (
     <>
       <button
@@ -195,6 +196,17 @@ function MatchPanel({ omok }: OmokLobbyProps) {
       </button>
       <p className={styles.caption}>
         버튼을 누르면 바로 상대를 찾기 시작합니다.
+      </p>
+      {/* [React] onClick: 누르면 서버에 AI 대전을 요청한다. 판이 오면 OmokScreen이 이 화면 대신 판을 그린다 */}
+      <button
+        type="button"
+        className={styles.aiButton}
+        onClick={omok.startAiGame}
+      >
+        AI 대전(연습)
+      </button>
+      <p className={styles.aiCaption}>
+        기다리지 않고 바로 둡니다. 점수와 전적에 남지 않습니다.
       </p>
       {/* [React] &&: 서버 에러나 연결 실패가 있을 때만 */}
       {omok.errorMessage !== '' && (

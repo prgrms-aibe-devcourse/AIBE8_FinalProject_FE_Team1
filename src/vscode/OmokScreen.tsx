@@ -151,15 +151,25 @@ export function OmokScreen() {
             >
               {omok.isResignArmed ? '기권할까요?' : '기권'}
             </button>
-            {/* [React] &&: 판이 끝났을 때만 새 대전을 찾을 수 있다 */}
+            {/* [React] &&: 판이 끝났을 때만 새 대전을 찾거나 AI와 연습할 수 있다.
+                [React] <>...</>: 버튼 두 개를 감싸는 빈 태그. 화면에는 아무것도 더하지 않는다 */}
             {!omok.isPlaying && (
-              <button
-                type="button"
-                className={`${styles.button} ${styles.primary}`}
-                onClick={omok.findMatch}
-              >
-                새 대전
-              </button>
+              <>
+                <button
+                  type="button"
+                  className={`${styles.button} ${styles.primary}`}
+                  onClick={omok.findMatch}
+                >
+                  새 대전
+                </button>
+                <button
+                  type="button"
+                  className={styles.button}
+                  onClick={omok.startAiGame}
+                >
+                  AI 연습
+                </button>
+              </>
             )}
           </div>
         </header>
@@ -216,6 +226,13 @@ export function OmokScreen() {
                         onClick={omok.findMatch}
                       >
                         새 대전
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.button}
+                        onClick={omok.startAiGame}
+                      >
+                        AI 연습
                       </button>
                       <button
                         type="button"

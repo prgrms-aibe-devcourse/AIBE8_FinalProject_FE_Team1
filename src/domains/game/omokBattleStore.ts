@@ -23,8 +23,9 @@ import {
 // 대전 단계
 // - idle: 대전을 찾기 전, 또는 매칭 전에 연결이 끊긴 뒤
 // - waiting: 연결하고 대기 줄에서 상대를 기다리는 중
+// - startingAi: AI 대전(연습)을 눌러 서버가 판을 만들기를 기다리는 중 (아주 잠깐)
 // - matched: 판이 있다 (두는 중이거나 끝난 판)
-export type OmokBattlePhase = 'idle' | 'waiting' | 'matched'
+export type OmokBattlePhase = 'idle' | 'waiting' | 'startingAi' | 'matched'
 
 export type OmokBattleState = {
   phase: OmokBattlePhase
@@ -136,7 +137,8 @@ function handleMessage(message: OmokServerMessage) {
     setState({
       phase: 'matched',
       myStone: message.stone,
-      matchedAt: Date.now(),
+      // AI 대전은 상대를 찾은 것이 아니라서 매칭 시각을 두지 않는다. "상대를 찾았습니다" 없이 바로 판이 보인다
+      matchedAt: state.phase === 'startingAi' ? undefined : Date.now(),
       players: { BLACK: message.black, WHITE: message.white },
       game: hasNewerBoard
         ? state.game
@@ -182,9 +184,12 @@ function handleMessage(message: OmokServerMessage) {
     return
   }
   setState({
-    // 매칭이 거절되면 기다리던 화면을 처음 화면으로 되돌린다
+    // 매칭이나 AI 대전이 거절되면 처음 화면으로 되돌린다
     phase:
-      message.code === 'OMOK_ALREADY_PLAYING_EXCEPTION' ? 'idle' : state.phase,
+      message.code === 'OMOK_ALREADY_PLAYING_EXCEPTION' ||
+      state.phase === 'startingAi'
+        ? 'idle'
+        : state.phase,
     errorMessage: message.message,
   })
 }
@@ -194,7 +199,7 @@ function handleMessage(message: OmokServerMessage) {
 // 끝난 판은 결과를 볼 수 있게 그대로 둔다
 function handleClose() {
   socket = undefined
-  if (state.phase === 'waiting') {
+  if (state.phase === 'waiting' || state.phase === 'startingAi') {
     setState({ ...INITIAL_STATE, errorMessage: LOST_GAME_MESSAGE })
     return
   }
@@ -288,6 +293,20 @@ export function findOmokMatch() {
     errorMessage: '',
   })
   void send({ type: 'MATCH' })
+}
+
+// AI 대전(연습). 대기 줄에 서지 않고 바로 판이 생긴다. 보던 판을 비워서 새 판의 BOARD를 받을 수 있게 한다
+export function startOmokAiGame() {
+  setState({
+    phase: 'startingAi',
+    game: undefined,
+    myStone: undefined,
+    waitingStartedAt: undefined,
+    matchedAt: undefined,
+    players: undefined,
+    errorMessage: '',
+  })
+  void send({ type: 'MATCH_AI' })
 }
 
 // 매칭 취소. 화면은 바로 처음 카드로 돌아간다.
