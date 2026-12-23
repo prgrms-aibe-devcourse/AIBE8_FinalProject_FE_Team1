@@ -34,20 +34,6 @@ djangorestframework==3.15.2
 `,
   },
   {
-    path: 'README.md',
-    content: `# Dashboard
-
-사내 지표 대시보드 API (Django).
-
-## 실행
-
-\`\`\`bash
-pip install -r requirements.txt
-python manage.py runserver
-\`\`\`
-`,
-  },
-  {
     path: 'dashboard/settings.py',
     content: `from pathlib import Path
 
@@ -92,7 +78,7 @@ export const DJANGO_THEME: FolderStructureThemeDefinition = {
   techBlogFolderPath: 'tech_blog',
   hackerNewsFilePath: 'techfeed/hackernews/hackernews.py',
   geekNewsFilePath: 'techfeed/geeknews/geeknews.py',
-  techFeedKeywordsFilePath: 'techfeed/subscribe/keywords.py',
-  techFeedSubscribedFilePath: 'techfeed/subscribe/subscribed.py',
+  techFeedKeywordsFilePath: 'techfeed/subscription/keywords.py',
+  techFeedSubscribedFilePath: 'techfeed/subscription/subscribed.py',
   toDisguiseCode: toDjangoDisguiseCode,
 }

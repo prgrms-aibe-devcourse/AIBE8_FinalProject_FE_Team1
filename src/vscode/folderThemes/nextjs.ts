@@ -60,20 +60,6 @@ export default nextConfig
 `,
   },
   {
-    path: 'README.md',
-    content: `# Dashboard
-
-사내 지표 대시보드 (Next.js).
-
-## 실행
-
-\`\`\`bash
-npm install
-npm run dev
-\`\`\`
-`,
-  },
-  {
     path: 'app/layout.tsx',
     content: `import type { Metadata } from 'next'
 import './globals.css'
@@ -141,7 +127,7 @@ export const NEXTJS_THEME: FolderStructureThemeDefinition = {
   techBlogFolderPath: 'app/tech-blog',
   hackerNewsFilePath: 'app/techfeed/hackernews/hackernews.tsx',
   geekNewsFilePath: 'app/techfeed/geeknews/geeknews.tsx',
-  techFeedKeywordsFilePath: 'app/techfeed/subscribe/keywords.tsx',
-  techFeedSubscribedFilePath: 'app/techfeed/subscribe/subscribed.tsx',
+  techFeedKeywordsFilePath: 'app/techfeed/subscription/keywords.tsx',
+  techFeedSubscribedFilePath: 'app/techfeed/subscription/subscribed.tsx',
   toDisguiseCode: toNextDisguiseCode,
 }

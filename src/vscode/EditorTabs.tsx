@@ -5,9 +5,9 @@ import { FileIcon } from './FileIcon'
 import { getNodeName } from './useExplorerTree'
 import type { AgentTab } from './SecondarySideBar'
 import { GAMES } from '../domains/game/games'
-import { toWebTab, WELCOME_TAB_ID } from './useEditorTabs'
+import { toWebTab } from './useEditorTabs'
 import { useShortcutFormatter } from './usePlatform'
-import { WELCOME_FILE_NAME } from './welcomeGuide'
+import { findWelcomeGuide } from './welcomeGuide'
 import styles from './EditorTabs.module.css'
 
 type EditorTabsProps = {
@@ -88,12 +88,13 @@ export function EditorTabs({
 }
 
 function TabLabel({ tabId }: { tabId: string }) {
-  // Welcome 탭은 도움말 .md 파일처럼 보이게 마크다운 아이콘과 Welcome.md 이름을 보여 준다 (#201)
-  if (tabId === WELCOME_TAB_ID) {
+  // 도움말 탭(개발자용·비개발자용)은 .md 파일처럼 보이게 마크다운 아이콘과 파일 이름을 보여 준다 (#201)
+  const welcomeGuide = findWelcomeGuide(tabId)
+  if (welcomeGuide) {
     return (
       <span className={styles.label}>
-        <FileIcon fileName={WELCOME_FILE_NAME} />
-        {WELCOME_FILE_NAME}
+        <FileIcon fileName={welcomeGuide.fileName} />
+        {welcomeGuide.fileName}
       </span>
     )
   }

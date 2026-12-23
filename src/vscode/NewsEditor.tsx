@@ -42,7 +42,7 @@ export type EditorBreakpoints = {
   onToggle: (lineNumber: number) => void
 }
 
-// 마우스를 올리거나 누를 수 있는 글자 자리 (테크 피드 구독한 글 파일의 배열 변수 이름, "더 보기" 줄).
+// 마우스를 올리거나 누를 수 있는 글자 자리 (구독한 키워드 블록 파일의 배열 변수 이름, "더 보기" 줄).
 // 에디터는 어느 자리에 마우스가 들어오고 나갔는지, 어디를 눌렀는지만 알린다. 그 뒤에 무엇을 띄우는지는 모른다
 export type EditorHotspot = {
   id: string
@@ -89,7 +89,7 @@ type NewsEditorProps = {
   wordWrap?: boolean
   // 브레이크포인트. 키워드 파일에서만 넘긴다. 없으면 줄 번호 옆을 눌러도 아무 일도 없다
   breakpoints?: EditorBreakpoints
-  // 마우스를 올리거나 누를 수 있는 글자 자리. 테크 피드 구독한 글 파일에서만 넘긴다.
+  // 마우스를 올리거나 누를 수 있는 글자 자리. 구독한 키워드 블록 파일(keywordBlocksFile.ts)에서만 넘긴다.
   // 넘기면 Monaco 기본 hover(타입 설명 창)는 끈다. 두 창이 겹쳐 뜨지 않게 하려고
   hotspots?: EditorHotspots
 }

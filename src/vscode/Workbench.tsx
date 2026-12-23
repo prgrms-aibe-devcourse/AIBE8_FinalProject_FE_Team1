@@ -29,7 +29,12 @@ import { SearchView } from './SearchView'
 import { StatusBar } from './StatusBar'
 import { TitleBar } from './TitleBar'
 import { useDirtyFiles } from './useDirtyFiles'
-import { toWebTabId, useEditorTabs, WELCOME_TAB_ID } from './useEditorTabs'
+import {
+  EASY_WELCOME_TAB_ID,
+  toWebTabId,
+  useEditorTabs,
+  WELCOME_TAB_ID,
+} from './useEditorTabs'
 import { useExplorerTree, type ExplorerNodeKind } from './useExplorerTree'
 import { useNewsCategories } from '../domains/news/useNewsCategories'
 import { useSubscribedNews } from '../domains/news/useSubscribedNews'
@@ -71,6 +76,7 @@ import {
   type FolderStructureTheme,
 } from './workspaceLayout'
 import type { NewsLineMatch } from '../domains/news/searchNews'
+import { findWelcomeGuide } from './welcomeGuide'
 import styles from './Workbench.module.css'
 
 const START_CURSOR_POSITION: CursorPosition = { lineNumber: 1, column: 1 }
@@ -156,7 +162,7 @@ export function Workbench() {
     onSubscriptionChanged: () => void subscription.reload(),
     onError: notification.show,
   })
-  // 테크 피드 키워드 구독 (techfeed/subscribe 폴더). 뉴스 키워드 구독과 따로 센다. 실패하면 같은 알림 창에 띄운다
+  // 테크 피드 키워드 구독 (techfeed/subscription 폴더). 뉴스 키워드 구독과 따로 센다. 실패하면 같은 알림 창에 띄운다
   const techFeedSubscription = useTechFeedSubscription({
     onError: notification.show,
   })
@@ -319,10 +325,8 @@ export function Workbench() {
           ? loadedCategory
           : category,
       ),
-      subscribedNews:
-        path === workspaceLayout.subscribedNewsFilePath
-          ? await subscription.loadAll()
-          : subscription.subscribedNews,
+      // 구독한 기사 파일은 키워드마다 5개만 보여 주는 파일이라 터미널 cat도 그대로 찍는다 (테크 피드 구독한 글 파일과 같다)
+      subscribedNews: subscription.subscribedNews,
       keywordGroups: keywordFile.keywordGroups,
       techBlogCompanies: techBlog.companies.map((company) =>
         company.sourceId === loadedCompany?.sourceId ? loadedCompany : company,
@@ -347,6 +351,7 @@ export function Workbench() {
         await loadAllNewsFileSources(path),
         workspaceLayout,
       ) ??
+      findWelcomeGuide(path)?.toMarkdown(workspaceLayout) ??
       workspaceLayout.findProjectFile(path)?.content ??
       dirtyFiles.getSavedContent(path),
     readLoadedNewsFile: (path) =>
@@ -444,6 +449,7 @@ export function Workbench() {
               onOpenCommandPalette={layout.openCommandPalette}
               onNewTerminal={layout.showPanel}
               onOpenWelcome={() => editorTabs.openTab(WELCOME_TAB_ID)}
+              onOpenEasyWelcome={() => editorTabs.openTab(EASY_WELCOME_TAB_ID)}
               onRun={() => setIsServiceIntroOpen(true)}
               onOpenTermsOfService={() =>
                 editorTabs.openTab(TERMS_OF_SERVICE_TAB_ID)
@@ -542,7 +548,6 @@ export function Workbench() {
                   onDisguiseCodeChange={disguiseEdits.updateCode}
                   onLoadMoreNews={news.loadMore}
                   subscribedNews={subscription.subscribedNews}
-                  onLoadMoreSubscribedNews={subscription.loadMore}
                   keywordGroups={keywordFile.keywordGroups}
                   subscribedKeywordIds={keywordFile.subscribedKeywordIds}
                   onToggleKeywordSubscription={(keywordId) =>

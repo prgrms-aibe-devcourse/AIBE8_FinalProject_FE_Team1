@@ -1,95 +1,242 @@
 import { OPEN_FILE_LINK_PREFIX } from './MarkdownPreview'
+import { formatShortcut } from './platform'
+import { EASY_WELCOME_TAB_ID, WELCOME_TAB_ID } from './useEditorTabs'
 import type { WorkspaceLayout } from './workspaceLayout'
+import { EASY_README_PATH, README_PATH, WORKSPACE_NAME } from './workspaceFiles'
 
-// Welcome 탭 이름. 도움말을 .md 파일처럼 보여 준다 (#201)
-export const WELCOME_FILE_NAME = 'Welcome.md'
+// 도움말 탭 하나: 탭에 보이는 파일 이름과 마크다운 글을 만드는 함수
+export type WelcomeGuide = {
+  fileName: string
+  // 글에 적는 파일 경로가 폴더 구조 테마를 따라 바뀌므로 지금 배치(layout)를 받는다
+  toMarkdown: (layout: WorkspaceLayout) => string
+}
 
-// Welcome.md 도움말 내용 (#201). MarkdownPreview가 제목·목록·표로 그린다.
-// 파일 경로는 지금 폴더 구조 테마(layout)를, 단축키는 지금 OS 모양(shortcut, 예: ⌘P / Ctrl+P)을 따른다.
-// 기능이 바뀌면 이 글도 같이 고친다 (터미널 명령어는 fileCommands.ts·newsCommands.ts와 맞춘다)
-export function getWelcomeGuide(
-  layout: WorkspaceLayout,
-  shortcut: (keys: string) => string,
-): string {
-  const newsFolder = layout.newsFolderPath
+// 개발자용. 접속하면 이 도움말이 열린다 (#201, #221)
+const DEVELOPER_GUIDE: WelcomeGuide = {
+  fileName: 'Welcome.md',
+  toMarkdown: toDeveloperGuide,
+}
+
+// 비개발자용. VSCode나 터미널을 모르는 사람이 읽는 글이라 개발 용어를 쓰지 않는다
+const EASY_GUIDE: WelcomeGuide = {
+  fileName: 'Welcome-easy.md',
+  toMarkdown: toEasyGuide,
+}
+
+// 탭 id로 도움말을 찾는다. 도움말 탭이 아니면 undefined.
+// 탐색기의 README.md·README-easy.md는 Welcome과 같은 글을 자기 파일 이름으로 보여 준다
+export function findWelcomeGuide(
+  tabId: string | undefined,
+): WelcomeGuide | undefined {
+  switch (tabId) {
+    case WELCOME_TAB_ID:
+      return DEVELOPER_GUIDE
+    case EASY_WELCOME_TAB_ID:
+      return EASY_GUIDE
+    case README_PATH:
+      return { ...DEVELOPER_GUIDE, fileName: README_PATH }
+    case EASY_README_PATH:
+      return { ...EASY_GUIDE, fileName: EASY_README_PATH }
+    default:
+      return undefined
+  }
+}
+
+// 단축키 표에 적을 단축키 (useWorkbenchLayout·Workbench가 실제로 받는 키와 맞춘다).
+// keys는 platform.ts의 한 가지 모양으로 적고, 표에는 Mac·Windows 모양을 둘 다 보여 준다 (#221)
+const SHORTCUTS = [
+  { keys: 'Alt+X', action: '**뉴스 보기 (누르고 있는 동안)**' },
+  { keys: 'Cmd+P', action: '파일 · 기사 검색' },
+  { keys: 'Cmd+B', action: '왼쪽 사이드바 열기/닫기' },
+  { keys: 'Cmd+J', action: '터미널 열기/닫기' },
+  { keys: 'Cmd+Alt+B', action: 'AI agent 창 열기/닫기' },
+  { keys: 'Cmd+,', action: '설정 (테마 바꾸기)' },
+]
+
+// SHORTCUTS를 마크다운 표의 줄로 바꾼다. 예) | 파일 · 기사 검색 | `⌘P` | `Ctrl+P` |
+function toShortcutRows(): string {
+  return SHORTCUTS.map(
+    ({ keys, action }) =>
+      `| ${action} | \`${formatShortcut(keys, 'mac')}\` | \`${formatShortcut(keys, 'windows')}\` |`,
+  ).join('\n')
+}
+
+// 누르면 그 탭(파일 경로 또는 도움말 탭 id)이 열리는 마크다운 링크
+function toOpenLink(text: string, tabId: string): string {
+  return `[${text}](${OPEN_FILE_LINK_PREFIX}${tabId})`
+}
+
+// 'src/news' → 'src/'. 폴더가 프로젝트 맨 위에 있으면(Django의 'news') 프로젝트 이름을 쓴다 → 'teum/'
+function toParentFolderName(folderPath: string): string {
+  const lastSlashIndex = folderPath.lastIndexOf('/')
+  return lastSlashIndex === -1
+    ? `${WORKSPACE_NAME}/`
+    : folderPath.slice(0, lastSlashIndex + 1)
+}
+
+// 'src/techfeed/geeknews/geeknews.tsx'에서 뒤쪽 조각 count개만. 예) 2개 → 'geeknews/geeknews.tsx'
+function takeLastSegments(path: string, count: number): string {
+  return path.split('/').slice(-count).join('/')
+}
+
+// 폴더 구조 표(```tree). 문법은 markdownBlocks.ts의 tree 블록 설명을 본다.
+// 카테고리는 백엔드 Category, 회사는 백엔드 출처 slug와 맞춘다
+function toFolderTree(layout: WorkspaceLayout): string {
+  const newsFile = (baseName: string) => {
+    const fileName = layout.toNewsFileName(baseName)
+    return toOpenLink(fileName, `${layout.newsFolderPath}/${fileName}`)
+  }
+  const techBlogFile = (baseName: string) => {
+    const fileName = layout.toNewsFileName(baseName)
+    return toOpenLink(fileName, `${layout.techBlogFolderPath}/${fileName}`)
+  }
+  const fileLink = (path: string, segmentCount = 1) =>
+    toOpenLink(takeLastSegments(path, segmentCount), path)
+
+  return `\`\`\`tree ${toParentFolderName(layout.newsFolderPath)}
+${takeLastSegments(layout.newsFolderPath, 1)}/ | **뉴스**
+  ${newsFile('ai')} | AI 소식
+  ${newsFile('dev')} | 개발 · 기술
+  ${newsFile('security')} | 보안
+  ${newsFile('bigtech')} | 빅테크 · 산업
+  ${newsFile('startup')} | 스타트업 · 투자
+  ${newsFile('etc')} | 기타
+  subscription/ | 뉴스 키워드 구독 \`로그인 필요\`
+    ${fileLink(layout.keywordFilePath)} | 관심 키워드 고르기
+    ${fileLink(layout.subscribedNewsFilePath)} | 구독한 키워드의 뉴스만 모아 보기
+${takeLastSegments(layout.techBlogFolderPath, 1)}/ | **기술 블로그** · 회사마다 파일 하나
+  ${techBlogFile('toss')} | 토스
+  ${techBlogFile('kakao')} | 카카오
+  … 외 6개 | 카카오페이 · LY · 뱅크샐러드 · 버즈빌 · 올리브영 · 인프랩
+techfeed/ | **테크 피드** · 개발 커뮤니티 글
+  ${fileLink(layout.geekNewsFilePath, 2)} | GeekNews 글
+  ${fileLink(layout.hackerNewsFilePath, 2)} | Hacker News 글
+  subscription/ | 테크 피드 키워드 구독
+    ${fileLink(layout.techFeedKeywordsFilePath)} | 관심 키워드 고르기
+    ${fileLink(layout.techFeedSubscribedFilePath)} | 구독한 키워드의 글만 모아 보기
+\`\`\``
+}
+
+// 개발자용 도움말 글. 같은 내용이 저장소 README.md 「이용 방법」에도 있으니 함께 고친다
+// (터미널 명령어는 fileCommands.ts·newsCommands.ts와 맞춘다)
+function toDeveloperGuide(layout: WorkspaceLayout): string {
   const aiFileName = layout.toNewsFileName('ai')
-  const aiFilePath = `${newsFolder}/${aiFileName}`
-  const newsShortName = newsFolder.slice(newsFolder.lastIndexOf('/') + 1)
+  const aiFilePath = `${layout.newsFolderPath}/${aiFileName}`
+  const aiFileLabel = takeLastSegments(aiFilePath, 2)
 
   return `# teum 사용 가이드
 
 > VSCode처럼 보이는 화면에서 오늘의 개발 소식을 몰래 보는 뉴스 서비스입니다.
 > AI에게 일을 맡기고 기다리는 동안 잠깐 리프레시하세요.
 
-## 1. teum은 어떤 사이트인가요
-- 화면은 VSCode와 똑같이 생겼고, 에디터에는 늘 진짜 같은 코드가 떠 있습니다.
-- **${shortcut('Alt+X')}를 누르고 있는 동안에만** 그 자리에 뉴스가 보입니다. 키를 떼면 바로 코드로 돌아갑니다.
-- 광고와 유료 기능이 없는 비상업 서비스입니다.
-- VSCode 공식 서비스가 아닙니다. 파일 저장·Git 같은 진짜 VSCode 기능은 동작하지 않습니다.
+개발자가 아니라면 → ${toOpenLink('비개발자용 안내 열기', EASY_WELCOME_TAB_ID)}
 
-## 2. 뉴스 보기 — 3단계
-1. 왼쪽 **탐색기**에서 파일을 엽니다 → [${aiFilePath} 열기](${OPEN_FILE_LINK_PREFIX}${aiFilePath})
-2. 에디터에 위장 코드가 보입니다.
-3. **${shortcut('Alt+X')}를 누르고 있으면** 기사 제목·요약이 보입니다. 기사를 누르면 원문이 새 탭으로 열립니다.
+## 빠른 시작 — 이것만 알면 됩니다
+1. 왼쪽 **탐색기**에서 뉴스 파일을 엽니다 → ${toOpenLink(`${aiFileLabel} 열기`, aiFilePath)}
+2. 에디터에는 진짜 같은 코드만 보입니다. **고장이 아니라 위장 화면입니다.**
+3. **뉴스 보기 키를 누르고 있는 동안** 그 자리에 뉴스가 보입니다. 키를 떼면 바로 코드로 돌아갑니다.
 
-> 누르고 있기 불편하면 아래 상태바의 \`${shortcut('Alt+X')}: Hold\`를 눌러 \`${shortcut('Alt+X')}: Toggle\`(한 번 누르면 켜고, 다시 누르면 끔)로 바꿉니다.
+| | Mac | Windows |
+| --- | --- | --- |
+| 뉴스 보기 (누르고 있기) | \`⌥X\` (Option + X) | \`Alt+X\` |
 
-> 위장 코드는 그 자리에서 원하는 코드로 고칠 수 있습니다. 고친 코드는 어디에도 저장하지 않아서 새로고침하면 원래 코드로 돌아갑니다.
+## 폴더 구조 — 어떤 파일에서 무엇을 보나요
+파란색 파일 이름을 누르면 그 파일이 바로 열립니다.
 
-> **(예정)** 기사를 누르면 새 탭 대신 이 화면 안에서 기사 본문을 글로 읽을 수 있게 바뀝니다.
+${toFolderTree(layout)}
 
-| 탐색기 위치 | 내용 |
-| --- | --- |
-| \`${newsFolder}/\` | 뉴스 카테고리 9개 (AI, 개발, 보안, 빅테크, 스타트업, 경제, 주식, 기업인 발언, 기타) |
-| \`${layout.techBlogFolderPath}/\` | 기술 블로그 9곳의 최신 글 |
-| \`${layout.geekNewsFilePath}\` | GeekNews |
-| \`${layout.hackerNewsFilePath}\` | Hacker News |
+## 단축키와 명령어
 
-## 3. 검색 — Command Palette (${shortcut('Cmd+P')})
-| 입력 | 하는 일 |
-| --- | --- |
-| \`${newsShortName}/ai\` | AI 카테고리 파일 열기 |
-| \`${newsShortName}/ai:엔비디아\` | AI 기사 중 "엔비디아" 찾기 |
+### 단축키
+Mac의 ⌘(Command)는 Windows의 Ctrl, Mac의 ⌥(Option)는 Windows의 Alt입니다.
 
-## 4. 터미널 명령어 (${shortcut('Cmd+J')}로 열고 닫기)
-진짜 쉘이 아니라 정해진 명령어만 알아듣습니다. 모르면 \`help\`를 입력하세요.
+| 하는 일 | Mac | Windows |
+| --- | --- | --- |
+${toShortcutRows()}
+
+### 터미널 명령어
+터미널을 열고 (\`⌘J\` / \`Ctrl+J\`) 입력합니다.
 
 | 명령어 | 하는 일 |
 | --- | --- |
-| \`cd ${newsFolder}\` | 뉴스 폴더로 이동 (\`cd ..\` 위로) |
-| \`ls\` | 지금 폴더의 파일 목록 |
-| \`cat ${aiFileName}\` | 파일(기사 목록) 보기 |
-| \`head ${aiFileName}\` | 기사 제목만 10개 |
-| \`grep 엔비디아\` | 지금 폴더 아래에서 키워드 찾기 |
-| \`news ls\` | 카테고리 목록 |
-| \`news ls ai\` | 카테고리의 기사 목록 |
+| \`news ls\` | 뉴스 카테고리 목록 |
+| \`news ls ai\` | AI 카테고리의 기사 목록 |
 | \`news cat 3\` | 3번 기사 보기 |
 | \`news grep 엔비디아\` | 전체 기사에서 키워드 검색 |
 | \`news bookmark 3\` | 3번 기사 북마크 |
 | \`help\` | 전체 명령어 보기 |
-| \`clear\` | 화면 지우기 |
 
-## 5. AI agent 창 — 채팅 (${shortcut('Cmd+Alt+B')})
-에디터 탭 오른쪽 위의 Claude Code·Codex 버튼이나 ${shortcut('Cmd+Alt+B')}로 오른쪽 창을 엽니다.
-- **Codex** 탭: 익명 전체 채팅
-- **Claude** 탭: 친구와 1:1 채팅 (로그인 필요)
+> 이 도움말은 접속할 때마다 열립니다. 닫은 뒤에는 메뉴 **Help → Welcome (도움말)** 에서 다시 볼 수 있습니다.
+`
+}
 
-## 6. 로그인하면 더 할 수 있는 것
-- 키워드 구독 → [키워드 파일](${OPEN_FILE_LINK_PREFIX}${layout.keywordFilePath})에서 구독한 키워드의 기사만 모아 보기
-- 커뮤니티: 왼쪽 Extensions에서 GitHub Pull Requests를 설치하면 글이 PR 모양으로 보입니다
-- 마이페이지 (왼쪽 아래 계정 아이콘): 내 정보, 친구 관리
-- 미니게임: 오목 실시간 대전, 디펜스, 랭킹
+// 비개발자용 도움말 글. 같은 내용이 저장소 README-easy.md에도 있으니 함께 고친다
+function toEasyGuide(layout: WorkspaceLayout): string {
+  const newsLink = (text: string, baseName: string) =>
+    toOpenLink(
+      text,
+      `${layout.newsFolderPath}/${layout.toNewsFileName(baseName)}`,
+    )
+  const tossFilePath = `${layout.techBlogFolderPath}/${layout.toNewsFileName('toss')}`
 
-## 7. 단축키
-| 단축키 | 하는 일 |
+  return `# teum 쉬운 안내
+
+> 개발을 몰라도 쓸 수 있습니다. teum은 **개발자의 작업 화면처럼 꾸민 뉴스 사이트**입니다.
+> 화면에 보이는 코드는 뉴스를 가려 주는 가림막이라 읽거나 이해하지 않아도 됩니다.
+
+개발자라면 → ${toOpenLink('개발자용 안내 열기', WELCOME_TAB_ID)}
+
+## 뉴스 보는 법 — 3단계
+1. 여기를 눌러 뉴스를 엽니다 → ${newsLink('AI 뉴스 열기', 'ai')}
+2. 영어 코드가 가득한 화면이 나옵니다. **고장이 아닙니다.** 뉴스가 코드 뒤에 숨어 있습니다.
+3. 키보드에서 아래 두 키를 **함께 꾹 누르고 있으면** 뉴스가 보입니다. 손을 떼면 다시 코드로 바뀝니다.
+
+| 내 컴퓨터 | 누를 키 | 키 위치 |
+| --- | --- | --- |
+| Mac | \`Option\` + \`X\` | Option(⌥)은 스페이스바 왼쪽, Command(⌘) 옆에 있습니다 |
+| Windows | \`Alt\` + \`X\` | Alt는 스페이스바 바로 왼쪽에 있습니다 |
+
+> 계속 누르고 있기 힘들면 화면 맨 아래 줄의 **Hold** 글자를 누르세요. **Toggle**로 바뀌고, 이제 키를 한 번 누르면 뉴스가 켜지고 다시 누르면 꺼집니다.
+
+> 기사 전체를 읽으려면 **Toggle**로 뉴스를 켜 둔 다음, Mac은 \`Command(⌘)\`, Windows는 \`Ctrl\`을 누른 채 기사의 인터넷 주소(https://…)를 누르세요. 원문이 새 탭으로 열립니다.
+
+## 무엇을 볼 수 있나요
+파란색 글자를 누르면 바로 열립니다. 모두 위의 3단계와 같은 방법으로 봅니다.
+
+| 보고 싶은 것 | 누를 곳 |
 | --- | --- |
-| \`Z\` | 뉴스 보기 |
-| \`${shortcut('Cmd+P')}\` | Command Palette |
-| \`${shortcut('Cmd+B')}\` | 왼쪽 사이드바 열기/닫기 |
-| \`${shortcut('Cmd+J')}\` | 터미널 열기/닫기 |
-| \`${shortcut('Cmd+Alt+B')}\` | AI agent 창 열기/닫기 |
-| \`${shortcut('Cmd+,')}\` | 설정 (테마 바꾸기) |
+| 인공지능 소식 | ${newsLink('AI', 'ai')} |
+| 개발 · 기술 소식 | ${newsLink('개발 · 기술', 'dev')} |
+| 해킹 · 개인정보 등 보안 소식 | ${newsLink('보안', 'security')} |
+| 삼성전자 · 네이버 같은 큰 IT 회사 소식 | ${newsLink('빅테크 · 산업', 'bigtech')} |
+| 새로 생긴 회사와 투자 소식 | ${newsLink('스타트업 · 투자', 'startup')} |
+| 그 밖의 소식 | ${newsLink('기타', 'etc')} |
+| 회사 개발팀이 직접 쓴 글 | ${toOpenLink('토스 기술 블로그', tossFilePath)} |
+| 개발자들이 모여 이야기하는 글 | ${toOpenLink('GeekNews', layout.geekNewsFilePath)} |
 
-> 이 도움말은 메뉴 **Help → Welcome (도움말)** 에서 다시 볼 수 있습니다.
+> 화면 왼쪽 목록에서 이름을 눌러도 똑같이 열립니다. 이름 앞의 \`>\` 표시를 누르면 그 안의 목록이 펼쳐집니다.
+
+## 관심 있는 주제만 모아 보기
+로그인하면 "삼성전자", "엔비디아"처럼 관심 있는 단어가 들어간 뉴스만 모아 볼 수 있습니다.
+
+1. 화면 **왼쪽 맨 아래 사람 모양**을 눌러 로그인합니다. 처음이면 **Sign Up**(회원가입)을 누릅니다.
+2. ${toOpenLink('단어 고르기', layout.keywordFilePath)}를 엽니다. 고를 수 있는 단어 목록이 바로 보입니다.
+3. 원하는 단어가 있는 줄의 **숫자 왼쪽 빈칸**을 누릅니다. **빨간 점**이 생기면 고른 것이고, 다시 누르면 취소됩니다.
+4. ${toOpenLink('모아 보기', layout.subscribedNewsFilePath)}를 열고 뉴스 보는 키를 누르면 고른 단어의 뉴스만 보입니다.
+
+## 잠깐 쉬고 싶을 때 — 미니게임
+화면 맨 왼쪽 세로 아이콘 줄에서 **네모 블록 4개 모양**을 누르면 게임 목록이 나옵니다. 오목, 천년의 대장간, 지뢰찾기는 개발 지식 없이도 할 수 있습니다.
+
+## 이럴 때는 이렇게 하세요
+
+| 상황 | 방법 |
+| --- | --- |
+| 키를 눌러도 뉴스가 안 보여요 | 코드 화면을 마우스로 한 번 누른 뒤 다시 해 보세요. 이 안내 화면에서는 뉴스가 나오지 않습니다 |
+| 왼쪽 목록이 사라졌어요 | Mac은 \`⌘B\`, Windows는 \`Ctrl+B\`를 누르세요 |
+| 글씨가 작아요 | 왼쪽 맨 아래 톱니바퀴 → **Settings** → **Font Size**에서 뉴스 글씨를 키웁니다 |
+| 코드를 실수로 고쳤어요 | 괜찮습니다. 저장되지 않으니 새로고침하면 원래대로 돌아옵니다 |
+| 눌러도 반응이 없는 버튼이 있어요 | 진짜 작업 화면처럼 보이려고 모양만 둔 버튼입니다 |
+
+> 이 안내는 메뉴 **Help → Welcome (비개발자용)** 에서 다시 볼 수 있습니다. Mac 모양 화면에서는 왼쪽 위 ☰ 를 누르면 메뉴가 나옵니다.
 `
 }

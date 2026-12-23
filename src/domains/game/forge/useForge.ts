@@ -40,6 +40,8 @@ export type ForgeLog =
   | { type: 'sell'; weapon: ForgeWeapon; price: number }
   | { type: 'awaken'; from: ForgeWeapon; weapon: ForgeWeapon }
   | { type: 'pin'; weapon: ForgeWeapon }
+  // 일반 무기를 처음 +20으로 만들어 계정 전투력 보너스가 오름. bonusText는 오른 뒤의 보너스 (예: 0.4%)
+  | { type: 'mastery'; weapon: ForgeWeapon; bonusText: string }
   | { type: 'duel'; duel: ForgeDuel }
   // 서버가 거절한 요청 (골드 부족 등). message는 서버 문장 그대로
   | { type: 'error'; message: string }
@@ -167,6 +169,25 @@ export function useForge() {
     )
   }
 
+  // 내 정보와 무기고를 서버에서 다시 받는다.
+  // 무기를 팔거나 부수면 대표 무기·계정 보너스가 서버 규칙대로 바뀌는데,
+  // 그 규칙을 화면에서 또 계산하면 서버와 어긋날 수 있어서 바뀐 값을 그대로 받아 쓴다
+  const reload = async () => {
+    const [myProfile, myWeapons] = await Promise.all([
+      getForgeProfile(),
+      getForgeWeapons(),
+    ])
+    setProfile(myProfile)
+    setWeapons(myWeapons)
+    // 고르고 있던 무기가 남아 있으면 그대로 두고, 사라졌으면 대표 무기를 고른다
+    setSelectedId((previous) =>
+      myWeapons.some((weapon) => weapon.id === previous)
+        ? previous
+        : (myProfile.representativeWeaponId ?? myWeapons[0]?.id),
+    )
+    return myProfile
+  }
+
   // 출석: 골드를 받고 오늘 출석 표시
   const attend = () =>
     run(async () => {
@@ -201,7 +222,7 @@ export function useForge() {
       })
     })
 
-  // 고른 무기 강화: 결과(성공·유지·하락·파괴)를 로그에 남기고 돌려준다 (화면이 결과에 맞는 연출을 고른다)
+  // 고른 무기 강화: 결과(성공·도약·유지·하락·파괴)를 로그에 남기고 돌려준다 (화면이 결과에 맞는 연출을 고른다)
   const enhance = (weapon: ForgeWeapon) =>
     run(async () => {
       const result = await enhanceForgeWeapon(weapon.id)
@@ -214,31 +235,43 @@ export function useForge() {
         weapon: result.weapon,
         tierChanged: result.tierChanged,
       })
+      // 부서지면 대표 무기가 바뀔 수 있고, +20이 되면(nextCost가 null) 계정 보너스가 오를 수 있다
+      if (result.result === 'DESTROY' || result.weapon.nextCost === null) {
+        const myProfile = await reload()
+        if (
+          catalog !== undefined &&
+          profile !== undefined &&
+          myProfile.powerBonus > profile.powerBonus
+        ) {
+          addLog({
+            type: 'mastery',
+            weapon: result.weapon,
+            bonusText: formatPowerBonus(myProfile.powerBonus, catalog),
+          })
+        }
+      }
       return result.result
     })
 
-  // 고른 무기 팔기: 무기고에서 빼고 남은 첫 무기를 고른다
+  // 무기 팔기: 대표 무기도 팔 수 있다. 판 값을 돌려준다 (화면이 표 아래에 띄운다)
   const sell = (weapon: ForgeWeapon) =>
     run(async () => {
       const result = await sellForgeWeapon(weapon.id)
-      const rest = weapons.filter((item) => item.id !== weapon.id)
-      setWeapons(rest)
-      setSelectedId(rest[0]?.id)
-      updateGold(result.gold)
       addLog({ type: 'sell', weapon, price: result.price })
+      await reload()
+      return result.price
     })
 
   // +20 무기 각성: 원래 무기는 추억의 서고로 가고 새 무기가 무기고에 들어온다
   const awaken = (weapon: ForgeWeapon) =>
     run(async () => {
       const result = await awakenForgeWeapon(weapon.id)
-      const wasRepresentative = profile?.representativeWeaponId === weapon.id
       setWeapons((previous) => [
         ...previous.filter((item) => item.id !== weapon.id),
         result.weapon,
       ])
       setSelectedId(result.weapon.id)
-      if (wasRepresentative) {
+      if (weapon.representative) {
         markRepresentative(result.weapon.id)
       }
       updateGold(result.gold)
@@ -301,4 +334,9 @@ export type ForgeState = ReturnType<typeof useForge>
 // 숫자를 세 자리마다 쉼표로. 예) 200000 → "200,000"
 export function formatGold(gold: number) {
   return gold.toLocaleString('ko-KR')
+}
+
+// 계정 전투력 보너스를 퍼센트 글자로. 예) 4 (천분율) → "0.4%"
+export function formatPowerBonus(bonus: number, catalog: ForgeCatalog) {
+  return `${Number(((bonus * 100) / catalog.powerBonusTotal).toFixed(1))}%`
 }

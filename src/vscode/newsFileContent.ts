@@ -5,7 +5,7 @@ import {
 } from '../domains/blog/techBlogFile'
 import { toNewsFileContent } from '../domains/news/toNewsFileContent'
 import {
-  toSubscribedNewsFileContent,
+  toSubscribedNewsFile,
   type SubscribedNews,
 } from '../domains/news/subscribedNewsFile'
 import type { NewsCategory } from '../domains/news/useNewsCategories'
@@ -56,7 +56,7 @@ export function toNewsFileContentByPath(
     return toNewsFileContent(newsCategory, style)
   }
   if (path === layout.subscribedNewsFilePath) {
-    return toSubscribedNewsFileContent(sources.subscribedNews, style)
+    return toSubscribedNewsFile(sources.subscribedNews, style).content
   }
   // 키워드 파일은 구독 표시(점) 없이 키워드 목록만 (터미널 cat). 에디터는 같은 함수로 줄 번호도 받아 점을 찍는다
   if (path === layout.keywordFilePath) {

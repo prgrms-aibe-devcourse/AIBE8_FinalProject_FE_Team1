@@ -16,7 +16,7 @@ type TechFeedSubscriptionOptions = {
   onError: (message: string) => void
 }
 
-// 테크 피드 키워드 구독 (techfeed/subscribe 폴더). 뉴스 키워드 구독(useKeywordFile)과 따로 센다 (POL-FEED-19 · 23)
+// 테크 피드 키워드 구독 (techfeed/subscription 폴더). 뉴스 키워드 구독(useKeywordFile)과 따로 센다 (POL-FEED-19 · 23)
 // - keywordGroups: 구독할 수 있는 키워드. 키워드 파일에 보인다
 // - subscribedKeywordIds: 내가 구독한 키워드 id. 키워드 파일의 이 줄에 점(브레이크포인트)이 찍힌다
 // - subscribedBlocks: 구독한 키워드마다 최신 글 5개와 전체 글 수. 구독한 글 파일에 키워드마다 배열 하나로 보인다.

@@ -6,6 +6,7 @@
 
 - 규칙·숫자: 백엔드 dev `docs/forge/README.md`. 화면은 숫자를 적지 않고 `GET /api/forge/catalog`로 받아 쓴다
 - 무기 구성(61종)·그림: 디자인 시안 v2 (`millennium-forge/src/main/resources/static/forge/design/`). 표는 백엔드 `docs/forge/weapons.md`
+- 무기를 팔거나 부순 뒤 바뀌는 값(대표 무기·계정 전투력 보너스)은 화면에서 계산하지 않고 `useForge.ts`의 `reload`가 서버에서 다시 받는다
 - 무기를 바꿀 때는 시안 `roster.js`를 먼저 고치고, 이 폴더의 `roster.ts`·`weaponForms.ts`에 같이 옮긴다
 
 ## 파일

@@ -14,22 +14,78 @@ API 서버 설명은 [백엔드 저장소](https://github.com/prgrms-aibe-devcou
 
 ## 이용 방법
 
-처음 접속하면 에디터에 **`Welcome.md` 사용 가이드**가 열립니다. 다시 보려면 메뉴 **Help → Welcome (도움말)** 을 누릅니다.
+> 개발자가 아니라면 → **[비개발자용 안내 (README-easy.md)](README-easy.md)**
 
-1. **뉴스 보기**: 왼쪽 탐색기에서 `src/news/ai.tsx` 같은 파일을 엽니다. 처음엔 코드만 보이고, **Alt+X(맥은 ⌥X)를 누르고 있는 동안** 기사 제목·요약이 보입니다. 상태바 `Alt+X: Hold`를 누르면 `Alt+X: Toggle`(한 번 누르면 켜고 다시 누르면 끔)로 바뀝니다. 위장 코드는 그 자리에서 고칠 수 있고, 저장하지 않아 새로고침하면 원래대로 돌아갑니다.
-2. **검색**: `⌘P`(Windows `Ctrl+P`)로 Command Palette를 열고 `news/ai`로 파일을 열거나 `news/ai:엔비디아`로 그 파일 안에서 찾습니다.
-3. **터미널**: `⌘J`로 엽니다. 진짜 쉘이 아니라 정해진 명령어만 알아듣습니다.
+접속할 때마다 에디터에 같은 내용의 **`Welcome.md` 사용 가이드**가 열립니다. 다시 보려면 메뉴 **Help → Welcome (도움말)**, 비개발자용은 **Help → Welcome (비개발자용)** 을 누릅니다.
 
-   | 명령어 | 하는 일 |
-   | --- | --- |
-   | `cd src/news` · `ls` · `cat ai.tsx` · `head ai.tsx` | 폴더 이동, 파일 목록, 기사 목록, 제목만 10개 |
-   | `grep <키워드>` | 지금 폴더 아래 기사에서 찾기 |
-   | `news ls` · `news ls <카테고리>` · `news cat <번호>` | 카테고리 목록, 기사 목록, 기사 보기 |
-   | `news grep <키워드>` · `news bookmark <번호>` | 전체 기사 검색, 북마크 |
-   | `help` · `clear` | 전체 명령어 보기, 화면 지우기 |
+### 빠른 시작 — 이것만 알면 됩니다
 
-4. **채팅**: 오른쪽 AI agent 창은 처음에 닫혀 있습니다. 에디터 탭 오른쪽 위의 Claude Code·Codex 버튼이나 `⌥⌘B`로 엽니다. Codex 탭은 익명 전체 채팅, Claude 탭은 친구와 1:1 채팅입니다.
-5. **로그인하면**: 키워드 구독(`keywords` 파일), 커뮤니티(Extensions → GitHub Pull Requests 설치), 마이페이지, 미니게임을 쓸 수 있습니다.
+1. 왼쪽 **탐색기**에서 뉴스 파일을 엽니다. 예) `src/news/ai.tsx`
+2. 에디터에는 진짜 같은 코드만 보입니다. **고장이 아니라 위장 화면입니다.**
+3. **뉴스 보기 키를 누르고 있는 동안** 그 자리에 뉴스가 보입니다. 키를 떼면 바로 코드로 돌아갑니다.
+
+| | Mac | Windows |
+| --- | --- | --- |
+| 뉴스 보기 (누르고 있기) | `⌥X` (Option + X) | `Alt+X` |
+
+- 상태바 `Alt+X: Hold`를 누르면 `Alt+X: Toggle`(한 번 누르면 켜고 다시 누르면 끔)로 바뀝니다.
+- 원문은 기사의 `link` 주소를 `⌘`(Windows `Ctrl`)을 누른 채 클릭하면 새 탭으로 열립니다.
+- 위장 코드는 그 자리에서 고칠 수 있고, 저장하지 않아 새로고침하면 원래대로 돌아갑니다.
+
+### 폴더 구조 — 어떤 파일에서 무엇을 보나요
+
+기본 테마(React) 기준입니다. 설정에서 폴더 구조 테마를 바꾸면 경로와 확장자가 달라집니다 (예: Spring은 `src/main/java/com/dashboard/news/Ai.java`).
+
+```
+src/
+├── news/                      뉴스
+│   ├── ai.tsx                 AI 소식
+│   ├── dev.tsx                개발 · 기술
+│   ├── security.tsx           보안
+│   ├── bigtech.tsx            빅테크 · 산업
+│   ├── startup.tsx            스타트업 · 투자
+│   ├── etc.tsx                기타
+│   └── subscription/          뉴스 키워드 구독 (로그인 필요)
+│       ├── keywords.tsx       관심 키워드 고르기
+│       └── subscribed.tsx     구독한 키워드의 뉴스만 모아 보기
+├── tech-blog/                 기술 블로그 · 회사마다 파일 하나
+│   ├── toss.tsx               토스
+│   ├── kakao.tsx              카카오
+│   └── … 외 6개               카카오페이 · LY · 뱅크샐러드 · 버즈빌 · 올리브영 · 인프랩
+└── techfeed/                  테크 피드 · 개발 커뮤니티 글
+    ├── geeknews/geeknews.tsx       GeekNews 글
+    ├── hackernews/hackernews.tsx   Hacker News 글
+    └── subscription/          테크 피드 키워드 구독
+        ├── keywords.tsx       관심 키워드 고르기
+        └── subscribed.tsx     구독한 키워드의 글만 모아 보기
+```
+
+### 단축키
+
+Mac의 ⌘(Command)는 Windows의 Ctrl, Mac의 ⌥(Option)는 Windows의 Alt입니다.
+
+| 하는 일 | Mac | Windows |
+| --- | --- | --- |
+| **뉴스 보기 (누르고 있는 동안)** | `⌥X` | `Alt+X` |
+| 파일 · 기사 검색 | `⌘P` | `Ctrl+P` |
+| 왼쪽 사이드바 열기/닫기 | `⌘B` | `Ctrl+B` |
+| 터미널 열기/닫기 | `⌘J` | `Ctrl+J` |
+| AI agent 창 열기/닫기 | `⌥⌘B` | `Ctrl+Alt+B` |
+| 설정 (테마 바꾸기) | `⌘,` | `Ctrl+,` |
+
+### 터미널 명령어
+
+터미널을 열고(`⌘J` / `Ctrl+J`) 입력합니다. 진짜 쉘이 아니라 정해진 명령어만 알아듣습니다.
+
+| 명령어 | 하는 일 |
+| --- | --- |
+| `news ls` | 뉴스 카테고리 목록 |
+| `news ls ai` | AI 카테고리의 기사 목록 |
+| `news cat 3` | 3번 기사 보기 |
+| `news grep 엔비디아` | 전체 기사에서 키워드 검색 |
+| `news bookmark 3` | 3번 기사 북마크 |
+| `cd src/news` · `ls` · `cat ai.tsx` · `head ai.tsx` · `grep <키워드>` | 폴더 이동, 파일 목록, 기사 목록, 제목만 10개, 지금 폴더에서 찾기 |
+| `help` · `clear` | 전체 명령어 보기, 화면 지우기 |
 
 > (예정) 기사를 누르면 새 탭 대신 화면 안에서 기사 본문을 글로 읽을 수 있게 바뀝니다.
 
@@ -48,7 +104,7 @@ API 서버 설명은 [백엔드 저장소](https://github.com/prgrms-aibe-devcou
 | 오른쪽 AI agent 창 | 익명 전체 채팅(Codex 탭), 친구와 1:1 채팅(Claude 탭) |
 | 설정 탭 | 색 테마(기본 3종 + Dracula 등 9종), 아이콘 테마(Seti / Material), 폴더 구조 테마(React·Next.js·Vue 등) |
 | 상태바 | 로그인 상태, 마지막 수집 시각, 구독 키워드 새 기사 수 |
-| 메뉴 Help | Welcome (도움말), 이용약관, 개인정보처리방침, 문의하기 |
+| 메뉴 Help | Welcome (도움말), Welcome (비개발자용), 이용약관, 개인정보처리방침, 문의하기 |
 | 브라우저 탭 제목 | 뉴스 제목 대신 파일 이름 (예: `index.ts — teum`) |
 
 - 화면 틀: 메뉴바·탐색기·탭·에디터·터미널·상태바, 시작 화면(Welcome.md 사용 가이드), 패널 열고 닫기·크기 조절, OS별 창 버튼·단축키 표기
@@ -75,9 +131,9 @@ API 서버 설명은 [백엔드 저장소](https://github.com/prgrms-aibe-devcou
 
 | 탐색기 위치 | 내용 |
 | --- | --- |
-| `src/news/` | 뉴스 카테고리 9개: AI(`ai.tsx`), 개발/기술(`dev.tsx`), 보안(`security.tsx`), 빅테크/산업(`bigtech.tsx`), 스타트업/투자(`startup.tsx`), 경제(`economy.tsx`), 주식(`stock.tsx`), 기업인발언(`ceo.tsx`), 기타(`etc.tsx`) |
-| `src/tech-blog/techBlog.tsx` | 기술 블로그 9곳의 글을 최신순으로, 원문은 새 탭으로 |
-| `src/techfeed/` | 테크 피드: `ko/geeknews.ts`(GeekNews, 최근 7일), `en/hackernews.ts`(Hacker News 인기글 10 · 최신글 30) |
+| `src/news/` | 뉴스 카테고리 6개: AI(`ai.tsx`), 개발/기술(`dev.tsx`), 보안(`security.tsx`), 빅테크/산업(`bigtech.tsx`), 스타트업/투자(`startup.tsx`), 기타(`etc.tsx`) |
+| `src/tech-blog/` | 기술 블로그. 회사마다 파일 하나(`toss.tsx` 등), 최신순, 원문은 새 탭으로 |
+| `src/techfeed/` | 테크 피드: `geeknews/geeknews.tsx`(GeekNews, 최근 7일), `hackernews/hackernews.tsx`(Hacker News 인기글 10 · 최신글 30) |
 | `src/jobs/` | 직군별 채용공고 폴더 (신입/경력 파일) |
 
 같은 사건을 다룬 기사는 대표 기사 하나만 보이고, 기사마다 언론사와 원문 링크를 표시합니다.

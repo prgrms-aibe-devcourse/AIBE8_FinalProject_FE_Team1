@@ -1,6 +1,9 @@
 import type { UIEvent } from 'react'
-import type { TechFeedSubscribedArticle } from '../api/techFeed'
-import { useKeywordArticles } from '../domains/techfeed/useKeywordArticles'
+import type { ArticleField } from '../shared/newsCodeStyles'
+import {
+  useKeywordArticles,
+  type LoadKeywordArticlesPage,
+} from '../shared/useKeywordArticles'
 import styles from './KeywordArticlesPopover.module.css'
 import {
   POPOVER_HEIGHT,
@@ -11,21 +14,47 @@ import {
 // 창 안에서 끝까지 이만큼 남으면 다음 20개를 미리 불러온다
 const SCROLL_END_THRESHOLD_PX = 80
 
-type KeywordArticlesPopoverProps = {
+// 값을 눌러 새 탭으로 열 수 있는 필드 이름 (원문 링크, HN 토론 링크)
+const LINK_FIELD_NAMES = ['link', 'discussion']
+
+// 창에 보일 글 하나. 출처와 id로 목록에서 구분한다 (id는 출처마다 따로 매겨진다)
+type PopoverArticle = {
+  source: string
+  id: number
+}
+
+// [React] props: 부모(EditorArea)가 넘겨주는 값.
+// Article은 글 타입이다. 테크 피드는 테크 피드 글을 넘긴다. 창은 글 타입을 몰라도 아래 함수들로 그린다
+type KeywordArticlesPopoverProps<Article extends PopoverArticle> = {
+  // 떠 있는 창: 어느 키워드의 창인지와 화면 위치 (useKeywordPopover)
   popover: KeywordPopoverState
+  // 마우스가 창 안에 들어오거나 창 안에서 움직일 때, 창 밖으로 나갈 때 (useKeywordPopover가 닫기 예약을 다룬다)
   onMouseEnter: () => void
   onMouseLeave: () => void
+  // 한 키워드의 글을 20개씩 받는 함수 (api 파일의 함수)
+  loadPage: LoadKeywordArticlesPage<Article>
+  // 글 하나를 객체 모양의 필드 목록으로 바꾸는 함수. 필드 순서도 이 함수가 정한다
+  toFields: (article: Article) => ArticleField[]
+  // 제목 줄의 타입 이름 (const LLM: Article[] (6)의 Article)
+  typeName: string
+  // 제목 줄 아래에 주석으로 보일 출처 표시. 뉴스 구독한 기사 창만 NewsData.io 출처를 넘긴다 (테크 피드 창은 없음)
+  attribution?: string
 }
 
 // VSCode hover 모양의 창. 한 키워드의 글 전체를 코드 모양으로 보여 주고, 끝까지 스크롤하면 20개씩 더 불러온다.
 // X 버튼, 바깥 클릭, 배경 어둡게 하기는 없다. 마우스가 나가면(또는 Esc) 닫힌다
-export function KeywordArticlesPopover({
+export function KeywordArticlesPopover<Article extends PopoverArticle>({
   popover,
   onMouseEnter,
   onMouseLeave,
-}: KeywordArticlesPopoverProps) {
+  loadPage,
+  toFields,
+  typeName,
+  attribution,
+}: KeywordArticlesPopoverProps<Article>) {
   const { articles, hasMore, hasLoadError, loadMore } = useKeywordArticles(
     popover.keywordId,
+    loadPage,
   )
 
   // 창 안을 끝까지 스크롤하면 다음 20개
@@ -60,15 +89,19 @@ export function KeywordArticlesPopover({
       <div className={styles.header}>
         <span className={styles.keyword}>const</span>{' '}
         <span className={styles.variable}>{popover.word}</span>:{' '}
-        <span className={styles.type}>Article</span>[]{' '}
+        <span className={styles.type}>{typeName}</span>[]{' '}
         <span className={styles.count}>({popover.totalCount})</span>
+        {/* [React] &&: 출처 표시를 넘긴 창(뉴스 구독한 기사 창)에서만 제목 줄 아래에 한 줄 더 그린다 */}
+        {attribution !== undefined && (
+          <div className={styles.comment}>{`// ${attribution}`}</div>
+        )}
       </div>
       <div className={styles.list} onScroll={handleScroll}>
         {/* [React] map: 받은 글마다 객체 하나를 코드 모양으로 그린다 */}
         {articles.map((article) => (
           <ArticleObject
             key={`${article.source}-${article.id}`}
-            article={article}
+            fields={toFields(article)}
           />
         ))}
         {hasLoadError && (
@@ -82,27 +115,24 @@ export function KeywordArticlesPopover({
   )
 }
 
-// 글 하나를 { title, link, discussion?, content?, source, date } 객체 모양으로. 링크는 눌러서 새 탭으로 연다
-function ArticleObject({ article }: { article: TechFeedSubscribedArticle }) {
+// 글 하나를 { title: "...", link: "...", ... } 객체 모양으로. 링크 필드는 눌러서 새 탭으로 연다
+function ArticleObject({ fields }: { fields: ArticleField[] }) {
   return (
     <div className={styles.object}>
       <span className={styles.brace}>{'{'}</span>
       <div className={styles.fields}>
-        <Field name="title" value={article.title} />
-        <Field name="link" value={article.link} href={article.link} />
-        {/* [React] 조건부 렌더링: HN 글만 토론 링크, GeekNews 글만 요약이 있다 */}
-        {article.discussionLink !== null && (
+        {/* [React] map: 필드마다 한 줄. 링크 필드는 값을 링크로 그리고, 마지막 필드는 뒤에 쉼표가 없다 */}
+        {fields.map((field, index) => (
           <Field
-            name="discussion"
-            value={article.discussionLink}
-            href={article.discussionLink}
+            key={field.name}
+            name={field.name}
+            value={field.value}
+            href={
+              LINK_FIELD_NAMES.includes(field.name) ? field.value : undefined
+            }
+            isLast={index === fields.length - 1}
           />
-        )}
-        {article.content !== null && (
-          <Field name="content" value={article.content} />
-        )}
-        <Field name="source" value={article.source} />
-        <Field name="date" value={article.date} isLast />
+        ))}
       </div>
       <span className={styles.brace}>{'}'}</span>,
     </div>

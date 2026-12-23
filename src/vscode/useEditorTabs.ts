@@ -1,10 +1,20 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { isInside } from './useExplorerTree'
+import { EASY_README_PATH, README_PATH } from './workspaceFiles'
 import { isGamePage, type GamePage } from '../domains/game/games'
-import { isBoolean, useStoredState } from '../shared/useStoredState'
 
 // 탭 id는 파일 경로다. 파일 이름에는 '/'를 쓸 수 없으므로 이 값은 어떤 경로와도 겹치지 않는다
 export const WELCOME_TAB_ID = 'welcome://'
+// 비개발자용 도움말 탭. 도움말 글과 파일 이름은 welcomeGuide.ts가 탭 id로 찾는다
+export const EASY_WELCOME_TAB_ID = 'welcome://easy'
+
+// 에디터 대신 도움말 미리보기를 보여 주는 탭들. README 파일은 탐색기에서 열지만 내용은 도움말과 같다
+const GUIDE_TAB_IDS = [
+  WELCOME_TAB_ID,
+  EASY_WELCOME_TAB_ID,
+  README_PATH,
+  EASY_README_PATH,
+]
 
 // 웹 페이지 탭 id 앞에 붙는 표시 (#143). 예) 'web://omok'
 // 'policy://'처럼 앞 표시로 탐색기 파일 경로와 겹치지 않게 한다
@@ -29,39 +39,24 @@ export function toWebTab(tabId: string | undefined): WebTab | undefined {
   return isGamePage(page) ? { kind: 'web', page } : undefined
 }
 
-// 파일 내용을 에디터로 보여 주는 탭인지 (Welcome 탭·웹 페이지 탭이 아니면 파일이다).
+// 파일 내용을 에디터로 보여 주는 탭인지 (도움말 탭·웹 페이지 탭이 아니면 파일이다).
 // 설정·마이페이지는 탭이 아니라 모달(ModalEditor)로 연다 (#134)
 export function isFileTab(tabId: string | undefined): tabId is string {
   return (
     tabId !== undefined &&
-    tabId !== WELCOME_TAB_ID &&
+    !GUIDE_TAB_IDS.includes(tabId) &&
     toWebTab(tabId) === undefined
   )
 }
 
 // 에디터에 열린 탭 목록과 지금 보고 있는 탭
 export function useEditorTabs() {
-  // [React] useStoredState: useState처럼 값을 기억하는데, 브라우저에도 저장해서 새로고침해도 남는다.
-  // 이 브라우저에서 Welcome.md 도움말을 한 번이라도 열었는지 (#201)
-  const [hasSeenWelcome, setHasSeenWelcome] = useStoredState(
-    'hasSeenWelcome',
-    false,
-    isBoolean,
+  // [React] useState: 열린 탭 목록과 지금 보고 있는 탭.
+  // 접속할 때마다 Welcome.md 도움말 탭이 열린 채로 시작한다 (VSCode도 실행할 때마다 Welcome 탭을 연다, #221)
+  const [openTabIds, setOpenTabIds] = useState<string[]>([WELCOME_TAB_ID])
+  const [activeTabId, setActiveTabId] = useState<string | undefined>(
+    WELCOME_TAB_ID,
   )
-  // [React] useState(() => ...): 괄호 안 함수는 화면을 처음 그릴 때 한 번만 실행된다.
-  // 처음 온 사람만 도움말 탭이 열린 채로 시작하고, 다시 온 사람은 빈 에디터로 시작한다
-  const [openTabIds, setOpenTabIds] = useState<string[]>(() =>
-    hasSeenWelcome ? [] : [WELCOME_TAB_ID],
-  )
-  const [activeTabId, setActiveTabId] = useState<string | undefined>(() =>
-    hasSeenWelcome ? undefined : WELCOME_TAB_ID,
-  )
-
-  // [React] useEffect + [setHasSeenWelcome]: 화면이 처음 그려진 뒤 한 번 실행된다.
-  // 도움말을 보여 줬다고 저장해서, 다음 접속부터는 도움말 탭을 열지 않는다 (Help 메뉴로는 계속 열 수 있다)
-  useEffect(() => {
-    setHasSeenWelcome(true)
-  }, [setHasSeenWelcome])
 
   const openTab = (tabId: string) => {
     if (!openTabIds.includes(tabId)) {

@@ -1,5 +1,5 @@
 // 마크다운 글을 화면에 그릴 덩어리(블록)로 나눈다 (#201).
-// Welcome.md 도움말이 쓰는 문법만 알아듣는다: 제목(# ## ###), 목록(- 1.), 인용(>), 표(| |), 문단.
+// Welcome.md 도움말이 쓰는 문법만 알아듣는다: 제목(# ## ###), 목록(- 1.), 인용(>), 표(| |), 폴더 구조(```tree), 문단.
 // 한 줄 안의 꾸밈(굵게·코드·링크)은 parseInline이 나눈다. 그리는 일은 MarkdownPreview.tsx가 한다
 
 // 한 줄 안의 조각. 예) '**Z 키**를 누르세요' → [{ bold: 'Z 키' }, { text: '를 누르세요' }]
@@ -15,11 +15,23 @@ export type MarkdownBlock =
   | { kind: 'quote'; lines: string[] }
   | { kind: 'list'; isOrdered: boolean; items: string[] }
   | { kind: 'table'; header: string[]; rows: string[][] }
+  | { kind: 'tree'; rootPath: string; rows: TreeRow[] }
+
+// 폴더 구조 블록의 한 줄. '이름 | 설명'으로 적고, 앞의 빈칸 2개가 폴더 한 단계다. 이름이 '/'로 끝나면 폴더다
+//   ```tree src/
+//   news/ | **뉴스**
+//     [ai.tsx](open:src/news/ai.tsx) | AI 소식
+//   ```
+export type TreeRow = { depth: number; name: string; description: string }
 
 const HEADING = /^(#{1,3}) (.*)$/
 // 목록 한 줄의 앞 표시 ('- ', '1. ')
 const UNORDERED_ITEM = /^- /
 const ORDERED_ITEM = /^\d+\. /
+// 폴더 구조 블록의 시작 줄(뒤에 맨 위 폴더 경로)과 끝 줄
+const TREE_START = /^```tree (.*)$/
+const TREE_END = '```'
+const TREE_INDENT_SIZE = 2
 
 export function parseMarkdown(markdown: string): MarkdownBlock[] {
   const lines = markdown.split('\n')
@@ -52,6 +64,20 @@ export function parseMarkdown(markdown: string): MarkdownBlock[] {
         text: heading[2],
       })
       index++
+      continue
+    }
+
+    const treeStart = TREE_START.exec(line)
+    if (treeStart) {
+      index++
+      const rowLines = takeWhile((rowLine) => rowLine !== TREE_END)
+      // 끝 줄(```)을 건너뛴다
+      index++
+      blocks.push({
+        kind: 'tree',
+        rootPath: treeStart[1],
+        rows: rowLines.map(toTreeRow),
+      })
       continue
     }
 
@@ -105,9 +131,17 @@ function startsOtherBlock(line: string): boolean {
     line.startsWith('>') ||
     line.startsWith('|') ||
     HEADING.test(line) ||
+    TREE_START.test(line) ||
     UNORDERED_ITEM.test(line) ||
     ORDERED_ITEM.test(line)
   )
+}
+
+// '  subscription/ | 키워드 구독' → { depth: 1, name: 'subscription/', description: '키워드 구독' }
+function toTreeRow(line: string): TreeRow {
+  const indentLength = line.length - line.trimStart().length
+  const [name, description = ''] = line.split('|').map((cell) => cell.trim())
+  return { depth: indentLength / TREE_INDENT_SIZE, name, description }
 }
 
 // '| 입력 | 하는 일 |' → ['입력', '하는 일']

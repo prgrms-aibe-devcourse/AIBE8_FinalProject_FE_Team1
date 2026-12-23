@@ -46,20 +46,6 @@ const PROJECT_FILES: ProjectFile[] = [
 `,
   },
   {
-    path: 'README.md',
-    content: `# Dashboard
-
-사내 지표 대시보드.
-
-## 실행
-
-\`\`\`bash
-npm install
-npm run dev
-\`\`\`
-`,
-  },
-  {
     path: 'tsconfig.json',
     content: `{
   "files": [],
@@ -151,7 +137,7 @@ export const REACT_THEME: FolderStructureThemeDefinition = {
   techBlogFolderPath: 'src/tech-blog',
   hackerNewsFilePath: 'src/techfeed/hackernews/hackernews.tsx',
   geekNewsFilePath: 'src/techfeed/geeknews/geeknews.tsx',
-  techFeedKeywordsFilePath: 'src/techfeed/subscribe/keywords.tsx',
-  techFeedSubscribedFilePath: 'src/techfeed/subscribe/subscribed.tsx',
+  techFeedKeywordsFilePath: 'src/techfeed/subscription/keywords.tsx',
+  techFeedSubscribedFilePath: 'src/techfeed/subscription/subscribed.tsx',
   toDisguiseCode: toReactDisguiseCode,
 }

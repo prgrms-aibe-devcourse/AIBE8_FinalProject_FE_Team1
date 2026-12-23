@@ -45,19 +45,6 @@ dependencies {
 `,
   },
   {
-    path: 'README.md',
-    content: `# Dashboard
-
-사내 지표 대시보드 API (Spring Boot).
-
-## 실행
-
-\`\`\`bash
-./gradlew bootRun
-\`\`\`
-`,
-  },
-  {
     path: 'src/main/resources/application.yml',
     content: `spring:
   application:
@@ -104,7 +91,7 @@ export const SPRING_THEME: FolderStructureThemeDefinition = {
   techBlogFolderPath: `${JAVA_ROOT}/techblog`,
   hackerNewsFilePath: `${JAVA_ROOT}/techfeed/hackernews/HackerNews.java`,
   geekNewsFilePath: `${JAVA_ROOT}/techfeed/geeknews/GeekNews.java`,
-  techFeedKeywordsFilePath: `${JAVA_ROOT}/techfeed/subscribe/Keywords.java`,
-  techFeedSubscribedFilePath: `${JAVA_ROOT}/techfeed/subscribe/Subscribed.java`,
+  techFeedKeywordsFilePath: `${JAVA_ROOT}/techfeed/subscription/Keywords.java`,
+  techFeedSubscribedFilePath: `${JAVA_ROOT}/techfeed/subscription/Subscribed.java`,
   toDisguiseCode: toSpringDisguiseCode,
 }

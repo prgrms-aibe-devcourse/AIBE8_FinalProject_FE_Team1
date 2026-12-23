@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { TechBlogCompany } from '../domains/blog/techBlogFile'
 import type { NewsCategory } from '../domains/news/useNewsCategories'
+import { EASY_README_PATH, README_PATH } from './workspaceFiles'
 import type { WorkspaceLayout } from './workspaceLayout'
 
 export type ExplorerNodeKind = 'file' | 'folder'
@@ -37,11 +38,14 @@ function toBuiltInNodes(
     }
   })
   const otherFilePaths = [
+    // 도움말 파일 (개발자용·비개발자용)
+    README_PATH,
+    EASY_README_PATH,
     ...layout.projectFiles.map((file) => file.path),
     ...companies.map(layout.techBlogFilePath),
     layout.hackerNewsFilePath,
     layout.geekNewsFilePath,
-    // 테크 피드 subscribe 폴더의 키워드 목록 파일과 구독한 글 파일
+    // 테크 피드 subscription 폴더의 키워드 목록 파일과 구독한 글 파일
     layout.techFeedKeywordsFilePath,
     layout.techFeedSubscribedFilePath,
     // 뉴스 폴더 안 subscription 폴더에 있다. 로그인 전에도 파일은 보인다

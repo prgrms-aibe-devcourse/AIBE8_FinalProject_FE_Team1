@@ -55,20 +55,6 @@ export default defineConfig({
 `,
   },
   {
-    path: 'README.md',
-    content: `# Dashboard
-
-사내 지표 대시보드 (Vue 3 + Vite).
-
-## 실행
-
-\`\`\`bash
-npm install
-npm run dev
-\`\`\`
-`,
-  },
-  {
     path: 'src/main.ts',
     content: `import { createApp } from 'vue'
 import App from './App.vue'
@@ -125,7 +111,7 @@ export const VUE_THEME: FolderStructureThemeDefinition = {
   techBlogFolderPath: 'src/tech-blog',
   hackerNewsFilePath: 'src/techfeed/hackernews/hackernews.ts',
   geekNewsFilePath: 'src/techfeed/geeknews/geeknews.ts',
-  techFeedKeywordsFilePath: 'src/techfeed/subscribe/keywords.ts',
-  techFeedSubscribedFilePath: 'src/techfeed/subscribe/subscribed.ts',
+  techFeedKeywordsFilePath: 'src/techfeed/subscription/keywords.ts',
+  techFeedSubscribedFilePath: 'src/techfeed/subscription/subscribed.ts',
   toDisguiseCode: toVueDisguiseCode,
 }

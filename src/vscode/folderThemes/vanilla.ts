@@ -53,17 +53,6 @@ renderDashboard(root)
 setInterval(() => renderDashboard(root), REFRESH_INTERVAL_MS)
 `,
   },
-  {
-    path: 'README.md',
-    content: `# Dashboard
-
-사내 지표 대시보드 (HTML · CSS · JavaScript).
-
-## 실행
-
-\`index.html\`을 브라우저로 연다.
-`,
-  },
 ]
 
 export const VANILLA_THEME: FolderStructureThemeDefinition = {
@@ -76,7 +65,7 @@ export const VANILLA_THEME: FolderStructureThemeDefinition = {
   techBlogFolderPath: 'js/tech-blog',
   hackerNewsFilePath: 'js/techfeed/hackernews/hackernews.js',
   geekNewsFilePath: 'js/techfeed/geeknews/geeknews.js',
-  techFeedKeywordsFilePath: 'js/techfeed/subscribe/keywords.js',
-  techFeedSubscribedFilePath: 'js/techfeed/subscribe/subscribed.js',
+  techFeedKeywordsFilePath: 'js/techfeed/subscription/keywords.js',
+  techFeedSubscribedFilePath: 'js/techfeed/subscription/subscribed.js',
   toDisguiseCode: toVanillaDisguiseCode,
 }

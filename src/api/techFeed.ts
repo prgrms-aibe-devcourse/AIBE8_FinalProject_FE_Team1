@@ -59,7 +59,7 @@ export async function getHackerNewsLatest(): Promise<HackerNewsItem[]> {
   return getSampleHackerNewsLatest()
 }
 
-// ─── 테크 피드 키워드 구독 (techfeed/subscribe 폴더의 keywords·subscribed 파일) ───
+// ─── 테크 피드 키워드 구독 (techfeed/subscription 폴더의 keywords·subscribed 파일) ───
 
 // 내 테크 피드 구독 (BE MyTechFeedSubscriptionsResponse). 뉴스 구독과 따로 센다 (POL-FEED-19 · 23)
 export type TechFeedSubscriptions = {
