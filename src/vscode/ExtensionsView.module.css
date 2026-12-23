@@ -76,13 +76,7 @@
   outline-offset: -1px;
 }
 
-/* Codicon 크기는 Monaco CSS가 덮어써서 클래스를 겹쳐 더 세게 지정한다 */
-.icon:global(.codicon[class*='codicon-']) {
-  flex-shrink: 0;
-  font-size: 36px;
-}
-
-/* 확장 로고 (#212): 위장 모습의 그림. Codicon 아이콘과 같은 자리·크기 */
+/* 확장 로고 (#212): 게임마다 다른 그림 */
 .logo {
   flex-shrink: 0;
   display: grid;

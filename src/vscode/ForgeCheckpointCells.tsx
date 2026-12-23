@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { ForgeWeapon } from '../api/forge'
+import type { ForgeRarity, ForgeWeapon } from '../api/forge'
 import { RARITIES } from '../domains/game/forge/roster'
 import {
   formatGold,
@@ -14,13 +14,22 @@ import styles from './ForgeNotebook.module.css'
 // 팔기 버튼을 한 번 누른 뒤 확인을 기다리는 시간
 const SELL_CONFIRM_MS = 2500
 
+// 막 뽑은 +1이어도 바로 팔지 않고 한 번 더 묻는 귀한 희귀도
+const PRECIOUS_RARITIES: ForgeRarity[] = ['EPIC', 'LEGENDARY', 'SPECIAL']
+
+// 팔기 전에 한 번 더 눌러 확인받을 무기인지: 한 번이라도 강화했거나 희귀도가 높은 무기
+function needsSellConfirm(weapon: ForgeWeapon) {
+  return weapon.level > 1 || PRECIOUS_RARITIES.includes(weapon.rarity)
+}
+
 type CellProps = {
   // ForgeScreen이 넘겨주는 대장간 데이터와 버튼 동작
   forge: ForgeState
 }
 
 // 무기고 셀 (#212): ckpts = list_checkpoints() 의 출력이 DataFrame 표.
-// 한 줄이 무기 하나. 누르면 그 무기를 골라 아래 셀(그림·강화)이 그 무기를 가리키고, 줄 끝의 Delete로 바로 판다
+// 한 줄이 무기 하나. 누르면 그 무기를 골라 아래 셀(그림·강화)이 그 무기를 가리키고, 줄 끝의 Delete로 바로 판다.
+// 자물쇠를 누르면 잠기고, 잠근 무기는 팔 수 없다
 export function ForgeCheckpointsCell({ forge }: CellProps) {
   const { weapons, selectedWeapon, catalog } = forge
   const weaponLimit = catalog?.weaponLimit ?? 0
@@ -40,9 +49,9 @@ export function ForgeCheckpointsCell({ forge }: CellProps) {
     return () => clearTimeout(timer)
   }, [sellArmedId])
 
-  // Delete를 누르면: 막 뽑은 +1은 바로 팔고(뽑고 파는 일이 잦다), 한 번이라도 강화한 무기는 한 번 더 눌러야 판다
+  // Delete를 누르면: 막 뽑은 +1 일반·희귀는 바로 팔고(뽑고 파는 일이 잦다), 강화했거나 에픽 이상인 무기는 한 번 더 눌러야 판다
   const handleSell = async (weapon: ForgeWeapon) => {
-    if (weapon.level > 1 && sellArmedId !== weapon.id) {
+    if (needsSellConfirm(weapon) && sellArmedId !== weapon.id) {
       setSellArmedId(weapon.id)
       return
     }
@@ -68,6 +77,31 @@ export function ForgeCheckpointsCell({ forge }: CellProps) {
         </>
       }
     >
+      {/* 만들기 버튼은 표 위에 둔다: 무기 수가 바뀌어 표가 길어지거나 짧아져도 버튼 자리가 그대로라 계속 누를 수 있다 */}
+      <div className={styles.forgeRow}>
+        <button
+          type="button"
+          className={styles.smallButton}
+          disabled={forge.isBusy || isFull}
+          onClick={() => void forge.forge()}
+        >
+          <i className="codicon codicon-add" /> new_checkpoint()
+          <small>{formatGold(forgeCost)} cr</small>
+          {/* [React] key가 바뀔 때마다 새 글자로 다시 그려져서 떠오르는 움직임이 처음부터 재생된다 */}
+          {soldPop !== undefined && (
+            <span key={soldPop.id} className={styles.soldPop}>
+              {soldPop.text}
+            </span>
+          )}
+        </button>
+        {/* [React] &&: 무기고가 가득 찼을 때만 이유를 버튼 옆에 알려 준다 */}
+        {isFull && (
+          <span className={styles.note}>
+            # 무기고가 가득 찼다 ({weaponLimit}자루). Delete로 팔면 새로 만들 수
+            있다
+          </span>
+        )}
+      </div>
       <div className={styles.tableScroll}>
         <table className={styles.dataFrame}>
           <thead>
@@ -79,6 +113,7 @@ export function ForgeCheckpointsCell({ forge }: CellProps) {
               <th title="강화 단계 (+N)">epoch</th>
               <th title="전투력">score</th>
               <th title="대표 무기">default</th>
+              <th title="잠금: 잠근 무기는 팔 수 없다">lock</th>
               <th title="팔기">delete</th>
             </tr>
           </thead>
@@ -92,7 +127,8 @@ export function ForgeCheckpointsCell({ forge }: CellProps) {
                 }
                 onClick={() => forge.select(weapon.id)}
               >
-                <td className={styles.index}>{index}</td>
+                {/* index는 0부터 세므로 1을 더해 1번부터 보여 준다 */}
+                <td className={styles.index}>{index + 1}</td>
                 <td>{toCheckpointName(weapon)}</td>
                 <td>
                   <span
@@ -107,9 +143,32 @@ export function ForgeCheckpointsCell({ forge }: CellProps) {
                 <td>
                   <button
                     type="button"
-                    className={`${styles.rowDelete} ${sellArmedId === weapon.id ? styles.armed : ''}`}
+                    className={`${styles.rowLock} ${weapon.locked ? styles.locked : ''}`}
                     disabled={forge.isBusy}
+                    // 아이콘만 있는 버튼이라 누르면 무엇을 하는지 글자로도 알려 준다
+                    title={weapon.locked ? '잠금 풀기' : '잠그기 (팔기 방지)'}
+                    aria-label={`${toCheckpointName(weapon)} 잠금`}
+                    aria-pressed={weapon.locked}
                     // [React] stopPropagation: 버튼 클릭이 줄 클릭(무기 고르기)으로 번지지 않게 막는다
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      setSellArmedId(undefined)
+                      void forge.toggleLock(weapon)
+                    }}
+                  >
+                    {/* [React] 조건 ? A : B: 잠갔으면 닫힌 자물쇠, 아니면 열린 자물쇠 */}
+                    <i
+                      className={`codicon ${weapon.locked ? 'codicon-lock' : 'codicon-unlock'}`}
+                    />
+                  </button>
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    className={`${styles.rowDelete} ${sellArmedId === weapon.id ? styles.armed : ''}`}
+                    // 잠근 무기는 팔기 버튼이 눌리지 않는다
+                    disabled={forge.isBusy || weapon.locked}
+                    title={weapon.locked ? '잠근 무기는 팔 수 없다' : undefined}
                     onClick={(event) => {
                       event.stopPropagation()
                       void handleSell(weapon)
@@ -127,30 +186,8 @@ export function ForgeCheckpointsCell({ forge }: CellProps) {
         </table>
       </div>
       <p className={styles.dim}>
-        {weapons.length} rows × 6 columns · limit {weaponLimit}
+        {weapons.length} rows × 7 columns · limit {weaponLimit}
       </p>
-      <button
-        type="button"
-        className={styles.smallButton}
-        disabled={forge.isBusy || isFull}
-        onClick={() => void forge.forge()}
-      >
-        <i className="codicon codicon-add" /> new_checkpoint()
-        <small>{formatGold(forgeCost)} cr</small>
-        {/* [React] key가 바뀔 때마다 새 글자로 다시 그려져서 떠오르는 움직임이 처음부터 재생된다 */}
-        {soldPop !== undefined && (
-          <span key={soldPop.id} className={styles.soldPop}>
-            {soldPop.text}
-          </span>
-        )}
-      </button>
-      {/* [React] &&: 무기고가 가득 찼을 때만 이유를 알려 준다 */}
-      {isFull && (
-        <p className={styles.note}>
-          # 무기고가 가득 찼다 ({weaponLimit}자루). Delete로 팔면 새로 만들 수
-          있다
-        </p>
-      )}
     </NotebookCell>
   )
 }
