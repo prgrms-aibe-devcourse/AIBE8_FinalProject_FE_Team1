@@ -1,4 +1,9 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { findJobFile } from '../domains/job/jobFiles'
+import {
+  EMPTY_JOB_FILTER,
+  type JobFilter,
+} from '../domains/job/jobPostingFilter'
 import type { NewsCategory } from '../domains/news/useNewsCategories'
 import { findPolicyDocument } from '../domains/policy/policyDocuments'
 import {
@@ -48,6 +53,7 @@ import {
   type EditorHotspots,
   type SearchReveal,
 } from './NewsEditor'
+import { JobPostingView } from './JobPostingView'
 import { KeywordArticlesPopover } from './KeywordArticlesPopover'
 import { useKeywordPopover } from './useKeywordPopover'
 import type { AgentTab } from './SecondarySideBar'
@@ -151,6 +157,8 @@ export function EditorArea({
   windowContent,
   onOpenWindow,
 }: EditorAreaProps) {
+  // 채용공고 필터 (#229). 여기서 들고 있어서 다른 채용공고 파일(신입 ↔ 경력, 다른 직군)로 가도 고른 칩이 남는다
+  const [jobFilter, setJobFilter] = useState<JobFilter>(EMPTY_JOB_FILTER)
   // 보고 있는 탭이 웹 페이지 탭이면 { kind: 'web', page }, 아니면 undefined
   const webTab = toWebTab(activeTabId)
   return (
@@ -196,6 +204,8 @@ export function EditorArea({
           onToggleTechFeedSubscription={onToggleTechFeedSubscription}
           fontSize={fontSize}
           colorTheme={colorTheme}
+          jobFilter={jobFilter}
+          onJobFilterChange={setJobFilter}
           searchReveal={searchReveal}
           onCursorChange={onCursorChange}
           onContentChange={onContentChange}
@@ -227,6 +237,8 @@ type FileEditorProps = {
   onToggleTechFeedSubscription: (keywordId: number) => void
   fontSize: number
   colorTheme: ColorTheme
+  jobFilter: JobFilter
+  onJobFilterChange: (filter: JobFilter) => void
   searchReveal: SearchReveal | undefined
   onCursorChange: (position: CursorPosition) => void
   onContentChange: (path: string, content: string) => void
@@ -259,6 +271,8 @@ function FileEditor({
   onToggleTechFeedSubscription,
   fontSize,
   colorTheme,
+  jobFilter,
+  onJobFilterChange,
   searchReveal,
   onCursorChange,
   onContentChange,
@@ -266,6 +280,8 @@ function FileEditor({
 }: FileEditorProps) {
   // 지금 폴더 구조 테마의 파일 배치. 이 경로가 어떤 파일인지(뉴스·기술 블로그·테크 피드·프로젝트 파일) 여기서 알아낸다
   const layout = useWorkspaceLayout()
+  // 채용공고 파일(jobs/backend/junior.md …)이면 그 파일, 아니면 undefined. 채용공고는 에디터 대신 미리보기 화면으로 바로 보인다 (#229)
+  const jobFile = findJobFile(layout.jobsFolderPath, path)
   const newsCategory = layout.findNewsCategory(newsCategories, path)
   const techBlogCompany = layout.findTechBlogCompany(techBlogCompanies, path)
   const isSubscribedNewsFile = path === layout.subscribedNewsFilePath
@@ -517,44 +533,54 @@ function FileEditor({
           </>
         )}
       </div>
-      <div className={styles.editor}>
-        <NewsEditor
-          path={modelPath}
-          languageId={getFileType(fileName).languageId}
-          content={toFileContent()}
-          fontSize={fontSize}
-          colorTheme={colorTheme}
-          // 뉴스 파일은 위장 코드를 보여 줄 때만 입력할 수 있다 (뉴스를 보여 주는 동안은 읽기 전용)
-          isReadOnly={
-            isShowingNews ||
-            isKeywordFile ||
-            isTechFeedKeywordsFile ||
-            policyDocument !== undefined ||
-            projectFile !== undefined
-          }
-          // Command Palette 검색 결과는 뉴스 모델 기준이라 경로를 뉴스 모델 경로로 바꿔 넘긴다.
-          // 위장 중이면 경로가 달라 그대로 기다렸다가, Alt+X를 누르는 순간 그 줄로 이동한다
-          searchReveal={
-            searchReveal && {
-              ...searchReveal,
-              path: NEWS_MODEL_PREFIX + searchReveal.path,
-            }
-          }
-          onCursorChange={onCursorChange}
-          // 위장 코드를 고치면 "저장 안 됨"(●)으로 보지 않고, 고친 코드를 바로 위장 코드로 쓴다 (메모리에만)
-          onContentChange={isNewsFile ? onDisguiseCodeChange : onContentChange}
-          onSave={isNewsFile ? onDisguiseCodeChange : onSave}
-          // 뉴스를 보여주는 중일 때만 끝까지 스크롤하면 다음 20개를 불러온다 (위장 코드에서는 안 부른다)
-          onScrollToEnd={isShowingNews ? toLoadMore() : undefined}
-          // 파일 내용은 한 줄 그대로 두고 화면에서만 접는다. 줄 번호, 검색, 터미널 grep은 한 줄 단위 그대로다
-          wordWrap={isWrappedFile}
-          // 키워드 파일에서만 줄 번호 옆 점(브레이크포인트)을 찍고 누를 수 있다. 다른 파일은 undefined라 지금과 같다
-          breakpoints={toBreakpoints()}
-          // 구독한 글 파일에서만 변수 이름과 "더 보기" 줄에 마우스를 올리거나 누를 수 있다
-          // 구독한 기사 파일도 같다 (창은 파일마다 따로)
-          hotspots={toHotspots() ?? toSubscribedNewsHotspots()}
+      {jobFile ? (
+        <JobPostingView
+          file={jobFile}
+          filter={jobFilter}
+          onFilterChange={onJobFilterChange}
         />
-      </div>
+      ) : (
+        <div className={styles.editor}>
+          <NewsEditor
+            path={modelPath}
+            languageId={getFileType(fileName).languageId}
+            content={toFileContent()}
+            fontSize={fontSize}
+            colorTheme={colorTheme}
+            // 뉴스 파일은 위장 코드를 보여 줄 때만 입력할 수 있다 (뉴스를 보여 주는 동안은 읽기 전용)
+            isReadOnly={
+              isShowingNews ||
+              isKeywordFile ||
+              isTechFeedKeywordsFile ||
+              policyDocument !== undefined ||
+              projectFile !== undefined
+            }
+            // Command Palette 검색 결과는 뉴스 모델 기준이라 경로를 뉴스 모델 경로로 바꿔 넘긴다.
+            // 위장 중이면 경로가 달라 그대로 기다렸다가, Alt+X를 누르는 순간 그 줄로 이동한다
+            searchReveal={
+              searchReveal && {
+                ...searchReveal,
+                path: NEWS_MODEL_PREFIX + searchReveal.path,
+              }
+            }
+            onCursorChange={onCursorChange}
+            // 위장 코드를 고치면 "저장 안 됨"(●)으로 보지 않고, 고친 코드를 바로 위장 코드로 쓴다 (메모리에만)
+            onContentChange={
+              isNewsFile ? onDisguiseCodeChange : onContentChange
+            }
+            onSave={isNewsFile ? onDisguiseCodeChange : onSave}
+            // 뉴스를 보여주는 중일 때만 끝까지 스크롤하면 다음 20개를 불러온다 (위장 코드에서는 안 부른다)
+            onScrollToEnd={isShowingNews ? toLoadMore() : undefined}
+            // 파일 내용은 한 줄 그대로 두고 화면에서만 접는다. 줄 번호, 검색, 터미널 grep은 한 줄 단위 그대로다
+            wordWrap={isWrappedFile}
+            // 키워드 파일에서만 줄 번호 옆 점(브레이크포인트)을 찍고 누를 수 있다. 다른 파일은 undefined라 지금과 같다
+            breakpoints={toBreakpoints()}
+            // 구독한 글 파일에서만 변수 이름과 "더 보기" 줄에 마우스를 올리거나 누를 수 있다
+            // 구독한 기사 파일도 같다 (창은 파일마다 따로)
+            hotspots={toHotspots() ?? toSubscribedNewsHotspots()}
+          />
+        </div>
+      )}
       {/* [React] 창이 열려 있고 글을 보여 주는 동안에만 그린다 */}
       {isPopoverVisible && keywordPopover.popover && (
         <KeywordArticlesPopover

@@ -1,0 +1,213 @@
+/* 에디터 자리를 채운다. 도구줄은 위에 붙어 있고, 공고 목록만 스크롤한다 */
+.jobView {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.toolbar {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--vscode-panel-border);
+  font-size: 12px;
+}
+
+.filterIcon {
+  color: var(--vscode-icon-foreground);
+}
+
+.selectedChip {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+  padding: 1px 2px 1px 8px;
+  border-radius: 10px;
+  background: var(--vscode-button-secondaryBackground);
+  color: var(--vscode-foreground);
+}
+
+.removeButton {
+  display: inline-flex;
+  padding: 1px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.removeButton:hover {
+  background: var(--vscode-toolbar-hoverBackground);
+}
+
+.removeButton :global(.codicon) {
+  font-size: 12px;
+}
+
+.filterArea {
+  position: relative;
+}
+
+.addFilterButton {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+  padding: 2px 8px;
+  border: 1px dashed var(--vscode-widget-border);
+  border-radius: 10px;
+  background: none;
+  color: var(--vscode-descriptionForeground);
+  font: inherit;
+  cursor: pointer;
+}
+
+.addFilterButton:hover {
+  background: var(--vscode-toolbar-hoverBackground);
+  color: var(--vscode-foreground);
+}
+
+.addFilterButton :global(.codicon) {
+  font-size: 12px;
+}
+
+/* VSCode 위젯 모양의 필터 창. 지역 칩만 먼저 보이고, 기술스택 칩은 아래로 스크롤해야 보인다 */
+.filterPopover {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 40;
+  width: 260px;
+  max-height: 170px;
+  padding: 4px 10px 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #454545;
+  border-radius: 8px;
+  background: var(--vscode-editorWidget-background);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 36%);
+}
+
+.groupTitle {
+  margin: 8px 0 6px;
+  color: var(--vscode-descriptionForeground);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.choice {
+  padding: 2px 8px;
+  border: 1px solid var(--vscode-widget-border);
+  border-radius: 10px;
+  background: none;
+  color: var(--vscode-foreground);
+  font: inherit;
+  cursor: pointer;
+}
+
+.choice:hover {
+  background: var(--vscode-toolbar-hoverBackground);
+}
+
+.choiceSelected {
+  border-color: var(--vscode-focusBorder);
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+}
+
+.choiceSelected:hover {
+  background: var(--vscode-button-hoverBackground);
+}
+
+.scrollArea {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* VSCode 마크다운 미리보기 모양 (MarkdownPreview와 같은 여백, 글자는 기본 크기) */
+.preview {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 24px 32px 80px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.preview h1 {
+  margin: 0 0 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--vscode-panel-border);
+  font-size: 26px;
+  font-weight: 600;
+}
+
+.preview h2 {
+  margin: 28px 0 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--vscode-panel-border);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.preview a {
+  color: var(--vscode-textLink-foreground);
+  text-decoration: none;
+}
+
+.preview a:hover {
+  text-decoration: underline;
+}
+
+.postings {
+  margin: 0;
+  padding-left: 24px;
+}
+
+.posting + .posting {
+  margin-top: 12px;
+}
+
+.separator {
+  color: var(--vscode-descriptionForeground);
+}
+
+.stacks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.stacks code {
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--vscode-editorWidget-background);
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 12px;
+}
+
+.deadline {
+  margin-top: 2px;
+  color: var(--vscode-descriptionForeground);
+  font-size: 12px;
+}
+
+.muted {
+  color: var(--vscode-descriptionForeground);
+}
+
+.error {
+  color: var(--vscode-errorForeground);
+}

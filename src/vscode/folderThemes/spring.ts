@@ -90,7 +90,7 @@ public class DashboardApplication {
 export const SPRING_THEME: FolderStructureThemeDefinition = {
   label: 'Spring (Java)',
   projectFiles: PROJECT_FILES,
-  emptyFolderPaths: ['gradle', 'src/test/java', `${JAVA_ROOT}/jobs`],
+  emptyFolderPaths: ['gradle', 'src/test/java'],
   initiallyOpenFolderPaths: [
     'src',
     'src/main',
@@ -102,6 +102,8 @@ export const SPRING_THEME: FolderStructureThemeDefinition = {
   newsFolderPath: `${JAVA_ROOT}/news`,
   toNewsFileName: (baseName) => `${toPascalCase(baseName)}.java`,
   techBlogFolderPath: `${JAVA_ROOT}/techblog`,
+  // 채용공고 폴더 (#229). 안에 직군 폴더와 신입(junior.md)·경력(senior.md) 파일이 있다
+  jobsFolderPath: `${JAVA_ROOT}/jobs`,
   hackerNewsFilePath: `${JAVA_ROOT}/techfeed/hackernews/HackerNews.java`,
   geekNewsFilePath: `${JAVA_ROOT}/techfeed/geeknews/GeekNews.java`,
   techFeedKeywordsFilePath: `${JAVA_ROOT}/techfeed/subscription/Keywords.java`,

@@ -134,11 +134,13 @@ export default function Home() {
 export const NEXTJS_THEME: FolderStructureThemeDefinition = {
   label: 'Next.js',
   projectFiles: PROJECT_FILES,
-  emptyFolderPaths: ['node_modules', 'public', 'app/jobs'],
+  emptyFolderPaths: ['node_modules', 'public'],
   initiallyOpenFolderPaths: ['app', 'app/news'],
   newsFolderPath: 'app/news',
   toNewsFileName: (baseName) => `${baseName}.tsx`,
   techBlogFolderPath: 'app/tech-blog',
+  // 채용공고 폴더 (#229). 안에 직군 폴더와 신입(junior.md)·경력(senior.md) 파일이 있다
+  jobsFolderPath: 'app/jobs',
   hackerNewsFilePath: 'app/techfeed/hackernews/hackernews.tsx',
   geekNewsFilePath: 'app/techfeed/geeknews/geeknews.tsx',
   techFeedKeywordsFilePath: 'app/techfeed/subscription/keywords.tsx',

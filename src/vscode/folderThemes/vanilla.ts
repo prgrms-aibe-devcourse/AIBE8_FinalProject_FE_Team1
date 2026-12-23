@@ -69,11 +69,13 @@ setInterval(() => renderDashboard(root), REFRESH_INTERVAL_MS)
 export const VANILLA_THEME: FolderStructureThemeDefinition = {
   label: 'HTML · CSS · JS',
   projectFiles: PROJECT_FILES,
-  emptyFolderPaths: ['images', 'js/jobs'],
+  emptyFolderPaths: ['images'],
   initiallyOpenFolderPaths: ['js', 'js/news'],
   newsFolderPath: 'js/news',
   toNewsFileName: (baseName) => `${baseName}.js`,
   techBlogFolderPath: 'js/tech-blog',
+  // 채용공고 폴더 (#229). 안에 직군 폴더와 신입(junior.md)·경력(senior.md) 파일이 있다
+  jobsFolderPath: 'js/jobs',
   hackerNewsFilePath: 'js/techfeed/hackernews/hackernews.js',
   geekNewsFilePath: 'js/techfeed/geeknews/geeknews.js',
   techFeedKeywordsFilePath: 'js/techfeed/subscription/keywords.js',

@@ -143,12 +143,13 @@ createRoot(document.getElementById('root')!).render(
 export const REACT_THEME: FolderStructureThemeDefinition = {
   label: 'React',
   projectFiles: PROJECT_FILES,
-  // jobs 안의 파일은 채용공고(#61)에서 채운다
-  emptyFolderPaths: ['node_modules', 'public', 'src/jobs'],
+  emptyFolderPaths: ['node_modules', 'public'],
   initiallyOpenFolderPaths: ['src', 'src/news'],
   newsFolderPath: 'src/news',
   toNewsFileName: (baseName) => `${baseName}.tsx`,
   techBlogFolderPath: 'src/tech-blog',
+  // 채용공고 폴더 (#229). 안에 직군 폴더와 신입(junior.md)·경력(senior.md) 파일이 있다
+  jobsFolderPath: 'src/jobs',
   hackerNewsFilePath: 'src/techfeed/hackernews/hackernews.tsx',
   geekNewsFilePath: 'src/techfeed/geeknews/geeknews.tsx',
   techFeedKeywordsFilePath: 'src/techfeed/subscription/keywords.tsx',

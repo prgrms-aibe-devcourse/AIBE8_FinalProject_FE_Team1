@@ -23,6 +23,8 @@ export type FolderStructureThemeDefinition = {
   toNewsFileName: (baseName: string) => string
   // 기술 블로그 회사 파일이 들어가는 폴더 (BLOG-01, #166). 회사 파일 이름은 뉴스와 같은 규칙(toNewsFileName)으로 만든다
   techBlogFolderPath: string
+  // 채용공고 폴더 (예: src/jobs, #229). 안에 직군 폴더(backend …)와 경력 파일(junior.md · senior.md)이 있다
+  jobsFolderPath: string
   // 테크 피드 파일 (FEED-01). techfeed 폴더 안에 출처별 폴더(hackernews·geeknews)와 구독 폴더(subscription)가 있다
   hackerNewsFilePath: string
   geekNewsFilePath: string
