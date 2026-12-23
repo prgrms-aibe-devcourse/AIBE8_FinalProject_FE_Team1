@@ -1,19 +1,12 @@
+import { apiClient } from './client'
 import type { CursorResponse } from './cursorResponse'
-import type { NewsArticle } from './news'
 import {
-  getSampleGeekNewsPage,
-  getSampleHackerNewsLatest,
-  getSampleHackerNewsTop,
-} from '../domains/techfeed/sampleTechFeed'
-import {
-  getSampleMyTechFeedSubscriptions,
-  getSampleKeywordArticlesPage,
-  getSampleSubscribedBlocks,
-  getSampleTechFeedKeywordGroups,
-  subscribeSampleKeyword,
-  unsubscribeSampleKeyword,
-} from '../domains/techfeed/sampleTechFeedSubscription'
-import type { Keyword, KeywordGroup } from './news'
+  getKeywordGroups,
+  type Keyword,
+  type KeywordGroup,
+  type NewsArticle,
+} from './news'
+import { getSampleGeekNewsPage } from '../domains/techfeed/sampleTechFeed'
 
 // GeekNews 글 하나. 뉴스 기사와 같은 모양(NewsResponse)을 쓴다 (API 명세서 FEED-02, 서비스 정책 POL-FEED-12)
 // - content: 요약, link: 원문 주소, source: 'GeekNews'
@@ -34,14 +27,26 @@ export type HackerNewsItem = {
 
 // 화면이 들고 있는 Hacker News 파일 안의 두 블록 (서비스 정책 POL-FEED-11)
 export type HackerNewsItems = {
-  // 인기글. 최대 10개, 인기 순위순
+  // 인기글. 최대 30개, 인기 순위순
   top: HackerNewsItem[]
-  // 최신글. 최대 30개, 최신순
+  // 최신글. 최대 50개, 최신순
   latest: HackerNewsItem[]
 }
 
-// 백엔드 테크 피드 API가 생기면 아래 세 함수 안만 apiClient 호출로 바꾼다 (#98)
+// 서버가 주는 HN 글 하나 (BE HnItemResponse). 화면 모양(HackerNewsItem)과 시각 필드 이름이 다르다
+type HackerNewsItemResponse = {
+  hnId: number
+  title: string
+  link: string
+  discussionLink: string | null
+  // 발행 시각. 화면에서는 다른 글과 이름을 맞춰 date로 쓴다
+  postedAt: string
+  // 인기 순위 (1부터). 인기글이 아니면 null. 서버가 순위순으로 주므로 화면에서는 쓰지 않는다
+  topRank: number | null
+}
+
 // GET /api/public/tech-feeds/geeknews/articles?cursor= (FEED-02). 최근 7일, 최신순으로 20개씩
+// 이 API만 아직 샘플이 답한다. 백엔드 #329가 병합되면 이 함수 안만 apiClient 호출로 바꾼다
 export async function getGeekNewsArticles(
   cursor?: string,
 ): Promise<CursorResponse<GeekNewsArticle>> {
@@ -49,14 +54,31 @@ export async function getGeekNewsArticles(
 }
 
 // HN은 개수가 정해져 있어 커서 없이 한 번에 받는다
-// GET /api/public/tech-feeds/hacker-news/top (FEED-02). 인기글 최대 10개, 인기 순위순
+// GET /api/public/tech-feeds/hacker-news/top (FEED-02). 로그인 없이 부를 수 있다. 인기글 최대 30개, 인기 순위순
 export async function getHackerNewsTop(): Promise<HackerNewsItem[]> {
-  return getSampleHackerNewsTop()
+  const response = await apiClient.get<HackerNewsItemResponse[]>(
+    '/api/public/tech-feeds/hacker-news/top',
+  )
+  return response.data.map(toHackerNewsItem)
 }
 
-// GET /api/public/tech-feeds/hacker-news/latest (FEED-02). 최신글 최대 30개, 최신순
+// GET /api/public/tech-feeds/hacker-news/latest (FEED-02). 로그인 없이 부를 수 있다. 최신글 최대 50개, 최신순
 export async function getHackerNewsLatest(): Promise<HackerNewsItem[]> {
-  return getSampleHackerNewsLatest()
+  const response = await apiClient.get<HackerNewsItemResponse[]>(
+    '/api/public/tech-feeds/hacker-news/latest',
+  )
+  return response.data.map(toHackerNewsItem)
+}
+
+// 서버의 postedAt을 화면이 쓰는 date로 바꾼다
+function toHackerNewsItem(item: HackerNewsItemResponse): HackerNewsItem {
+  return {
+    hnId: item.hnId,
+    title: item.title,
+    link: item.link,
+    discussionLink: item.discussionLink,
+    date: item.postedAt,
+  }
 }
 
 // ─── 테크 피드 키워드 구독 (techfeed/subscription 폴더의 keywords·subscribed 파일) ───
@@ -85,31 +107,37 @@ export type TechFeedSubscribedArticle = {
   date: string
 }
 
-// 백엔드에 연결할 때 아래 함수 안만 apiClient 호출로 바꾼다
-// GET /api/public/keywords. 뉴스 키워드 파일과 같은 목록이라, 연결할 때는 api/news.ts의 getKeywordGroups()를 부른다.
-// 지금은 샘플 구독 API와 키워드 id를 맞추려고 샘플 목록을 쓴다
+// GET /api/public/keywords. 로그인 없이 부를 수 있다. 뉴스 키워드 파일과 같은 목록이라 뉴스 함수를 그대로 쓴다
 export async function getTechFeedKeywordGroups(): Promise<KeywordGroup[]> {
-  return getSampleTechFeedKeywordGroups()
+  return getKeywordGroups()
 }
 
-// GET /api/tech-feeds/subscriptions. 로그인 필요. 내가 구독한 키워드와 최대 개수
+// GET /api/tech-feeds/subscriptions. 로그인이 필요하다 (비로그인 401). 내가 구독한 키워드와 최대 개수
 export async function getMyTechFeedSubscriptions(): Promise<TechFeedSubscriptions> {
-  return getSampleMyTechFeedSubscriptions()
+  const response = await apiClient.get<TechFeedSubscriptions>(
+    '/api/tech-feeds/subscriptions',
+  )
+  return response.data
 }
 
-// POST /api/tech-feeds/subscriptions { word }. 이미 구독한 키워드면 200, 새로 구독하면 201.
-// 이미 10개면 409 SUBSCRIPTION_LIMIT_EXCEEDED_EXCEPTION
+// POST /api/tech-feeds/subscriptions { word }. 로그인이 필요하다.
+// 새로 구독하면 201, 이미 구독했으면 200 (둘 다 성공).
+// 실패: 10개를 넘으면 409 SUBSCRIPTION_LIMIT_EXCEEDED_EXCEPTION, 목록에 없는 단어면 404 KEYWORD_NOT_FOUND_EXCEPTION
 export async function createTechFeedSubscription(
   word: string,
 ): Promise<Keyword> {
-  return subscribeSampleKeyword(word)
+  const response = await apiClient.post<Keyword>(
+    '/api/tech-feeds/subscriptions',
+    { word },
+  )
+  return response.data
 }
 
-// DELETE /api/tech-feeds/subscriptions/{keywordId} (204)
+// DELETE /api/tech-feeds/subscriptions/{keywordId}. 로그인이 필요하다. 구독이 없어도 204 (성공)
 export async function deleteTechFeedSubscription(
   keywordId: number,
 ): Promise<void> {
-  unsubscribeSampleKeyword(keywordId)
+  await apiClient.delete(`/api/tech-feeds/subscriptions/${keywordId}`)
 }
 
 // 구독한 키워드 하나의 블록: 최신 글 몇 개 + 전체 글 수. 구독한 글 파일에 키워드마다 배열 하나로 보인다
@@ -122,20 +150,29 @@ export type TechFeedSubscribedBlock = {
   articles: TechFeedSubscribedArticle[]
 }
 
-// ※ 아래 두 API는 아직 백엔드에 없다. 지금 백엔드(GET /api/tech-feeds/subscriptions/articles)는
-//   HN 글(HnItemResponse)을 키워드 구분 없이 섞어서 준다. GeekNews 글도 넣고 키워드별로 나눠 주도록 바꿔야 한다
-// GET /api/tech-feeds/subscriptions/blocks (예정). 구독한 키워드마다 최신 글 5개와 전체 글 수, 키워드 목록 순서대로
+// GET /api/tech-feeds/subscriptions/blocks. 로그인이 필요하다 (비로그인 401).
+// 구독한 키워드마다 최신 글 5개와 전체 글 수를 구독한 순서대로 준다. 구독이 없으면 빈 목록
 export async function getTechFeedSubscribedBlocks(): Promise<
   TechFeedSubscribedBlock[]
 > {
-  return getSampleSubscribedBlocks()
+  const response = await apiClient.get<TechFeedSubscribedBlock[]>(
+    '/api/tech-feeds/subscriptions/blocks',
+  )
+  return response.data
 }
 
-// GET /api/tech-feeds/subscriptions/{keywordId}/articles?cursor= (예정). 한 키워드의 글 전체, 최신순으로 20개씩.
-// 변수 이름에 마우스를 올리면 뜨는 창이 스크롤할 때마다 부른다
+// GET /api/tech-feeds/subscriptions/{keywordId}/articles?cursor=. 로그인이 필요하다.
+// 한 키워드의 글 전체를 최신순으로 20개씩 준다 (블록의 5개 포함). 구독하지 않은 키워드면 404.
+// 변수 이름에 마우스를 올리면 뜨는 창이 스크롤할 때마다 부른다.
+// cursor: 첫 페이지는 비우고, 다음 페이지는 앞 응답의 nextCursor를 그대로 넣는다
 export async function getTechFeedKeywordArticles(
   keywordId: number,
   cursor?: string,
 ): Promise<CursorResponse<TechFeedSubscribedArticle>> {
-  return getSampleKeywordArticlesPage(keywordId, cursor)
+  const response = await apiClient.get<
+    CursorResponse<TechFeedSubscribedArticle>
+  >(`/api/tech-feeds/subscriptions/${keywordId}/articles`, {
+    params: { cursor },
+  })
+  return response.data
 }

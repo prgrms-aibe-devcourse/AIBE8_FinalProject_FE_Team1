@@ -1,8 +1,8 @@
 import type { CursorResponse } from '../../api/cursorResponse'
-import type { GeekNewsArticle, HackerNewsItem } from '../../api/techFeed'
+import type { GeekNewsArticle } from '../../api/techFeed'
 
-// 백엔드 테크 피드 API를 연결하기 전까지 화면에 보여줄 샘플 데이터.
-// api/techFeed.ts가 서버 대신 이 파일의 함수를 부른다. 서버와 같은 모양으로 돌려준다
+// 백엔드 GeekNews 글 목록 API(#329)를 연결하기 전까지 화면에 보여줄 샘플 데이터.
+// api/techFeed.ts의 getGeekNewsArticles가 서버 대신 이 파일의 함수를 부른다. 서버와 같은 모양으로 돌려준다
 // 글은 모두 예시다
 
 // 한 번에 주는 GeekNews 글 수 (API 명세서 목록 공통 규칙)
@@ -37,7 +37,7 @@ const SAMPLE_GEEKNEWS_TOPICS = [
 const SAMPLE_GEEKNEWS_COUNT = 30
 
 // 앞에 있는 글일수록 최신이다 (toSampleDate). 5시간 간격이라 30개가 7일 안에 들어간다
-export const SAMPLE_GEEKNEWS: GeekNewsArticle[] = Array.from(
+const SAMPLE_GEEKNEWS: GeekNewsArticle[] = Array.from(
   { length: SAMPLE_GEEKNEWS_COUNT },
   (_, index) => {
     const [title, content] =
@@ -53,44 +53,6 @@ export const SAMPLE_GEEKNEWS: GeekNewsArticle[] = Array.from(
   },
 )
 
-// 샘플 HN 글 제목. 'Ask HN'으로 시작하는 글은 원문이 없어 link에 토론 링크가 들어간다 (POL-FEED-07)
-const SAMPLE_HACKER_NEWS_TITLES = [
-  'Show HN: A tiny SQLite search engine',
-  'Ask HN: What are you working on this month?',
-  'The hidden cost of microservices',
-  'Rust in the Linux kernel, one year later',
-  'Why we moved back to a monolith',
-]
-
-// 인기글 10개, 최신글 30개 (POL-FEED-04)
-const SAMPLE_TOP_COUNT = 10
-const SAMPLE_LATEST_COUNT = 30
-
-// HN 글 하나를 만든다. 글 번호(hnId)로 토론 링크를 만든다
-function toSampleHackerNewsItem(index: number, hnId: number): HackerNewsItem {
-  const title =
-    SAMPLE_HACKER_NEWS_TITLES[index % SAMPLE_HACKER_NEWS_TITLES.length]
-  const discussionLink = `https://news.ycombinator.com/item?id=${hnId}`
-  const isAskHn = title.startsWith('Ask HN')
-  return {
-    hnId,
-    title: `[sample] ${title} ${index + 1}`,
-    link: isAskHn ? discussionLink : `https://example.com/hn-sample-${hnId}`,
-    discussionLink: isAskHn ? null : discussionLink,
-    date: toSampleDate(index, 1),
-  }
-}
-
-export const SAMPLE_HACKER_NEWS_TOP: HackerNewsItem[] = Array.from(
-  { length: SAMPLE_TOP_COUNT },
-  (_, index) => toSampleHackerNewsItem(index, 42000000 + index),
-)
-
-export const SAMPLE_HACKER_NEWS_LATEST: HackerNewsItem[] = Array.from(
-  { length: SAMPLE_LATEST_COUNT },
-  (_, index) => toSampleHackerNewsItem(index, 42100000 + index),
-)
-
 // GeekNews 글 목록과 같은 모양. 샘플에서는 커서를 "몇 번째 글부터"인 숫자 글자로 쓴다
 // (서버는 다른 값을 주지만, 화면은 커서를 해석하지 않고 그대로 돌려보내므로 상관없다)
 export function getSampleGeekNewsPage(
@@ -101,14 +63,6 @@ export function getSampleGeekNewsPage(
   const end = start + items.length
   const hasNext = end < SAMPLE_GEEKNEWS.length
   return { items, nextCursor: hasNext ? String(end) : null, hasNext }
-}
-
-export function getSampleHackerNewsTop(): HackerNewsItem[] {
-  return SAMPLE_HACKER_NEWS_TOP
-}
-
-export function getSampleHackerNewsLatest(): HackerNewsItem[] {
-  return SAMPLE_HACKER_NEWS_LATEST
 }
 
 // index번째 글의 시각. hoursApart시간씩 거꾸로 간다

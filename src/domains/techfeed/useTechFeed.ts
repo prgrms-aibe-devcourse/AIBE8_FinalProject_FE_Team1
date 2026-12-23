@@ -14,7 +14,7 @@ const EMPTY_HACKER_NEWS: HackerNewsItems = { top: [], latest: [] }
 
 // 화면이 열릴 때 GeekNews 첫 20개와 Hacker News 두 블록을 받아 온다.
 // GeekNews 파일을 끝까지 스크롤하면 loadMoreGeekNews로 다음 20개를 이어 붙인다 (요구사항 FEED-02).
-// HN은 개수가 정해져 있어(인기글 10 · 최신글 30) 더 불러오지 않는다
+// HN은 개수가 정해져 있어(인기글 30 · 최신글 50) 더 불러오지 않는다
 export function useTechFeed() {
   // [React] useState: 불러온 글. 바뀌면 에디터가 다시 그려진다
   const [geekNews, setGeekNews] = useState<GeekNews>(EMPTY_GEEKNEWS)
