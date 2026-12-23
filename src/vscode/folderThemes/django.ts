@@ -92,7 +92,7 @@ export const DJANGO_THEME: FolderStructureThemeDefinition = {
   techBlogFolderPath: 'tech_blog',
   hackerNewsFilePath: 'techfeed/hackernews/hackernews.py',
   geekNewsFilePath: 'techfeed/geeknews/geeknews.py',
-  techFeedKeywordsFilePath: 'techfeed/subscribe/keywords.py',
-  techFeedSubscribedFilePath: 'techfeed/subscribe/subscribed.py',
+  techFeedKeywordsFilePath: 'techfeed/subscription/keywords.py',
+  techFeedSubscribedFilePath: 'techfeed/subscription/subscribed.py',
   toDisguiseCode: toDjangoDisguiseCode,
 }

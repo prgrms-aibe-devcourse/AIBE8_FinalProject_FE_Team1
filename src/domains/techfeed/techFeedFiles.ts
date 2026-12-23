@@ -19,8 +19,8 @@ import {
 
 // 테크 피드 파일은 탐색기의 techfeed 폴더 안에 있다 (요구사항 FEED-01, 서비스 정책 POL-FEED-10).
 //   techfeed/hackernews/hackernews.tsx, techfeed/geeknews/geeknews.tsx  ← 출처별 폴더에 파일 하나씩
-//   techfeed/subscribe/keywords.tsx   ← 구독할 수 있는 키워드 목록. 브레이크포인트로 구독한다
-//   techfeed/subscribe/subscribed.tsx ← 구독한 키워드가 들어간 글 (GeekNews·HN, 최신순)
+//   techfeed/subscription/keywords.tsx   ← 구독할 수 있는 키워드 목록. 브레이크포인트로 구독한다
+//   techfeed/subscription/subscribed.tsx ← 구독한 키워드가 들어간 글 (GeekNews·HN, 최신순)
 // 파일 경로는 폴더 구조 테마마다 달라서 vscode/workspaceLayout.ts가 정한다 (#137)
 
 // 파일 안의 배열 이름. 에디터 위 경로 표시줄(src > techfeed > ko > geeknews.ts > 긱뉴스)에도 보인다
@@ -129,7 +129,7 @@ function toHackerNewsItemFields(item: HackerNewsItem): ArticleField[] {
   return fields
 }
 
-// ─── 구독 (techfeed/subscribe 폴더) ───
+// ─── 구독 (techfeed/subscription 폴더) ───
 
 // 테크 피드 키워드 목록 파일 하나. 뉴스 키워드 파일(news/keywordFile.ts)과 같은 모양
 // - content: 에디터와 터미널 cat에 보일 글
@@ -241,7 +241,7 @@ export function toTechFeedSubscribedFile(
   return toKeywordBlocksFile(blocks, style, {
     emptyComments: [
       '구독한 키워드가 없습니다',
-      'subscribe 폴더의 키워드 파일에서 줄 번호 옆을 눌러 키워드를 구독하세요',
+      'subscription 폴더의 키워드 파일에서 줄 번호 옆을 눌러 키워드를 구독하세요',
     ],
     headerComments: [
       `구독한 키워드 · ${blocks.map((block) => block.word).join(', ')} · 키워드마다 최신 ${TECH_FEED_BLOCK_SIZE}개`,
