@@ -13,12 +13,17 @@ import {
 import {
   GEEKNEWS_VARIABLE_NAME,
   HACKER_NEWS_TOP_VARIABLE_NAME,
+  TECH_FEED_ARTICLE_TYPE_NAME,
   TECH_FEED_SUBSCRIBED_VARIABLE_NAME,
+  toKeywordPopoverFields,
   toTechFeedKeywordsFile,
   toTechFeedSubscribedFile,
   type GeekNews,
 } from '../domains/techfeed/techFeedFiles'
-import type { HackerNewsItems } from '../api/techFeed'
+import {
+  getTechFeedKeywordArticles,
+  type HackerNewsItems,
+} from '../api/techFeed'
 import type { KeywordGroup } from '../api/news'
 import { toKeywordFile } from '../domains/news/keywordFile'
 import { toNewsCodeStyle } from '../shared/newsCodeStyles'
@@ -516,6 +521,10 @@ function FileEditor({
           popover={keywordPopover.popover}
           onMouseEnter={keywordPopover.enterPopover}
           onMouseLeave={keywordPopover.leavePopover}
+          // 테크 피드 글을 20개씩 받고, 창 안에서는 { title, link, discussion?, content?, source, date } 모양으로 보인다
+          loadPage={getTechFeedKeywordArticles}
+          toFields={toKeywordPopoverFields}
+          typeName={TECH_FEED_ARTICLE_TYPE_NAME}
         />
       )}
     </>
