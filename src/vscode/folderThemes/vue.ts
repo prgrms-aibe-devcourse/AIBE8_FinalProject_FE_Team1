@@ -55,20 +55,6 @@ export default defineConfig({
 `,
   },
   {
-    path: 'README.md',
-    content: `# Dashboard
-
-사내 지표 대시보드 (Vue 3 + Vite).
-
-## 실행
-
-\`\`\`bash
-npm install
-npm run dev
-\`\`\`
-`,
-  },
-  {
     path: 'src/main.ts',
     content: `import { createApp } from 'vue'
 import App from './App.vue'

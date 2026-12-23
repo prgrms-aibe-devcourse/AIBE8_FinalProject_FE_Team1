@@ -20,3 +20,34 @@ button {
   font: inherit;
   color: inherit;
 }
+
+/* VSCode 스크롤바: 화살표 없이 얇은 반투명 회색 막대, 마우스를 올리면 진해진다 (scrollbarSlider 색).
+   스크롤되는 모든 영역이 같이 쓴다. 브라우저 기본 스크롤바는 어두운 테마에서도 흰색이다 */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgb(121 121 121 / 40%);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(100 100 100 / 70%);
+}
+
+::-webkit-scrollbar-thumb:active {
+  background: rgb(191 191 191 / 40%);
+}
+
+/* ::-webkit-scrollbar를 모르는 브라우저(Firefox)용 */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-color: rgb(121 121 121 / 40%) transparent;
+    scrollbar-width: thin;
+  }
+}

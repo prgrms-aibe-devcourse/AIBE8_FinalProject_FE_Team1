@@ -53,17 +53,6 @@ renderDashboard(root)
 setInterval(() => renderDashboard(root), REFRESH_INTERVAL_MS)
 `,
   },
-  {
-    path: 'README.md',
-    content: `# Dashboard
-
-사내 지표 대시보드 (HTML · CSS · JavaScript).
-
-## 실행
-
-\`index.html\`을 브라우저로 연다.
-`,
-  },
 ]
 
 export const VANILLA_THEME: FolderStructureThemeDefinition = {

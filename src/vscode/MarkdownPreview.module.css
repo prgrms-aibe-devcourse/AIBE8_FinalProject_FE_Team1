@@ -64,6 +64,11 @@
   border-collapse: collapse;
 }
 
+/* 단축키·터미널 명령어처럼 소제목(h3) 아래 이어지는 표는 폭을 맞춰 나란히 보이게 한다 */
+.preview h3 ~ table {
+  width: 100%;
+}
+
 .preview th,
 .preview td {
   padding: 8px 16px;
@@ -100,4 +105,68 @@
   background: none;
   font: inherit;
   cursor: pointer;
+}
+
+/* 폴더 구조 블록: 왼쪽은 탐색기 모양 폴더·파일, 오른쪽은 설명 */
+.tree {
+  margin: 0 0 16px;
+  overflow: hidden;
+  border: 1px solid var(--vscode-panel-border);
+  border-radius: 6px;
+}
+
+.treeRoot {
+  padding: 4px 18px;
+  background: var(--vscode-editorWidget-background);
+  color: var(--vscode-descriptionForeground);
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 0.9em;
+}
+
+.treeRow,
+.treeTopFolderRow {
+  display: grid;
+  grid-template-columns: 42% 1fr;
+  min-height: 36px;
+  padding: 0 18px;
+}
+
+.treeTopFolderRow {
+  border-top: 1px solid var(--vscode-panel-border);
+  background: var(--vscode-list-hoverBackground);
+}
+
+.treeName,
+.treeFolderName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.treeFolderName {
+  font-weight: 600;
+}
+
+/* 한 단계 들여쓰기. 줄 높이를 꽉 채워 위아래 줄의 안내선이 이어진다 */
+.treeIndent {
+  flex: none;
+  align-self: stretch;
+  width: 24px;
+  margin-left: 7px;
+  border-left: 1px solid var(--vscode-panel-border);
+}
+
+.treeDescription {
+  align-self: center;
+}
+
+/* 설명 안의 `로그인 필요`는 코드가 아니라 작은 이름표로 보인다 */
+.treeDescription code {
+  margin-left: 6px;
+  border: 1px solid currentcolor;
+  background: none;
+  color: var(--vscode-descriptionForeground);
+  font-family: inherit;
+  font-size: 0.75em;
 }

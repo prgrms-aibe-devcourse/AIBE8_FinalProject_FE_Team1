@@ -32,35 +32,6 @@
   overscroll-behavior: contain;
 }
 
-/* VSCode 스크롤바: 화살표 없이 얇은 반투명 회색 막대, 마우스를 올리면 진해진다 (scrollbarSlider 색) */
-.list::-webkit-scrollbar {
-  width: 10px;
-}
-
-.list::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.list::-webkit-scrollbar-thumb {
-  background: rgb(121 121 121 / 40%);
-}
-
-.list::-webkit-scrollbar-thumb:hover {
-  background: rgb(100 100 100 / 70%);
-}
-
-.list::-webkit-scrollbar-thumb:active {
-  background: rgb(191 191 191 / 40%);
-}
-
-/* ::-webkit-scrollbar를 모르는 브라우저(Firefox)용 */
-@supports not selector(::-webkit-scrollbar) {
-  .list {
-    scrollbar-color: rgb(121 121 121 / 40%) transparent;
-    scrollbar-width: thin;
-  }
-}
-
 .object {
   padding-left: 0;
 }

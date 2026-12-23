@@ -53,15 +53,11 @@ import { useKeywordPopover } from './useKeywordPopover'
 import type { AgentTab } from './SecondarySideBar'
 import { EditorTabs } from './EditorTabs'
 import type { ColorTheme } from './colorThemes'
-import {
-  isFileTab,
-  toWebTab,
-  WELCOME_TAB_ID,
-  type WebPage,
-} from './useEditorTabs'
+import { isFileTab, toWebTab, type WebPage } from './useEditorTabs'
 import { WebPageView } from './WebPageView'
 import { useShortcutFormatter } from './usePlatform'
 import { WelcomePage } from './WelcomePage'
+import { findWelcomeGuide } from './welcomeGuide'
 import { useWorkspaceLayout } from './workspaceLayout'
 import styles from './EditorArea.module.css'
 
@@ -153,6 +149,8 @@ export function EditorArea({
 }: EditorAreaProps) {
   // 보고 있는 탭이 웹 페이지 탭이면 { kind: 'web', page }, 아니면 undefined
   const webTab = toWebTab(activeTabId)
+  // 보고 있는 탭이 도움말 탭이면 그 도움말(개발자용 또는 비개발자용), 아니면 undefined
+  const welcomeGuide = findWelcomeGuide(activeTabId)
   return (
     <section className={styles.editorArea}>
       <EditorTabs
@@ -164,8 +162,14 @@ export function EditorArea({
         onRun={onRun}
         onOpenAgent={onOpenAgent}
       />
-      {activeTabId === WELCOME_TAB_ID && (
-        <WelcomePage onOpenFile={onOpenFile} />
+      {/* [React] welcomeGuide가 있을 때만(도움말 탭) 도움말을 그린다.
+          key가 바뀌면 React가 화면을 새로 만들어서, 다른 도움말로 옮기면 스크롤이 맨 위에서 시작한다 */}
+      {welcomeGuide && (
+        <WelcomePage
+          key={activeTabId}
+          guide={welcomeGuide}
+          onOpenFile={onOpenFile}
+        />
       )}
       {/* [React] webTab이 있을 때만(웹 페이지 탭) 게임 화면을 그린다 */}
       {webTab && (

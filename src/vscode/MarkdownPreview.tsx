@@ -3,7 +3,10 @@ import {
   parseMarkdown,
   type InlinePart,
   type MarkdownBlock,
+  type TreeRow,
 } from './markdownBlocks'
+import { FileIcon } from './FileIcon'
+import { getNodeName } from './useExplorerTree'
 import styles from './MarkdownPreview.module.css'
 
 // 링크 주소가 이 표시로 시작하면 웹 페이지가 아니라 에디터에 파일을 연다. 예) [열기](open:src/news/ai.tsx)
@@ -18,7 +21,7 @@ type MarkdownPreviewProps = {
 }
 
 // VSCode 마크다운 미리보기(Markdown: Open Preview)처럼 .md 글을 제목·목록·표로 그린다 (#201).
-// Welcome.md 도움말 탭이 쓴다
+// 도움말 탭(Welcome.md·Welcome-easy.md)이 쓴다
 export function MarkdownPreview({
   markdown,
   onOpenFile,
@@ -93,7 +96,52 @@ function Block({ block, onOpenFile }: BlockProps) {
           </tbody>
         </table>
       )
+    case 'tree':
+      return (
+        <div className={styles.tree}>
+          <div className={styles.treeRoot}>{block.rootPath}</div>
+          {block.rows.map((row, index) => (
+            <TreeRowView key={index} row={row} onOpenFile={onOpenFile} />
+          ))}
+        </div>
+      )
   }
+}
+
+type TreeRowViewProps = {
+  row: TreeRow
+  onOpenFile: (path: string) => void
+}
+
+// 폴더 구조 블록의 한 줄: 왼쪽은 아이콘 + 폴더·파일 이름, 오른쪽은 설명. Block의 'tree'가 줄마다 하나씩 그린다
+function TreeRowView({ row, onOpenFile }: TreeRowViewProps) {
+  const isFolder = row.name.endsWith('/')
+  // 파일 줄의 이름은 링크([ai.tsx](open:...))다. 링크가 아닌 줄('… 외 6개')은 아이콘 없이 글자만 보인다
+  const [firstPart] = parseInline(row.name)
+  const fileName =
+    firstPart.kind === 'link' ? getNodeName(firstPart.text) : undefined
+  // 맨 위 폴더 줄은 배경색으로 묶음의 시작을 보여 준다
+  const isTopFolder = isFolder && row.depth === 0
+
+  return (
+    <div className={isTopFolder ? styles.treeTopFolderRow : styles.treeRow}>
+      <div className={isFolder ? styles.treeFolderName : styles.treeName}>
+        {/* [React] Array.from으로 깊이만큼 칸을 만든다. 칸마다 탐색기처럼 세로 안내선을 하나 그린다 */}
+        {Array.from({ length: row.depth }, (_, index) => (
+          <span key={index} className={styles.treeIndent} />
+        ))}
+        {/* [React] 조건부 렌더링: 폴더면 폴더 아이콘, 파일이면 파일 아이콘, 둘 다 아니면 아무것도 안 그린다 */}
+        {isFolder && <i className="codicon codicon-folder-opened" />}
+        {fileName !== undefined && <FileIcon fileName={fileName} />}
+        <span>
+          <InlineText text={row.name} onOpenFile={onOpenFile} />
+        </span>
+      </div>
+      <div className={styles.treeDescription}>
+        <InlineText text={row.description} onOpenFile={onOpenFile} />
+      </div>
+    </div>
+  )
 }
 
 type InlineTextProps = {

@@ -19,6 +19,8 @@ type TitleBarProps = {
   onNewTerminal: () => void
   // 메뉴 Help → Welcome (도움말) 탭 열기
   onOpenWelcome: () => void
+  // 메뉴 Help → Welcome (비개발자용) 탭 열기
+  onOpenEasyWelcome: () => void
   // 메뉴 Run → 서비스 소개·후원 창
   onRun: () => void
   // 메뉴 Help → 이용약관 / 개인정보처리방침
@@ -50,6 +52,7 @@ export function TitleBar({
   onOpenCommandPalette,
   onNewTerminal,
   onOpenWelcome,
+  onOpenEasyWelcome,
   onRun,
   onOpenTermsOfService,
   onOpenPrivacyPolicy,
@@ -63,6 +66,7 @@ export function TitleBar({
     {
       onNewTerminal,
       onOpenWelcome,
+      onOpenEasyWelcome,
       onRun,
       onOpenTermsOfService,
       onOpenPrivacyPolicy,

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { TechBlogCompany } from '../domains/blog/techBlogFile'
 import type { NewsCategory } from '../domains/news/useNewsCategories'
+import { EASY_README_PATH, README_PATH } from './workspaceFiles'
 import type { WorkspaceLayout } from './workspaceLayout'
 
 export type ExplorerNodeKind = 'file' | 'folder'
@@ -37,6 +38,9 @@ function toBuiltInNodes(
     }
   })
   const otherFilePaths = [
+    // 도움말 파일 (개발자용·비개발자용)
+    README_PATH,
+    EASY_README_PATH,
     ...layout.projectFiles.map((file) => file.path),
     ...companies.map(layout.techBlogFilePath),
     layout.hackerNewsFilePath,

@@ -46,20 +46,6 @@ const PROJECT_FILES: ProjectFile[] = [
 `,
   },
   {
-    path: 'README.md',
-    content: `# Dashboard
-
-사내 지표 대시보드.
-
-## 실행
-
-\`\`\`bash
-npm install
-npm run dev
-\`\`\`
-`,
-  },
-  {
     path: 'tsconfig.json',
     content: `{
   "files": [],
