@@ -30,7 +30,7 @@ function toHelpLines(catalog: ForgeCatalog) {
     '#    Upgrade to v2     +20에서 각성 (다음 희귀도로)',
     '#    Set as default    대표 무기 (결투·랭킹에 나간다)',
     `#    일반 무기 첫 +20  종류마다 계정 전투력 +${mastery} (팔아도 남는다)`,
-    '# 4. evaluate()        대표 무기로 결투, 이기면 크레딧',
+    '# 4. evaluate()        대표 무기로 AI나 친구와 결투, 이기면 크레딧',
     '# 5. leaderboard()     랭킹   6. plot_coverage()  도감 (여러 무기의 모습 모으기)',
   ]
 }

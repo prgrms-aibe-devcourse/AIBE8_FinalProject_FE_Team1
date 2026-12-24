@@ -149,7 +149,7 @@ export function weaponSvg(
     ${!silhouette && legendary && power >= 4 ? sigil(ctx) : ''}
     ${silhouette ? '' : ribbons(ctx, animate, 'back')}
     ${layer('body', art.body, 'w-bob')}
-    ${layer('float', art.float, 'w-bob2')}
+    ${layer('float', art.float, 'w-bob')}
     ${silhouette ? '' : ribbons(ctx, animate, 'front')}
     ${silhouette ? '' : motes(ctx)}
     ${!silhouette && level >= 20 ? sparks(ctx) : ''}

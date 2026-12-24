@@ -3,26 +3,13 @@ import type { EnhanceResult } from '../api/forge'
 import { formatGold, type ForgeState } from '../domains/game/forge/useForge'
 import { toCheckpointName, toLogLine } from './forgeNotebookText'
 import { Code, NotebookCell } from './NotebookCell'
+import { play, SHAKE, type Motion } from './playMotion'
 import styles from './ForgeNotebook.module.css'
 
 // 강화 연출 시간. 서버 응답이 더 빨라도 진행 막대가 이만큼은 찬다
 const TRAIN_MS = 700
 // 진행 막대 칸 수 (tqdm처럼 10칸)
 const PROGRESS_STEPS = 10
-// 버튼에 한 번 재생하는 움직임 (Web Animations API: element.animate)
-type Motion = {
-  keyframes: Keyframe[]
-  options: KeyframeAnimationOptions
-}
-
-const SHAKE: Keyframe[] = [
-  { transform: 'translateX(0)' },
-  { transform: 'translateX(-6px)' },
-  { transform: 'translateX(6px)' },
-  { transform: 'translateX(-6px)' },
-  { transform: 'translateX(6px)' },
-  { transform: 'translateX(0)' },
-]
 
 // 강화 결과마다 다른 움직임: 성공은 초록 물결, 도약은 금빛 큰 물결, 유지는 살짝 밀림, 하락은 노랗게 흔들림, 파괴는 빨갛게 크게 흔들림
 const RESULT_MOTION: Record<EnhanceResult, Motion> = {
@@ -71,17 +58,6 @@ const AWAKEN_MOTION: Motion = {
     { boxShadow: '0 0 0 26px rgba(177, 128, 215, 0)' },
   ],
   options: { duration: 700, easing: 'ease-out' },
-}
-
-// 움직임을 줄이라고 설정한 사람에게는 재생하지 않는다
-function play(element: HTMLElement | null, motion: Motion) {
-  if (
-    element === null ||
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  ) {
-    return
-  }
-  element.animate(motion.keyframes, motion.options)
 }
 
 function wait(ms: number) {

@@ -1,0 +1,135 @@
+/* 결투 전투 화면 (#246) */
+.battle {
+  max-width: 620px;
+  margin: 8px 0 12px;
+  padding: 12px;
+  border: 1px solid var(--vscode-panel-border);
+  border-radius: 6px;
+}
+
+.arena {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.fighter {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.weapon {
+  width: 92px;
+}
+
+/* 상대 무기는 나를 바라보게 좌우를 뒤집는다. 움직임(transform)과 겹치지 않게 안쪽 그림만 */
+.flip > * {
+  transform: scaleX(-1);
+}
+
+.versus {
+  color: var(--vscode-descriptionForeground);
+  font-weight: 700;
+}
+
+.hp {
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--vscode-panel-border);
+}
+
+.hpFill,
+.hpLow {
+  display: block;
+  height: 100%;
+  background: #73c991;
+  transition: width 0.2s;
+}
+
+.hpLow {
+  background: #f14c4c;
+}
+
+.damage {
+  position: absolute;
+  top: 40%;
+  color: #f14c4c;
+  font-weight: 700;
+  font-size: 18px;
+  text-shadow: 0 1px 3px #000;
+  pointer-events: none;
+  animation: battle-damage 0.3s ease-out both;
+}
+
+.strong {
+  color: #e8c77c;
+  font-size: 28px;
+}
+
+@keyframes battle-damage {
+  from {
+    transform: translateY(12px) scale(0.6);
+  }
+
+  to {
+    transform: translateY(-14px) scale(1);
+  }
+}
+
+.log {
+  height: 116px;
+  margin: 10px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.mine {
+  color: var(--vscode-foreground);
+}
+
+.theirs {
+  color: var(--vscode-descriptionForeground);
+}
+
+.result {
+  margin: 8px 0 0;
+  font-weight: 700;
+}
+
+.win {
+  color: #73c991;
+}
+
+.draw {
+  color: var(--vscode-descriptionForeground);
+}
+
+.lose {
+  color: var(--vscode-errorForeground);
+}
+
+.skip {
+  margin-top: 8px;
+  padding: 3px 10px;
+  border: 1px solid var(--vscode-panel-border);
+  border-radius: 3px;
+  background: var(--vscode-button-secondaryBackground);
+  color: var(--vscode-foreground);
+  font: inherit;
+  cursor: pointer;
+}
