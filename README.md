@@ -190,7 +190,8 @@ src/
 | `domains/techfeed` | GeekNews·Hacker News 파일 | 지웅 |
 | `domains/job` | 채용공고 폴더·파일 | 지웅 |
 | `domains/member` | 로그인·회원가입, 마이페이지, 설정 저장 | 영서 |
-| `domains/chat` | 전체 채팅, 1:1 채팅, 친구 | 영서 |
+| `domains/friend` | 친구, 차단 | 영서 |
+| `domains/chat` | 전체 채팅, 1:1 채팅 | 영서 |
 | `domains/community` | 자유게시판, 신고 | 영서 |
 | `domains/game` | 미니게임 | 영서 |
 | `domains/admin` | 게시글·회원 관리 | 영서 |

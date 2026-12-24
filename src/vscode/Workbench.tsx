@@ -5,7 +5,7 @@ import { ActivityBar } from './ActivityBar'
 import { CommandPalette } from './CommandPalette'
 import { EditorArea } from './EditorArea'
 import { ModalEditor } from './ModalEditor'
-import { MyPage } from './MyPage'
+import { MyPage, type MyPageSection } from './MyPage'
 import { SettingsPage, type SettingSection } from './SettingsPage'
 import { COLOR_THEMES, DEFAULT_COLOR_THEME } from './colorThemes'
 import { useColorTheme } from './useColorTheme'
@@ -244,7 +244,8 @@ export function Workbench() {
   // - myPage: 마이페이지
   // undefined면 모달이 닫혀 있다. 한 번에 하나만 열린다
   const [openModal, setOpenModal] = useState<
-    { kind: 'settings'; section: SettingSection } | { kind: 'myPage' }
+    | { kind: 'settings'; section: SettingSection }
+    | { kind: 'myPage'; section: MyPageSection }
   >()
   const openSettings = (section: SettingSection = 'Commonly Used') => {
     setOpenModal({ kind: 'settings', section })
@@ -477,7 +478,12 @@ export function Workbench() {
                   member &&
                   `${member.email} (${SIGN_IN_METHOD_LABELS[member.signInMethod]})`
                 }
-                onOpenMyPage={() => setOpenModal({ kind: 'myPage' })}
+                onOpenMyPage={(section) =>
+                  setOpenModal({
+                    kind: 'myPage',
+                    section: section ?? 'Profile',
+                  })
+                }
                 onOpenSubscribedKeywords={() =>
                   editorTabs.openTab(workspaceLayout.keywordFilePath)
                 }
@@ -662,6 +668,7 @@ export function Workbench() {
               <ModalEditor icon="account" title="My Page" onClose={closeModal}>
                 <MyPage
                   member={member}
+                  initialSection={openModal.section}
                   onNicknameChange={auth.changeNickname}
                   onWithdraw={auth.withdraw}
                 />
