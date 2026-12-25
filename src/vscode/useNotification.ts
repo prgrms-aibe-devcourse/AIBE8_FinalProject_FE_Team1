@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 // 알림이 저절로 사라지기까지 시간
-const NOTIFICATION_HIDE_MS = 5000
+export const NOTIFICATION_HIDE_MS = 5000
 
 // 오른쪽 아래 알림 하나 (#177)
 // - id: 같은 문장을 두 번 띄워도 새 알림으로 보고 사라지는 시간을 다시 센다
