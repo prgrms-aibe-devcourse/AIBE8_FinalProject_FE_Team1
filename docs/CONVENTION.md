@@ -254,7 +254,8 @@ src/
     techfeed/   테크 피드 (GeekNews·Hacker News)
     job/        채용공고
     member/     로그인·회원가입, 마이페이지, 설정 저장
-    chat/       전체 채팅, 1:1 채팅, 친구 (AI agent 창)
+    friend/     친구, 차단 (마이페이지)
+    chat/       전체 채팅, 1:1 채팅 (AI agent 창)
     community/  자유게시판, 신고
     game/       미니게임
     admin/      게시글·회원 관리

@@ -529,6 +529,29 @@
   margin-bottom: 8px;
 }
 
+.friendDuel {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.friendDuel .smallButton {
+  margin-top: 0;
+}
+
+.friendSelect {
+  min-width: 180px;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--vscode-input-border);
+  border-radius: 2px;
+  background: var(--vscode-input-background);
+  color: var(--vscode-foreground);
+  font: inherit;
+}
+
 .evaluate {
   min-width: 260px;
   border: 1px solid #2b8ff0;

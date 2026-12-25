@@ -1,10 +1,14 @@
 import { useState } from 'react'
 import type { Stone } from '../api/game'
-import { LOBBY_GAME } from '../domains/game/omokBattleStore'
+import {
+  LOBBY_GAME,
+  type OmokConnectedElsewhere,
+} from '../domains/game/omokBattleStore'
 import { UNKNOWN_NICKNAME } from '../domains/game/omokRecord'
 import { isStreakShown } from '../domains/game/omokTier'
 import type { OmokBattle } from '../domains/game/useOmokBattle'
 import { OmokBoard } from './OmokBoard'
+import { OmokFriendInvite } from './OmokFriendInvite'
 import { OmokRankingPanel } from './OmokRankingPanel'
 import { OmokRecordPanel } from './OmokRecordPanel'
 import { OmokStreakBadge, OmokTierBadge } from './OmokTierBadge'
@@ -43,7 +47,7 @@ export function OmokLobby({ omok }: OmokLobbyProps) {
           <h1 className={styles.title}>오목 대전</h1>
           <p className={styles.description}>
             로그인한 사람끼리 실시간으로 둡니다. 먼저 들어온 사람이 흑입니다.
-            상대가 없으면 AI와 연습할 수 있습니다.
+            친구를 초대하거나, 상대가 없으면 AI와 연습할 수 있습니다.
           </p>
         </header>
         <div className={styles.layout}>
@@ -107,8 +111,23 @@ function RecordTabs({ omok }: OmokLobbyProps) {
   )
 }
 
-// "대국" 카드 안. 상대를 찾았으면 → 찾는 중이면 → 아니면 [대국 상대 찾기] 순서로 고른다
+// 이 화면이 서버에 연결하지 않을 때의 안내 (#248)
+const CONNECTED_ELSEWHERE_TEXT: Record<OmokConnectedElsewhere, string> = {
+  tab: '다른 탭에서 오목을 사용 중입니다. 그 탭을 닫으면 여기서 둘 수 있습니다.',
+  device:
+    '다른 곳에서 접속해 연결이 끊겼습니다. 여기서 두려면 새로고침해 주세요.',
+}
+
+// "대국" 카드 안. 다른 곳에서 쓰는 중이면 → 상대를 찾았으면 → 찾는 중이면 → 친구의 답을 기다리면 → 아니면 [대국 상대 찾기] 순서로 고른다
 function MatchPanel({ omok }: OmokLobbyProps) {
+  if (omok.connectedElsewhere !== undefined) {
+    return (
+      <p className={styles.caption} role="status">
+        {CONNECTED_ELSEWHERE_TEXT[omok.connectedElsewhere]}
+      </p>
+    )
+  }
+
   // 매칭 직후: 초록 상자 + 기다린 시간(멈춤) + 상대 닉네임
   if (omok.isMatchFoundShown) {
     const opponent =
@@ -120,12 +139,19 @@ function MatchPanel({ omok }: OmokLobbyProps) {
         <div className={`${styles.status} ${styles.found}`} role="status">
           <i className={`codicon codicon-pass-filled ${styles.foundIcon}`} />
           <div className={styles.statusText}>
-            <strong>상대를 찾았습니다</strong>
+            <strong>
+              {omok.opponentFriendId === undefined
+                ? '상대를 찾았습니다'
+                : '친구 대국'}
+            </strong>
             <span>곧 대국이 시작됩니다</span>
           </div>
-          <span className={styles.clock}>
-            {toClockText(omok.waitingSeconds)}
-          </span>
+          {/* [React] &&: 대전 찾기로 기다렸을 때만 기다린 시간을 보여 준다 */}
+          {omok.opponentFriendId === undefined && (
+            <span className={styles.clock}>
+              {toClockText(omok.waitingSeconds)}
+            </span>
+          )}
         </div>
         {/* [React] &&: MATCHED에 상대 정보가 왔을 때만. 상대의 티어·점수·연승(3연승부터)과 내 색을 알려 준다 (#209) */}
         {opponent !== undefined && omok.myStone !== undefined && (
@@ -180,7 +206,38 @@ function MatchPanel({ omok }: OmokLobbyProps) {
     )
   }
 
-  // 기본: 큰 파란 버튼 [대국 상대 찾기] / 그 아래 [AI 대전(연습)]
+  // 친구를 초대한 뒤: 초대가 사라질 때까지 남은 시간 + [초대 취소]
+  if (omok.phase === 'inviting') {
+    return (
+      <>
+        <div className={`${styles.status} ${styles.searching}`} role="status">
+          <div className={styles.statusText}>
+            <strong>
+              {/* 서버가 초대를 전하기 전 잠깐은 친구 이름과 남은 시간이 없다 */}
+              {omok.sentInvite === undefined
+                ? '초대를 보내는 중'
+                : `${omok.sentInvite.friendNickname} 님을 초대했습니다`}
+            </strong>
+            <span>수락하면 바로 대국이 시작됩니다</span>
+          </div>
+          {omok.inviteRemainingSeconds !== undefined && (
+            <span className={styles.clock}>
+              {toClockText(omok.inviteRemainingSeconds)}
+            </span>
+          )}
+        </div>
+        <button
+          type="button"
+          className={styles.cancelButton}
+          onClick={omok.cancelInvite}
+        >
+          초대 취소
+        </button>
+      </>
+    )
+  }
+
+  // 기본: 큰 파란 버튼 [대국 상대 찾기] / 그 아래 [AI 대전(연습)] / 로그인했으면 친구와 두기
   return (
     <>
       <button
@@ -211,6 +268,10 @@ function MatchPanel({ omok }: OmokLobbyProps) {
       {/* [React] &&: 서버 에러나 연결 실패가 있을 때만 */}
       {omok.errorMessage !== '' && (
         <p className={styles.errorMessage}>{omok.errorMessage}</p>
+      )}
+      {/* [React] &&: 내 전적을 받았으면 로그인한 것이다. 비로그인이면 친구 목록을 요청하지 않는다 */}
+      {omok.myRecord !== undefined && (
+        <OmokFriendInvite onInvite={omok.inviteFriend} />
       )}
     </>
   )

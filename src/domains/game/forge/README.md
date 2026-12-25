@@ -17,6 +17,7 @@
 | `pixel.ts`              | 60×90 격자에 점을 찍는 도트 그림 도구 (시안 pixel.js)                                        |
 | `weaponForms.ts`        | 무기마다 모습 5가지를 그리는 함수 `DRAW` (시안 forms.js)                                     |
 | `weaponArt.ts`          | `weaponSvg(code, 단계)`: 도트 그림에 기운·빛줄기를 씌운 SVG 글자 (시안 weapon-art-v2.js)     |
+| `battle.ts`             | 서버가 준 타격값을 전투 장면(친 쪽·체력·운)으로 바꾼다. 재생은 `vscode/ForgeBattle.tsx`      |
 | `useForge.ts`           | 내 정보·무기고·결투 데이터와 버튼 동작 (출석·만들기·강화·팔기·각성·대표 무기·결투)           |
 | `useForgeRanking.ts`    | 무기 랭킹 (오목 랭킹과 같은 `usePagedRanking`)                                               |
 | `useForgeCollection.ts` | 도감                                                                                         |

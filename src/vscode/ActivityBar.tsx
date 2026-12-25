@@ -24,7 +24,7 @@ type ActivityBarProps = {
   // 로그인한 회원의 이름과 가입 방식 (예: '개발자 (Google)'). 계정 메뉴 맨 위 줄에 보인다 (비로그인이면 undefined)
   accountName: string | undefined
   // 마이페이지 탭 열기
-  onOpenMyPage: () => void
+  onOpenMyPage: (section?: 'Friends') => void
   // 계정 메뉴 Subscribed Keywords: 키워드 파일(subscription/keywords)을 연다 (#177)
   onOpenSubscribedKeywords: () => void
   // 로그아웃
@@ -186,6 +186,7 @@ export function ActivityBar({
               : getManageMenuItems(shortcut, {
                   onOpenCommandPalette,
                   onOpenSettings,
+                  onOpenMyPage,
                   onSignIn,
                   onSignUp,
                   isSignedIn,
@@ -252,12 +253,15 @@ function getAccountsMenuItems(
       {
         label: actions.accountName,
         submenu: [
-          { label: 'My Page', onSelect: actions.onOpenMyPage },
+          { label: 'My Page', onSelect: () => actions.onOpenMyPage() },
           {
             label: 'Subscribed Keywords',
             onSelect: actions.onOpenSubscribedKeywords,
           },
-          { label: 'Friends' },
+          {
+            label: 'Friends',
+            onSelect: () => actions.onOpenMyPage('Friends'),
+          },
           'separator',
           { label: 'Sign Out', onSelect: actions.onSignOut },
         ],
@@ -275,13 +279,14 @@ function getAccountsMenuItems(
 // 톱니바퀴 메뉴 (와이어프레임 P-06 비로그인 / P-07 로그인). Themes는 메뉴에서 바로 바꾸지 않고 설정 탭의 Appearance로 보낸다.
 // 위쪽(Command Palette·Settings·Themes)은 같고, 맨 아래만 로그인 상태에 따라 바뀐다
 // - 비로그인: Sign In · Sign Up
-// - 로그인: Friends · Sign Out (Friends는 마이페이지 친구 항목(#81)이 생기면 연결한다)
+// - 로그인: Friends · Sign Out (Friends는 마이페이지의 Friends 목차를 연다)
 function getManageMenuItems(
   shortcut: (keys: string) => string,
   actions: Pick<
     ActivityBarProps,
     | 'onOpenCommandPalette'
     | 'onOpenSettings'
+    | 'onOpenMyPage'
     | 'onSignIn'
     | 'onSignUp'
     | 'isSignedIn'
@@ -317,7 +322,10 @@ function getManageMenuItems(
     // [React] ...(조건 ? 배열A : 배열B): 로그인 상태에 맞는 항목 두 개를 목록 끝에 펼쳐 넣는다
     ...(actions.isSignedIn
       ? [
-          { label: 'Friends' },
+          {
+            label: 'Friends',
+            onSelect: () => actions.onOpenMyPage('Friends'),
+          },
           { label: 'Sign Out', onSelect: actions.onSignOut },
         ]
       : [

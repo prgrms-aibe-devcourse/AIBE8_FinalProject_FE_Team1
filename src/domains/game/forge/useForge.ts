@@ -4,6 +4,7 @@ import {
   awakenForgeWeapon,
   createForgeAttendance,
   createForgeDuel,
+  createForgeFriendDuel,
   createForgeWeapon,
   enhanceForgeWeapon,
   getForgeCatalog,
@@ -16,6 +17,7 @@ import {
   type EnhanceResult,
   type ForgeCatalog,
   type ForgeDuel,
+  type ForgeDuelResult,
   type ForgeProfile,
   type ForgeWeapon,
 } from '../../../api/forge'
@@ -297,10 +299,19 @@ export function useForge() {
       addLog({ type: 'lock', weapon: changed })
     })
 
-  // 더미와 결투: 결과를 최근 결투 맨 앞에 붙인다
-  const duel = () =>
+  // 결투: friendId가 있으면 그 친구와, 없으면 AI와 겨룬다.
+  // playBattle은 화면이 전투를 재생하는 함수다. 다 보여 줄 때까지 기다린 뒤 골드·전적·기록을 바꾼다.
+  // 기다리는 동안은 isBusy라 강화·팔기 버튼도 막힌다 (전투 중에 골드가 바뀌면 여기서 옛 골드로 덮어쓰게 된다)
+  const duel = (
+    playBattle: (result: ForgeDuelResult) => Promise<void>,
+    friendId?: number,
+  ) =>
     run(async () => {
-      const result = await createForgeDuel()
+      const result =
+        friendId === undefined
+          ? await createForgeDuel()
+          : await createForgeFriendDuel(friendId)
+      await playBattle(result)
       setDuels((previous) => [result.duel, ...previous])
       setProfile(
         (previous) =>

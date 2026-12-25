@@ -5,7 +5,7 @@ import { ActivityBar } from './ActivityBar'
 import { CommandPalette } from './CommandPalette'
 import { EditorArea } from './EditorArea'
 import { ModalEditor } from './ModalEditor'
-import { MyPage } from './MyPage'
+import { MyPage, type MyPageSection } from './MyPage'
 import { SettingsPage, type SettingSection } from './SettingsPage'
 import { COLOR_THEMES, DEFAULT_COLOR_THEME } from './colorThemes'
 import { useColorTheme } from './useColorTheme'
@@ -40,6 +40,7 @@ import { useNewsCategories } from '../domains/news/useNewsCategories'
 import { useSubscribedNews } from '../domains/news/useSubscribedNews'
 import { useKeywordFile } from '../domains/news/useKeywordFile'
 import { NotificationToast } from './NotificationToast'
+import { OmokInviteToasts } from './OmokInviteToasts'
 import { useNotification } from './useNotification'
 import { useAuth } from '../domains/member/useAuth'
 import { useSignInFlow } from '../domains/member/useSignInFlow'
@@ -49,7 +50,10 @@ import { useSignUpFlow } from '../domains/member/useSignUpFlow'
 import { useTechBlog } from '../domains/blog/useTechBlog'
 import { useTechFeed } from '../domains/techfeed/useTechFeed'
 import { useTechFeedSubscription } from '../domains/techfeed/useTechFeedSubscription'
-import { resetOmokBattle } from '../domains/game/omokBattleStore'
+import {
+  resetOmokBattle,
+  startOmokConnection,
+} from '../domains/game/omokBattleStore'
 import { resetForgeSession } from '../domains/game/forge/forgeSession'
 import {
   PRIVACY_POLICY_TAB_ID,
@@ -138,11 +142,15 @@ export function Workbench() {
   const memberId = member?.id
   // [React] useEffect + [memberId]: 로그인한 회원이 바뀔 때마다(로그아웃·다른 계정 로그인·탈퇴) 오목 대전 연결을 닫고 판을 비운다.
   // 서버는 접속할 때만 회원을 확인해서, 그대로 두면 다음 사람이 이전 회원으로 두게 된다 (#172).
+  // 로그인했으면 바로 다시 연결해서, 오목 화면을 열지 않아도 친구의 초대를 받는다 (#248).
   // 대장간도 이때 내 정보·무기고를 다시 받는다 (#207).
   // 도메인끼리는 서로 import하지 않아서(member → game) 둘을 함께 쓰는 Workbench가 이어 준다
   useEffect(() => {
     resetOmokBattle()
     resetForgeSession()
+    if (memberId !== undefined) {
+      void startOmokConnection()
+    }
   }, [memberId])
   // 구독한 키워드 기사 (KEYWORD-05). 로그인했을 때만 불러오고, 로그인, 로그아웃할 때마다 다시 불러온다
   const subscription = useSubscribedNews(auth.authState.status === 'signedIn')
@@ -244,7 +252,8 @@ export function Workbench() {
   // - myPage: 마이페이지
   // undefined면 모달이 닫혀 있다. 한 번에 하나만 열린다
   const [openModal, setOpenModal] = useState<
-    { kind: 'settings'; section: SettingSection } | { kind: 'myPage' }
+    | { kind: 'settings'; section: SettingSection }
+    | { kind: 'myPage'; section: MyPageSection }
   >()
   const openSettings = (section: SettingSection = 'Commonly Used') => {
     setOpenModal({ kind: 'settings', section })
@@ -477,7 +486,12 @@ export function Workbench() {
                   member &&
                   `${member.email} (${SIGN_IN_METHOD_LABELS[member.signInMethod]})`
                 }
-                onOpenMyPage={() => setOpenModal({ kind: 'myPage' })}
+                onOpenMyPage={(section) =>
+                  setOpenModal({
+                    kind: 'myPage',
+                    section: section ?? 'Profile',
+                  })
+                }
                 onOpenSubscribedKeywords={() =>
                   editorTabs.openTab(workspaceLayout.keywordFilePath)
                 }
@@ -662,6 +676,7 @@ export function Workbench() {
               <ModalEditor icon="account" title="My Page" onClose={closeModal}>
                 <MyPage
                   member={member}
+                  initialSection={openModal.section}
                   onNicknameChange={auth.changeNickname}
                   onWithdraw={auth.withdraw}
                 />
@@ -679,13 +694,24 @@ export function Workbench() {
                 onClose={() => setIsServiceIntroOpen(false)}
               />
             )}
-            {/* [React] 알림이 있을 때만 오른쪽 아래 알림 창을 그린다. 몇 초 뒤 또는 X를 누르면 사라진다 */}
-            {notification.notification && (
-              <NotificationToast
-                notification={notification.notification}
-                onClose={notification.close}
+            {/* 오른쪽 아래 알림들. 여러 개면 위로 쌓인다 */}
+            <div className={styles.notifications}>
+              {/* 오목 초대 알림. 오목이 작은 창에 떠 있으면 거기서 두면 되므로 탭을 열지 않는다 */}
+              <OmokInviteToasts
+                onOpenOmok={() => {
+                  if (gameWindow?.content !== 'omok') {
+                    editorTabs.openTab(toWebTabId('omok'))
+                  }
+                }}
               />
-            )}
+              {/* [React] 알림이 있을 때만 그린다. 몇 초 뒤 또는 X를 누르면 사라진다 */}
+              {notification.notification && (
+                <NotificationToast
+                  notification={notification.notification}
+                  onClose={notification.close}
+                />
+              )}
+            </div>
             <StatusBar
               activeTabId={editorTabs.activeTabId}
               cursorPosition={cursorPosition}

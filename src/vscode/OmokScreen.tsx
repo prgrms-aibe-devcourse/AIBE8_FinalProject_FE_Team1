@@ -133,6 +133,12 @@ export function OmokScreen() {
               <b>{toResultText(game)}</b>
             )}
             <span className={styles.count}>{game.moves.length}수</span>
+            {/* [React] &&: 친구 대국일 때만 */}
+            {omok.opponentFriendId !== undefined && (
+              <span className={styles.count}>
+                친구 대국 · 점수에 반영되지 않음
+              </span>
+            )}
           </div>
           <div className={styles.actions}>
             <button
@@ -151,8 +157,8 @@ export function OmokScreen() {
             >
               {omok.isResignArmed ? '기권할까요?' : '기권'}
             </button>
-            {/* [React] &&: 판이 끝났을 때만 새 대전을 찾거나 AI와 연습할 수 있다.
-                [React] <>...</>: 버튼 두 개를 감싸는 빈 태그. 화면에는 아무것도 더하지 않는다 */}
+            {/* [React] &&: 판이 끝났을 때만 새 대전을 찾거나 AI와 연습하거나, 친구를 초대하는 처음 화면으로 돌아간다.
+                [React] <>...</>: 버튼들을 감싸는 빈 태그. 화면에는 아무것도 더하지 않는다 */}
             {!omok.isPlaying && (
               <>
                 <button
@@ -168,6 +174,13 @@ export function OmokScreen() {
                   onClick={omok.startAiGame}
                 >
                   AI 연습
+                </button>
+                <button
+                  type="button"
+                  className={styles.button}
+                  onClick={omok.leaveGame}
+                >
+                  처음으로
                 </button>
               </>
             )}
@@ -233,6 +246,13 @@ export function OmokScreen() {
                         onClick={omok.startAiGame}
                       >
                         AI 연습
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.button}
+                        onClick={omok.leaveGame}
+                      >
+                        처음으로
                       </button>
                       <button
                         type="button"

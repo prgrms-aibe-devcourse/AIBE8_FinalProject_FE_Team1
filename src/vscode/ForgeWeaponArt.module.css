@@ -26,13 +26,9 @@
 }
 
 /* 아래는 weaponArt.ts가 SVG 안에 붙이는 이름(w2, w-bob …)이라 :global로 쓴다 (디자인 시안 v2 index.html과 같다).
-   본체는 천천히 떠 있고, 떨어진 조각은 다른 박자로 움직인다 */
+   본체와 조각은 같은 박자로 떠 있다. 화살처럼 본체에 붙은 조각도 있어서 박자가 다르면 따로 떠다녀 보인다 (#246) */
 .frame :global(.w2.is-animated .w-bob) {
   animation: forge-bob 3.2s ease-in-out infinite;
-}
-
-.frame :global(.w2.is-animated .w-bob2) {
-  animation: forge-bob2 2.6s ease-in-out infinite;
 }
 
 .frame :global(.w2.is-animated .w-spin) {
@@ -55,16 +51,6 @@
 @keyframes forge-bob {
   50% {
     transform: translateY(-6px);
-  }
-}
-
-@keyframes forge-bob2 {
-  0%,
-  100% {
-    transform: translateY(2px);
-  }
-  50% {
-    transform: translateY(-9px);
   }
 }
 
