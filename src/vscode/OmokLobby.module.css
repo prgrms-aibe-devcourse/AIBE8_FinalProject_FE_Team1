@@ -101,8 +101,8 @@
   transform: scale(0.98);
 }
 
-/* 연습은 보조 버튼 모양으로 두어 [대국 상대 찾기]가 먼저 보이게 한다 */
-.aiButton {
+/* 연습과 친구와 두기는 보조 버튼 모양으로 두어 [대국 상대 찾기]가 먼저 보이게 한다 */
+.subButton {
   width: 100%;
   height: 40px;
   margin-top: 18px;
@@ -114,7 +114,7 @@
   cursor: pointer;
 }
 
-.aiButton:hover {
+.subButton:hover {
   background: var(--vscode-button-secondaryHoverBackground);
 }
 
@@ -149,15 +149,17 @@
   border-radius: 50%;
 }
 
-/* 판의 돌처럼 색 대신 테두리로 구분한다 (#209): 흑은 굵은 실선, 백은 얇은 점선.
+/* 판의 돌처럼 색 대신 테두리로 구분한다 (#209). 어느 쪽이 굵은지는 테마마다 다르다 (theme.css).
    속은 버튼·상자 배경이 비치지 않게 칠한다 (겹친 돌의 뒤쪽 테두리를 가린다) */
 .blackStone {
-  border: 3px solid currentcolor;
+  border: calc(1.5px + 1.5px * var(--omok-black-thick)) var(--omok-black-line)
+    currentcolor;
   background: var(--stone-fill, var(--vscode-editor-background));
 }
 
 .whiteStone {
-  border: 1.5px dashed currentcolor;
+  border: calc(1.5px + 1.5px * var(--omok-white-thick)) var(--omok-white-line)
+    currentcolor;
   background: var(--stone-fill, var(--vscode-editor-background));
 }
 
@@ -283,11 +285,11 @@
 
 /* 작은 돌이라 테두리도 가늘게 */
 .searchingStones .blackStone {
-  border-width: 2px;
+  border-width: calc(1px + 1px * var(--omok-black-thick));
 }
 
 .searchingStones .whiteStone {
-  border-width: 1px;
+  border-width: calc(1px + 1px * var(--omok-white-thick));
 }
 
 .searchingStones .blackStone {
