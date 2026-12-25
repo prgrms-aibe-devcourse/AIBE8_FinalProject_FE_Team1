@@ -1,15 +1,8 @@
-/* VSCode 알림(notifications-toasts)처럼 오른쪽 아래, 상태바 바로 위 */
+/* 알림 하나. 자리는 Workbench의 .notifications가 정한다 */
 .toast {
-  position: fixed;
-  right: 7px;
-  bottom: 29px;
-  /* 게임 창(50)보다 위, 메뉴(100)보다 아래 */
-  z-index: 90;
   display: flex;
   align-items: center;
   gap: 8px;
-  width: 450px;
-  max-width: calc(100vw - 14px);
   padding: 8px 8px 8px 12px;
   border: 1px solid var(--vscode-widget-border);
   border-radius: 4px;

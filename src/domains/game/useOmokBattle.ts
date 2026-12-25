@@ -3,16 +3,18 @@ import type { OmokGame, Position, Stone } from '../../api/game'
 import { isBoolean, useStoredState } from '../../shared/useStoredState'
 import {
   acceptOmokUndo,
+  cancelOmokInvite,
   cancelOmokMatch,
   findOmokMatch,
   getOmokBattleState,
+  inviteOmokFriend,
+  leaveOmokGame,
   type OmokBattleState,
   loadMyOmokRecord,
   placeOmokStone,
   rejectOmokUndo,
   requestOmokUndo,
   resignOmokGame,
-  resumeOmokBattle,
   startOmokAiGame,
   subscribeOmokBattle,
 } from './omokBattleStore'
@@ -24,7 +26,7 @@ const COUNTDOWN_TICK_MS = 250
 const MATCH_FOUND_SHOWN_MS = 1500
 
 // 남은 초. 마감이 없거나 지났으면 0
-function toRemainingSeconds(deadline: string | null, now: number) {
+export function toRemainingSeconds(deadline: string | null, now: number) {
   if (deadline === null) {
     return 0
   }
@@ -77,7 +79,7 @@ function canRequestUndo(game: OmokGame, myStone: string | undefined) {
 export function useOmokBattle() {
   // [React] useSyncExternalStore: React 바깥(omokBattleStore)의 값을 구독한다. 값이 바뀌면 화면을 다시 그린다
   const battle = useSyncExternalStore(subscribeOmokBattle, getOmokBattleState)
-  const { game, myStone, matchedAt } = battle
+  const { game, myStone, matchedAt, memberGeneration, sentInvite } = battle
   // 승패 팝업을 띄울지. [판 보기]를 누르면 닫고 끝난 판을 그대로 본다
   const [isResultOpen, setIsResultOpen] = useState(false)
   // 매칭 직후 "상대를 찾았습니다"를 보여 주는 중인지. 잠깐 뒤 판으로 넘어간다
@@ -102,12 +104,10 @@ export function useOmokBattle() {
 
   const isPlaying = game?.status === 'PLAYING'
 
-  // [React] useEffect + []: 오목 화면이 처음 그려질 때 한 번 내 전적을 받고,
-  // 새로고침 전에 두던 대국이 있으면 이어서 둘 수 있게 서버에 접속한다
+  // [React] useEffect + [memberGeneration]: 오목 화면이 처음 그려질 때와 로그인한 회원이 바뀔 때 내 전적을 받는다
   useEffect(() => {
     void loadMyOmokRecord()
-    resumeOmokBattle()
-  }, [])
+  }, [memberGeneration])
 
   // [React] useEffect + [game]: 판이 바뀔 때마다 실행된다.
   // 내 수든 상대 수든 서버가 보낸 판으로 알게 되므로 소리·결과 팝업도 여기서 정한다
@@ -154,8 +154,9 @@ export function useOmokBattle() {
     return () => clearTimeout(timer)
   }, [isMatchFoundShown])
 
-  // 두는 중에는 남은 시간을, 기다리는 중에는 기다린 시간을 센다
-  const isClockRunning = isPlaying || battle.phase === 'waiting'
+  // 두는 중에는 남은 시간을, 기다리는 중에는 기다린 시간을, 초대한 뒤에는 초대가 사라질 때까지 남은 시간을 센다
+  const isClockRunning =
+    isPlaying || battle.phase === 'waiting' || sentInvite !== undefined
 
   // [React] useEffect + [isClockRunning]: 두는 중·기다리는 중에만 시계를 돌린다. 화면이 사라지거나 멈출 때 clearInterval.
   // 멈춰 있던 시각으로 시간을 크게 그리지 않게, 시계가 시작되면 바로 한 번 시각을 새로 잡는다
@@ -202,6 +203,9 @@ export function useOmokBattle() {
       : undefined,
     // 상대를 기다린 초. 매칭되면 매칭된 시각에서 멈춘다
     waitingSeconds: toWaitingSeconds(battle, now),
+    // 보낸 초대에 친구가 답할 수 있는 남은 초. 아직 전해지지 않았으면 undefined
+    inviteRemainingSeconds:
+      sentInvite && toRemainingSeconds(sentInvite.expiresAt, now),
     isMatchFoundShown,
     // 상대가 나에게 무르기를 요청했는지. 수락·거절 버튼을 띄운다
     hasUndoRequestFromOpponent:
@@ -217,6 +221,9 @@ export function useOmokBattle() {
     findMatch: findOmokMatch,
     startAiGame: startOmokAiGame,
     cancelMatch: cancelOmokMatch,
+    inviteFriend: inviteOmokFriend,
+    cancelInvite: cancelOmokInvite,
+    leaveGame: leaveOmokGame,
     placeStone,
     requestUndo: () => {
       if (canUndo) {
