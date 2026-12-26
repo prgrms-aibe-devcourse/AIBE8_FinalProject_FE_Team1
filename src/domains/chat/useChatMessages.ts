@@ -6,12 +6,13 @@ import {
   type ChatMessage,
 } from '../../api/chat'
 import { toErrorMessage } from '../../api/client'
+import { addChatMessage } from './chatMessageList'
 
 // 익명 전체 채팅의 최신 메시지와 내 익명 이름 (#256, #260). Codex 탭(CodexChat)이 쓴다.
 // - messages: 오래된 순서. 아직 받는 중이면 undefined, 메시지가 없으면 빈 배열
 // - errorMessage: 받지 못했을 때 보여 줄 문장
 // - nickname: 내가 오늘 쓰는 익명 이름. 로그인하지 않았거나 아직 모르면 undefined
-// - sendMessage: 메시지를 보내고 목록 맨 뒤에 붙인다. 실패하면 에러를 던진다
+// - sendMessage: 메시지를 보내고 목록에 넣는다. 실패하면 에러를 던진다
 export function useChatMessages(isSignedIn: boolean) {
   // [React] useState: 값이 바뀌면 이 훅을 쓰는 화면이 다시 그려진다
   const [messages, setMessages] = useState<ChatMessage[]>()
@@ -50,8 +51,8 @@ export function useChatMessages(isSignedIn: boolean) {
 
   const sendMessage = async (content: string) => {
     const sent = await sendChatMessage(content)
-    // [React] set 함수에 함수를 넘기면 응답을 기다리는 동안 바뀐 최신 목록(current)에 붙인다
-    setMessages((current = []) => [...current, sent])
+    // [React] set 함수에 함수를 넘기면 응답을 기다리는 동안 바뀐 최신 목록(current)에 넣는다
+    setMessages((current = []) => addChatMessage(current, sent))
     // 0시가 지나면 이름이 바뀌므로 방금 쓴 이름으로 맞춘다
     setNickname(sent.nickname)
   }
