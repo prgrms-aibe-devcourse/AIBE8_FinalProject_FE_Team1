@@ -38,6 +38,7 @@ export function CodexChat({ isSignedIn }: CodexChatProps) {
     messages,
     errorMessage,
     isConnectionLost,
+    reconnect,
     hasOlder,
     olderErrorMessage,
     loadOlderMessages,
@@ -150,7 +151,7 @@ export function CodexChat({ isSignedIn }: CodexChatProps) {
           </>
         )}
       </div>
-      {isConnectionLost && <ConnectionLost />}
+      {isConnectionLost && <ConnectionLost onReconnect={reconnect} />}
       {/* 로그인 전이거나 메시지 목록을 아직 못 받았으면 잠근다 */}
       <Composer
         isSignedIn={isSignedIn}
@@ -162,14 +163,21 @@ export function CodexChat({ isSignedIn }: CodexChatProps) {
   )
 }
 
+type ConnectionLostProps = {
+  onReconnect: () => void
+}
+
 // 입력창 바로 위의 한 줄 (#267). 목록을 어디까지 올려 두었든 보이도록 목록 밖에 둔다
-function ConnectionLost() {
+function ConnectionLost({ onReconnect }: ConnectionLostProps) {
   return (
     // role="alert": 화면 낭독기가 연결 끊김을 바로 읽는다
-    <p role="alert" className={styles.connectionLost}>
+    <div role="alert" className={styles.connectionLost}>
       <i className="codicon codicon-debug-disconnect" aria-hidden="true" />
       연결 끊김
-    </p>
+      <button type="button" className={styles.linkButton} onClick={onReconnect}>
+        다시 연결
+      </button>
+    </div>
   )
 }
 
@@ -286,7 +294,7 @@ function FailedMessageLine({ message, onResend }: FailedMessageLineProps) {
       </span>
       <button
         type="button"
-        className={styles.resendButton}
+        className={styles.linkButton}
         disabled={isSending}
         onClick={() => void handleResend()}
       >

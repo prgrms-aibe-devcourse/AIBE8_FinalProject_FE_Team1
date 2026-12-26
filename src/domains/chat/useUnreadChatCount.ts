@@ -13,7 +13,7 @@ export function useUnreadChatCount(isChatOpen: boolean): number {
     if (isChatOpen) {
       return
     }
-    const disconnect = connectChat({
+    const { disconnect } = connectChat({
       // 처음 받은 최신 메시지까지는 본 것으로 여기고, 그 뒤에 온 것만 센다
       onLatest: (latest) =>
         setUnread((current) =>

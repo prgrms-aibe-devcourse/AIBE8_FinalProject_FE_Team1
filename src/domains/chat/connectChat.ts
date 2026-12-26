@@ -21,9 +21,16 @@ type ChatListener = {
   onConnectionLostChange?: (isLost: boolean) => void
 }
 
-// 익명 전체 채팅을 받기 시작한다 (#262). 돌려준 함수를 부르면 받기를 멈춘다.
+type ChatConnection = {
+  // 받기를 멈춘다
+  disconnect: () => void
+  // 다음 차례를 기다리지 않고 바로 다시 연결한다. 이미 연결하는 중이면 아무것도 안 한다
+  reconnect: () => void
+}
+
+// 익명 전체 채팅을 받기 시작한다 (#262).
 // 연결이 끊기면 1초, 2초, 4초…로 간격을 늘리며(최대 30초) 다시 연결한다
-export function connectChat(listener: ChatListener): () => void {
+export function connectChat(listener: ChatListener): ChatConnection {
   let isStopped = false
   let failedCount = 0
   let retryTimer: number | undefined
@@ -80,9 +87,18 @@ export function connectChat(listener: ChatListener): () => void {
   })
   connect()
 
-  return () => {
-    isStopped = true
-    window.clearTimeout(retryTimer)
-    socket.close()
+  return {
+    disconnect: () => {
+      isStopped = true
+      window.clearTimeout(retryTimer)
+      socket.close()
+    },
+    reconnect: () => {
+      if (socket.readyState === WebSocket.CLOSED) {
+        // 기다리던 다음 차례를 지우지 않으면 연결이 두 개가 된다
+        window.clearTimeout(retryTimer)
+        connect()
+      }
+    },
   }
 }

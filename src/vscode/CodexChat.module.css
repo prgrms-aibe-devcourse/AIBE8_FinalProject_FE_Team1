@@ -109,7 +109,7 @@
   vertical-align: text-bottom;
 }
 
-.resendButton {
+.linkButton {
   margin-left: 8px;
   padding: 0;
   border: none;
@@ -120,11 +120,11 @@
   cursor: pointer;
 }
 
-.resendButton:hover {
+.linkButton:hover {
   text-decoration: underline;
 }
 
-.resendButton:disabled {
+.linkButton:disabled {
   opacity: 0.5;
   cursor: default;
 }
