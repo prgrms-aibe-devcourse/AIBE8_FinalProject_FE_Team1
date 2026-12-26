@@ -4,7 +4,7 @@ import {
   getMyChatNickname,
   sendChatMessage,
 } from '../../api/chat'
-import { toErrorMessage } from '../../api/client'
+import { toErrorMessage, toErrorResponse } from '../../api/client'
 import {
   addChatMessage,
   addOlderMessages,
@@ -12,23 +12,29 @@ import {
   type ChatHistory,
 } from './chatMessageList'
 import { connectChat } from './connectChat'
+import type { FailedMessage } from './failedMessages'
+
+const FAILED_REASON = '전송 실패'
 
 const EMPTY_HISTORY: ChatHistory = { messages: [], olderCursor: undefined }
 
-// 익명 전체 채팅의 메시지와 내 익명 이름 (#256, #260, #262, #264). Codex 탭(CodexChat)이 쓴다.
+// 익명 전체 채팅의 메시지와 내 익명 이름 (#256, #260, #262, #264, #265). Codex 탭(CodexChat)이 쓴다.
 // - messages: 오래된 순서. 다른 사람의 새 메시지도 실시간으로 들어온다. 아직 받는 중이면 undefined, 메시지가 없으면 빈 배열
 // - errorMessage: 받지 못했을 때 보여 줄 문장
 // - hasOlder: 아직 받지 않은 이전 메시지가 있으면 true
 // - olderErrorMessage: 이전 메시지를 받지 못했을 때 보여 줄 문장
 // - loadOlderMessages: 이전 메시지 50개를 목록 앞에 붙인다. 더 없거나 받는 중이면 아무것도 안 한다
 // - nickname: 내가 오늘 쓰는 익명 이름. 로그인하지 않았거나 아직 모르면 undefined
-// - sendMessage: 메시지를 보내고 목록에 넣는다. 실패하면 에러를 던진다
+// - failedMessages: 서버가 받지 못한 내 메시지. 보낸 순서다
+// - sendMessage: 메시지를 보내고 목록에 넣는다. 서버가 받지 못하면 failedMessages에 넣고, 서버가 거절하면 에러를 던진다
+// - resendMessage: 받지 못한 메시지를 다시 보낸다. 또 실패하면 failedMessages에 그대로 둔다
 export function useChatMessages(isSignedIn: boolean) {
   // [React] useState: 값이 바뀌면 이 훅을 쓰는 화면이 다시 그려진다
   const [history, setHistory] = useState<ChatHistory>()
   const [errorMessage, setErrorMessage] = useState<string>()
   const [olderErrorMessage, setOlderErrorMessage] = useState<string>()
   const [nickname, setNickname] = useState<string>()
+  const [failedMessages, setFailedMessages] = useState<FailedMessage[]>([])
   // [React] useRef: 값이 바뀌어도 화면을 다시 그리지 않는다. 스크롤하는 동안 같은 요청을 두 번 보내지 않게 막는 표시다
   const isLoadingOlderRef = useRef(false)
 
@@ -67,14 +73,16 @@ export function useChatMessages(isSignedIn: boolean) {
       })
       // 이름을 몰라도 메시지는 보낼 수 있어서 실패 문구 대신 자리를 비워 둔다. 메시지를 보내면 이름을 알게 된다
       .catch(() => undefined)
-    // [React] return 함수: 로그아웃하거나 화면이 사라질 때 실행된다. 앞 계정의 이름을 지운다
+    // [React] return 함수: 로그아웃하거나 화면이 사라질 때 실행된다.
+    // 앞 계정의 이름을 지우고, 앞 계정이 쓴 메시지를 다음 계정이 다시 보내지 않게 함께 지운다
     return () => {
       isCancelled = true
       setNickname(undefined)
+      setFailedMessages([])
     }
   }, [isSignedIn])
 
-  const sendMessage = async (content: string) => {
+  const deliverMessage = async (content: string) => {
     const sent = await sendChatMessage(content)
     // [React] set 함수에 함수를 넘기면 응답을 기다리는 동안 바뀐 최신 목록(current)에 넣는다
     setHistory((current = EMPTY_HISTORY) => ({
@@ -83,6 +91,40 @@ export function useChatMessages(isSignedIn: boolean) {
     }))
     // 0시가 지나면 이름이 바뀌므로 방금 쓴 이름으로 맞춘다
     setNickname(sent.nickname)
+  }
+
+  const sendMessage = async (content: string) => {
+    try {
+      await deliverMessage(content)
+    } catch (error) {
+      // 서버의 응답이 있으면 서버가 받고 거절한 것이다 (300자 초과, 도배). 고쳐 쓸 수 있게 입력창에 이유를 보여 준다
+      if (toErrorResponse(error) !== undefined) {
+        throw error
+      }
+      setFailedMessages((current) => [
+        ...current,
+        { key: crypto.randomUUID(), content, reason: FAILED_REASON },
+      ])
+    }
+  }
+
+  const resendMessage = async ({ key, content }: FailedMessage) => {
+    try {
+      await deliverMessage(content)
+      setFailedMessages((current) =>
+        current.filter((message) => message.key !== key),
+      )
+    } catch (error) {
+      const reason =
+        toErrorResponse(error) === undefined
+          ? FAILED_REASON
+          : toErrorMessage(error)
+      setFailedMessages((current) =>
+        current.map((message) =>
+          message.key === key ? { ...message, reason } : message,
+        ),
+      )
+    }
   }
 
   // [React] useCallback + [cursor]: cursor가 바뀔 때만 함수를 새로 만든다.
@@ -114,6 +156,8 @@ export function useChatMessages(isSignedIn: boolean) {
     // 처음 조회가 실패했어도 다시 연결되어 메시지를 받았으면 실패 문구를 감춘다
     errorMessage: history === undefined ? errorMessage : undefined,
     nickname,
+    failedMessages,
     sendMessage,
+    resendMessage,
   }
 }

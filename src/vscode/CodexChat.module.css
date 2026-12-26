@@ -68,7 +68,8 @@
   padding-left: 26px;
 }
 
-.messages li {
+.messages li,
+.failedMessages li {
   margin-bottom: 4px;
   padding-left: 4px;
   /* 한국어는 띄어쓰기에서 줄을 바꾸고, 창보다 긴 주소만 중간에서 끊는다 */
@@ -86,6 +87,46 @@
   margin-left: 4px;
   color: var(--vscode-descriptionForeground);
   font-size: 11px;
+}
+
+/* 번호는 서버에 저장된 메시지에만 붙인다 */
+.failedMessages {
+  margin: 10px 0 8px;
+  padding-left: 26px;
+  list-style: none;
+}
+
+.failedReason {
+  display: inline-block;
+  margin-left: 4px;
+  color: var(--vscode-errorForeground);
+  font-size: 11px;
+}
+
+.failedReason :global(.codicon) {
+  margin-right: 4px;
+  font-size: 12px;
+  vertical-align: text-bottom;
+}
+
+.resendButton {
+  margin-left: 8px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--vscode-textLink-foreground);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.resendButton:hover {
+  text-decoration: underline;
+}
+
+.resendButton:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .empty {
