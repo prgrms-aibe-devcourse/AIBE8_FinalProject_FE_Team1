@@ -343,12 +343,29 @@ function Composer({
   const [isSending, setIsSending] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string>()
   const content = draft.trim()
+  const inputRef = useRef<HTMLInputElement>(null)
+  // 이 입력창을 눌러 로그인 창을 열었으면 true
+  const isSigningInRef = useRef(false)
+
+  const handleSignIn = () => {
+    isSigningInRef.current = true
+    onSignIn()
+  }
+
+  // [React] useEffect + [isSignedIn]: 로그인 상태가 바뀔 때마다 실행된다.
+  // 로그인 창으로 옮겨 간 커서를 입력창으로 되돌려서 로그인하면 바로 쓸 수 있게 한다
+  useEffect(() => {
+    if (isSignedIn && isSigningInRef.current) {
+      isSigningInRef.current = false
+      inputRef.current?.focus()
+    }
+  }, [isSignedIn])
 
   const handleSubmit = async (event: FormEvent) => {
     // 폼을 보낼 때 브라우저가 페이지를 새로 여는 기본 동작을 막는다
     event.preventDefault()
     if (!isSignedIn) {
-      onSignIn()
+      handleSignIn()
       return
     }
     if (content === '' || isSending) {
@@ -383,13 +400,14 @@ function Composer({
       {/* readOnly: 보내는 동안이나 로그인하기 전에 글을 못 쓰게 한다.
           disabled와 달리 커서가 남고, 누르거나 Tab으로 들어올 수 있어서 로그인 창을 열 수 있다 */}
       <input
+        ref={inputRef}
         className={styles.input}
         value={draft}
         placeholder="Ask for follow-up changes"
         aria-label={isSignedIn ? 'Message' : 'Message (sign in to send)'}
         disabled={isLocked}
         readOnly={isSending || !isSignedIn}
-        onClick={isSignedIn ? undefined : onSignIn}
+        onClick={isSignedIn ? undefined : handleSignIn}
         onChange={(event) => setDraft(event.target.value)}
       />
       <div className={styles.composerActions}>
