@@ -3,6 +3,8 @@
   flex: 1;
   flex-direction: column;
   overflow-y: auto;
+  /* 이전 메시지가 앞에 붙을 때 CodexChat이 위치를 맞춘다. 브라우저도 맞추면 두 번 움직인다 */
+  overflow-anchor: none;
   padding: 0 16px 8px;
   line-height: 1.7;
   user-select: text;

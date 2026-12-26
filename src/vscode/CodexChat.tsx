@@ -1,5 +1,6 @@
 import {
   Fragment,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -22,6 +23,9 @@ const QUESTION = 'What is everyone talking about?'
 // 맨 아래에서 이만큼(px) 떨어진 곳까지는 맨 아래를 보고 있다고 여긴다
 const BOTTOM_MARGIN = 40
 
+// 맨 위에서 이만큼(px) 떨어진 곳까지 올라오면 이전 메시지를 불러온다
+const TOP_MARGIN = 200
+
 type CodexChatProps = {
   isSignedIn: boolean
 }
@@ -29,22 +33,55 @@ type CodexChatProps = {
 // AI agent 창의 Codex 탭 내용 (#256). SecondarySideBar가 Codex 탭이 열려 있을 때만 그린다.
 // 익명 전체 채팅이지만 채팅방처럼 보이지 않게 실제 Codex 창의 배치를 따른다
 export function CodexChat({ isSignedIn }: CodexChatProps) {
-  const { messages, errorMessage, nickname, sendMessage } =
-    useChatMessages(isSignedIn)
+  const {
+    messages,
+    errorMessage,
+    hasOlder,
+    olderErrorMessage,
+    loadOlderMessages,
+    nickname,
+    sendMessage,
+  } = useChatMessages(isSignedIn)
   // [React] useRef: 화면의 요소를 직접 가리킨다. 스크롤 위치는 화면에 그리는 값이 아니라서 state로 두지 않는다
   const conversationRef = useRef<HTMLDivElement>(null)
 
   // 맨 아래를 보고 있으면 true. 스크롤할 때마다 바뀌는데 화면에 그리는 값이 아니라서 state 대신 ref에 둔다
   const isAtBottomRef = useRef(true)
 
+  // 이전 메시지가 앞에 붙었는지, 그만큼 목록이 얼마나 길어졌는지 알아내려고 바뀌기 전 값을 담아 둔다
+  const firstIdRef = useRef<number>(undefined)
+  const scrollHeightRef = useRef(0)
+
   // [React] useLayoutEffect: 메시지를 화면에 넣은 직후, 눈에 보이기 전에 실행된다.
-  // 맨 아래를 보고 있을 때만 새 메시지까지 내린다. 위로 올려 옛 메시지를 읽는 중이면 그대로 둔다
+  // 맨 아래를 보고 있을 때만 새 메시지까지 내린다. 위로 올려 옛 메시지를 읽는 중이면 그대로 둔다.
+  // 이전 메시지가 앞에 붙었으면 길어진 만큼 내려서 읽던 메시지를 같은 자리에 둔다
   useLayoutEffect(() => {
     const conversation = conversationRef.current
-    if (conversation !== null && isAtBottomRef.current) {
-      conversation.scrollTop = conversation.scrollHeight
+    const firstId = messages?.[0]?.id
+    if (conversation === null || firstId === undefined) {
+      return
     }
+    const previousFirstId = firstIdRef.current
+    if (isAtBottomRef.current) {
+      conversation.scrollTop = conversation.scrollHeight
+    } else if (previousFirstId !== undefined && firstId < previousFirstId) {
+      conversation.scrollTop +=
+        conversation.scrollHeight - scrollHeightRef.current
+    }
+    firstIdRef.current = firstId
+    scrollHeightRef.current = conversation.scrollHeight
   }, [messages])
+
+  // [React] useEffect + [loadOlderMessages]: 메시지를 받아 다음에 받을 위치가 바뀔 때마다 실행된다.
+  // 창이 길어서 50개로 다 차지 않으면 스크롤할 수 없으므로 찰 때까지 여기서 불러온다
+  useEffect(() => {
+    if (
+      conversationRef.current !== null &&
+      isNearTop(conversationRef.current)
+    ) {
+      void loadOlderMessages()
+    }
+  }, [loadOlderMessages])
 
   const handleScroll = () => {
     const conversation = conversationRef.current
@@ -52,6 +89,11 @@ export function CodexChat({ isSignedIn }: CodexChatProps) {
       const { scrollHeight, scrollTop, clientHeight } = conversation
       isAtBottomRef.current =
         scrollHeight - scrollTop - clientHeight <= BOTTOM_MARGIN
+      // 창 너비가 바뀌면 줄바꿈이 달라져 길이도 바뀌므로 스크롤할 때마다 다시 잰다
+      scrollHeightRef.current = scrollHeight
+      if (isNearTop(conversation)) {
+        void loadOlderMessages()
+      }
     }
   }
 
@@ -78,6 +120,12 @@ export function CodexChat({ isSignedIn }: CodexChatProps) {
               {QUESTION}
             </p>
             <p className={styles.question}>{QUESTION}</p>
+            {messages !== undefined && (
+              <OlderStatus
+                hasOlder={hasOlder}
+                errorMessage={olderErrorMessage}
+              />
+            )}
             <Answer messages={messages} errorMessage={errorMessage} />
           </>
         )}
@@ -93,12 +141,35 @@ export function CodexChat({ isSignedIn }: CodexChatProps) {
   )
 }
 
+function isNearTop(conversation: HTMLDivElement): boolean {
+  return conversation.scrollTop <= TOP_MARGIN
+}
+
 function EmptyConversation() {
   return (
     <div className={styles.empty}>
       <CodexIcon size={44} />
       <p>Chat anonymously with everyone online.</p>
     </div>
+  )
+}
+
+type OlderStatusProps = {
+  hasOlder: boolean
+  // 이전 메시지를 받지 못했을 때의 문장. 실패하지 않았으면 undefined
+  errorMessage: string | undefined
+}
+
+// 메시지 목록 맨 위의 한 줄 (#264). 맨 위까지 올렸을 때만 보인다.
+// 받기 시작할 때 줄이 생기면 화면이 밀리므로 이전 메시지가 있으면 늘 Thinking을 그려 둔다
+function OlderStatus({ hasOlder, errorMessage }: OlderStatusProps) {
+  if (errorMessage !== undefined) {
+    return <p role="alert">{errorMessage}</p>
+  }
+  return hasOlder ? (
+    <p className={styles.status}>Thinking</p>
+  ) : (
+    <p className={styles.dateLine}>이전 메시지가 없습니다</p>
   )
 }
 

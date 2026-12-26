@@ -4,13 +4,14 @@ import {
   toChatMessage,
   type ChatMessage,
 } from '../../api/chat'
+import type { CursorResponse } from '../../api/cursorResponse'
 
 const FIRST_RETRY_DELAY_MS = 1000
 const MAX_RETRY_DELAY_MS = 30_000
 
 type ChatListener = {
   // 조회 API로 최신 메시지를 받았을 때. 처음 열 때와 연결될 때마다 부른다
-  onLatest: (messages: ChatMessage[]) => void
+  onLatest: (page: CursorResponse<ChatMessage>) => void
   // 새 메시지 하나를 실시간으로 받았을 때
   onMessage: (message: ChatMessage) => void
   // 처음 조회가 실패했을 때
@@ -28,7 +29,7 @@ export function connectChat(listener: ChatListener): () => void {
   const loadLatest = async () => {
     const page = await getChatMessages()
     if (!isStopped) {
-      listener.onLatest(page.items)
+      listener.onLatest(page)
     }
   }
 
