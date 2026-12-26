@@ -29,11 +29,13 @@ const TOP_MARGIN = 200
 
 type CodexChatProps = {
   isSignedIn: boolean
+  // 로그인 선택창을 연다
+  onSignIn: () => void
 }
 
 // AI agent 창의 Codex 탭 내용 (#256). SecondarySideBar가 Codex 탭이 열려 있을 때만 그린다.
 // 익명 전체 채팅이지만 채팅방처럼 보이지 않게 실제 Codex 창의 배치를 따른다
-export function CodexChat({ isSignedIn }: CodexChatProps) {
+export function CodexChat({ isSignedIn, onSignIn }: CodexChatProps) {
   const {
     messages,
     errorMessage,
@@ -152,11 +154,12 @@ export function CodexChat({ isSignedIn }: CodexChatProps) {
         )}
       </div>
       {isConnectionLost && <ConnectionLost onReconnect={reconnect} />}
-      {/* 로그인 전이거나 메시지 목록을 아직 못 받았으면 잠근다 */}
+      {/* 로그인했는데 메시지 목록을 아직 못 받았으면 잠근다 */}
       <Composer
         isSignedIn={isSignedIn}
         nickname={nickname}
-        isLocked={!isSignedIn || messages === undefined}
+        isLocked={isSignedIn && messages === undefined}
+        onSignIn={onSignIn}
         onSend={handleSend}
       />
     </>
@@ -322,20 +325,49 @@ type ComposerProps = {
   nickname: string | undefined
   // true면 입력과 보내기를 막는다
   isLocked: boolean
+  // 로그인하지 않고 입력창을 누르면 부른다
+  onSignIn: () => void
   // useChatMessages의 sendMessage. 서버가 거절하면 에러를 던진다
   onSend: (content: string) => Promise<void>
 }
 
 // 메시지 입력창. Enter나 화살표 버튼으로 보낸다
-function Composer({ isSignedIn, nickname, isLocked, onSend }: ComposerProps) {
+function Composer({
+  isSignedIn,
+  nickname,
+  isLocked,
+  onSignIn,
+  onSend,
+}: ComposerProps) {
   const [draft, setDraft] = useState('')
   const [isSending, setIsSending] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string>()
   const content = draft.trim()
+  const inputRef = useRef<HTMLInputElement>(null)
+  // 이 입력창을 눌러 로그인 창을 열었으면 true
+  const isSigningInRef = useRef(false)
+
+  const handleSignIn = () => {
+    isSigningInRef.current = true
+    onSignIn()
+  }
+
+  // [React] useEffect + [isSignedIn]: 로그인 상태가 바뀔 때마다 실행된다.
+  // 로그인 창으로 옮겨 간 커서를 입력창으로 되돌려서 로그인하면 바로 쓸 수 있게 한다
+  useEffect(() => {
+    if (isSignedIn && isSigningInRef.current) {
+      isSigningInRef.current = false
+      inputRef.current?.focus()
+    }
+  }, [isSignedIn])
 
   const handleSubmit = async (event: FormEvent) => {
     // 폼을 보낼 때 브라우저가 페이지를 새로 여는 기본 동작을 막는다
     event.preventDefault()
+    if (!isSignedIn) {
+      handleSignIn()
+      return
+    }
     if (content === '' || isSending) {
       return
     }
@@ -365,14 +397,17 @@ function Composer({ isSignedIn, nickname, isLocked, onSend }: ComposerProps) {
           {errorMessage}
         </p>
       )}
-      {/* readOnly: 보내는 동안 글을 못 고치게 한다. disabled와 달리 커서가 남아서 이어서 쓸 수 있다 */}
+      {/* readOnly: 보내는 동안이나 로그인하기 전에 글을 못 쓰게 한다.
+          disabled와 달리 커서가 남고, 누르거나 Tab으로 들어올 수 있어서 로그인 창을 열 수 있다 */}
       <input
+        ref={inputRef}
         className={styles.input}
         value={draft}
         placeholder="Ask for follow-up changes"
-        aria-label={isLocked ? 'Message (read only)' : 'Message'}
+        aria-label={isSignedIn ? 'Message' : 'Message (sign in to send)'}
         disabled={isLocked}
-        readOnly={isSending}
+        readOnly={isSending || !isSignedIn}
+        onClick={isSignedIn ? undefined : handleSignIn}
         onChange={(event) => setDraft(event.target.value)}
       />
       <div className={styles.composerActions}>
@@ -386,7 +421,8 @@ function Composer({ isSignedIn, nickname, isLocked, onSend }: ComposerProps) {
           type="submit"
           className={styles.sendButton}
           aria-label="Send"
-          disabled={isLocked || isSending || content === ''}
+          // 로그인하기 전에는 켜 둔다. 보내기 버튼이 꺼져 있으면 입력창에서 Enter를 눌러도 폼이 보내지지 않는다
+          disabled={isSignedIn && (isLocked || isSending || content === '')}
         >
           <i className="codicon codicon-arrow-up" />
         </button>
