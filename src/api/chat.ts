@@ -19,3 +19,21 @@ export async function getChatMessages(): Promise<CursorResponse<ChatMessage>> {
   )
   return response.data
 }
+
+// POST /api/chat/messages (BE #349). 로그인해야 부를 수 있다. 저장한 메시지를 돌려받는다.
+// 300자를 넘거나 5초 안에 6번째로 보내면 실패한다
+export async function sendChatMessage(content: string): Promise<ChatMessage> {
+  const response = await apiClient.post<ChatMessage>('/api/chat/messages', {
+    content,
+  })
+  return response.data
+}
+
+// GET /api/chat/nicknames/me (BE #386). 로그인해야 부를 수 있다.
+// 내가 오늘 쓸 익명 이름을 받는다. 아직 메시지를 보내지 않았어도 이름이 있다
+export async function getMyChatNickname(): Promise<string> {
+  const response = await apiClient.get<{ nickname: string }>(
+    '/api/chat/nicknames/me',
+  )
+  return response.data.nickname
+}

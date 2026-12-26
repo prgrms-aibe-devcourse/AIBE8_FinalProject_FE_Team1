@@ -1,5 +1,6 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react'
 import type { ChatMessage } from '../api/chat'
+import { toErrorMessage } from '../api/client'
 import {
   groupChatMessages,
   toDateLines,
@@ -12,10 +13,15 @@ import styles from './CodexChat.module.css'
 // 대화 제목과 첫 질문 자리에 보이는 고정 문구. 실제 메시지가 아니다
 const QUESTION = 'What is everyone talking about?'
 
+type CodexChatProps = {
+  isSignedIn: boolean
+}
+
 // AI agent 창의 Codex 탭 내용 (#256). SecondarySideBar가 Codex 탭이 열려 있을 때만 그린다.
 // 익명 전체 채팅이지만 채팅방처럼 보이지 않게 실제 Codex 창의 배치를 따른다
-export function CodexChat() {
-  const { messages, errorMessage } = useChatMessages()
+export function CodexChat({ isSignedIn }: CodexChatProps) {
+  const { messages, errorMessage, nickname, sendMessage } =
+    useChatMessages(isSignedIn)
   // [React] useRef: 화면의 요소를 직접 가리킨다. 스크롤 위치는 화면에 그리는 값이 아니라서 state로 두지 않는다
   const conversationRef = useRef<HTMLDivElement>(null)
 
@@ -45,7 +51,13 @@ export function CodexChat() {
           </>
         )}
       </div>
-      <LockedComposer />
+      {/* 로그인 전이거나 메시지 목록을 아직 못 받았으면 잠근다 */}
+      <Composer
+        isSignedIn={isSignedIn}
+        nickname={nickname}
+        isLocked={!isSignedIn || messages === undefined}
+        onSend={sendMessage}
+      />
     </>
   )
 }
@@ -67,9 +79,6 @@ type AnswerProps = {
 
 // Codex의 답변 자리. 실패 문구, 받는 중 표시, 메시지 목록 가운데 하나를 그린다
 function Answer({ messages, errorMessage }: AnswerProps) {
-  // [React] useState(함수): 처음 그릴 때 한 번만 실행해 값을 정한다. 다시 그려도 날짜가 바뀌지 않는다
-  const [today] = useState(getKoreaToday)
-
   if (errorMessage !== undefined) {
     // role="alert": 화면 낭독기가 실패 문구를 바로 읽는다
     return <p role="alert">{errorMessage}</p>
@@ -78,7 +87,8 @@ function Answer({ messages, errorMessage }: AnswerProps) {
     return <p className={styles.status}>Thinking</p>
   }
   const groups = groupChatMessages(messages)
-  const dateLines = toDateLines(groups, today)
+  // 0시를 넘겨 메시지를 보내면 오늘이 바뀌므로 그릴 때마다 날짜를 새로 구한다
+  const dateLines = toDateLines(groups, getKoreaToday())
   return (
     <>
       {/* [React] map: 묶음마다 답변 하나를, 그 안에서 메시지마다 한 줄을 그린다.
@@ -128,32 +138,81 @@ function getKoreaToday(): string {
   return new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })
 }
 
-// 입력할 수 없는 입력창. 보내기 API를 아직 연결하지 않아서, 입력을 받으면 보낸 글로 오해할 수 있다
-function LockedComposer() {
+type ComposerProps = {
+  isSignedIn: boolean
+  // 내가 오늘 쓰는 익명 이름. 아직 모르면 undefined
+  nickname: string | undefined
+  // true면 입력과 보내기를 막는다
+  isLocked: boolean
+  // useChatMessages의 sendMessage. 실패하면 에러를 던진다
+  onSend: (content: string) => Promise<void>
+}
+
+// 메시지 입력창. Enter나 화살표 버튼으로 보낸다
+function Composer({ isSignedIn, nickname, isLocked, onSend }: ComposerProps) {
+  const [draft, setDraft] = useState('')
+  const [isSending, setIsSending] = useState(false)
+  const [errorMessage, setErrorMessage] = useState<string>()
+  const content = draft.trim()
+
+  const handleSubmit = async (event: FormEvent) => {
+    // 폼을 보낼 때 브라우저가 페이지를 새로 여는 기본 동작을 막는다
+    event.preventDefault()
+    if (content === '' || isSending) {
+      return
+    }
+    setIsSending(true)
+    setErrorMessage(undefined)
+    try {
+      await onSend(content)
+      setDraft('')
+    } catch (error) {
+      // 쓴 글(draft)은 지우지 않는다. 고치거나 그대로 다시 보낼 수 있다
+      setErrorMessage(toErrorMessage(error))
+    } finally {
+      setIsSending(false)
+    }
+  }
+
   return (
     // title: 마우스를 올리면 보이는 안내. 비활성 input에는 안내가 뜨지 않는 브라우저가 있어 바깥 상자에 둔다
-    <div className={styles.composer} title="Sending messages is coming soon.">
-      {/* [React] disabled: 값을 적지 않으면 true다. 입력과 클릭을 막는다 */}
+    <form
+      className={styles.composer}
+      title={isSignedIn ? undefined : 'Sign in to send messages.'}
+      onSubmit={(event) => void handleSubmit(event)}
+    >
+      {/* [React] 조건 && <태그>: 조건이 참일 때만 그린다 */}
+      {errorMessage !== undefined && (
+        <p role="alert" className={styles.sendError}>
+          {errorMessage}
+        </p>
+      )}
+      {/* readOnly: 보내는 동안 글을 못 고치게 한다. disabled와 달리 커서가 남아서 이어서 쓸 수 있다 */}
       <input
         className={styles.input}
+        value={draft}
         placeholder="Ask for follow-up changes"
-        aria-label="Message (read only)"
-        disabled
+        aria-label={isLocked ? 'Message (read only)' : 'Message'}
+        disabled={isLocked}
+        readOnly={isSending}
+        onChange={(event) => setDraft(event.target.value)}
       />
       <div className={styles.composerActions}>
         {/* 실제 Codex 창의 모양만 흉내 낸 아이콘이라 화면 낭독기에서는 숨긴다 */}
         <i className="codicon codicon-add" aria-hidden="true" />
-        {/* 실제 Codex 창에서 모델 이름이 보이는 자리 */}
-        <span className={styles.accessMode}>Read only</span>
+        {/* 실제 Codex 창에서 모델 이름이 보이는 자리. 로그인하면 내 익명 이름을 적는다 */}
+        <span className={styles.accessMode}>
+          {isSignedIn ? nickname : 'Read only'}
+        </span>
         <button
-          type="button"
+          type="submit"
           className={styles.sendButton}
           aria-label="Send"
-          disabled
+          disabled={isLocked || isSending || content === ''}
         >
           <i className="codicon codicon-arrow-up" />
         </button>
       </div>
-    </div>
+    </form>
   )
 }

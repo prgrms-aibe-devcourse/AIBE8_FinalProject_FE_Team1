@@ -32,6 +32,8 @@ type SecondarySideBarProps = {
   activeTab: AgentTab
   onSelectTab: (tab: AgentTab) => void
   onClose: () => void
+  // 로그인했는지. 로그인해야 Codex 탭에서 메시지를 보낼 수 있다
+  isSignedIn: boolean
 }
 
 // AI agent 창 모양의 채팅. Codex 탭은 CodexChat이 그린다.
@@ -41,6 +43,7 @@ export function SecondarySideBar({
   activeTab,
   onSelectTab,
   onClose,
+  isSignedIn,
 }: SecondarySideBarProps) {
   const [messages, setMessages] = useState<string[]>([])
   const [draft, setDraft] = useState('')
@@ -91,7 +94,7 @@ export function SecondarySideBar({
       {/* [React] 조건 ? A : B — Codex 탭이면 CodexChat을, 아니면 Claude Code 탭 내용을 그린다.
           탭을 바꾸면 CodexChat이 화면에서 사라지고, 돌아오면 처음부터 다시 그려진다 */}
       {activeTab === 'codex' ? (
-        <CodexChat />
+        <CodexChat isSignedIn={isSignedIn} />
       ) : (
         <>
           <div className={styles.messages}>
