@@ -77,9 +77,6 @@ type AnswerProps = {
 
 // Codex의 답변 자리. 실패 문구, 받는 중 표시, 메시지 목록 가운데 하나를 그린다
 function Answer({ messages, errorMessage }: AnswerProps) {
-  // [React] useState(함수): 처음 그릴 때 한 번만 실행해 값을 정한다. 다시 그려도 날짜가 바뀌지 않는다
-  const [today] = useState(getKoreaToday)
-
   if (errorMessage !== undefined) {
     // role="alert": 화면 낭독기가 실패 문구를 바로 읽는다
     return <p role="alert">{errorMessage}</p>
@@ -88,7 +85,8 @@ function Answer({ messages, errorMessage }: AnswerProps) {
     return <p className={styles.status}>Thinking</p>
   }
   const groups = groupChatMessages(messages)
-  const dateLines = toDateLines(groups, today)
+  // 0시를 넘겨 메시지를 보내면 오늘이 바뀌므로 그릴 때마다 날짜를 새로 구한다
+  const dateLines = toDateLines(groups, getKoreaToday())
   return (
     <>
       {/* [React] map: 묶음마다 답변 하나를, 그 안에서 메시지마다 한 줄을 그린다.
