@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ChatMessage } from '../../api/chat'
-import { groupChatMessages, toWorkedForText } from './chatMessageGroups.ts'
+import {
+  groupChatMessages,
+  toDateLines,
+  toWorkedForText,
+} from './chatMessageGroups.ts'
 
 function messageAt(createdAt: string): ChatMessage {
   return { id: 1, nickname: '졸린 자바', content: '안녕하세요', createdAt }
@@ -46,12 +50,11 @@ test('날짜가 바뀌면 간격이 짧아도 나뉜다', () => {
 
 test('걸린 시간을 초와 분과 시간으로 적는다', () => {
   // given
-  const today = '2026-12-26'
   const workedFor = (first: string, last: string) =>
-    toWorkedForText(
-      [messageAt(`${today}T${first}`), messageAt(`${today}T${last}`)],
-      today,
-    )
+    toWorkedForText([
+      messageAt(`2026-12-26T${first}`),
+      messageAt(`2026-12-26T${last}`),
+    ])
 
   // when & then
   assert.equal(workedFor('11:42:00', '11:42:40'), 'Worked for 40s')
@@ -61,14 +64,31 @@ test('걸린 시간을 초와 분과 시간으로 적는다', () => {
 
 test('메시지가 하나면 걸린 시간 대신 a while로 적는다', () => {
   assert.equal(
-    toWorkedForText([messageAt('2026-12-26T20:00:00')], '2026-12-26'),
+    toWorkedForText([messageAt('2026-12-26T20:00:00')]),
     'Worked for a while',
   )
 })
 
-test('오늘이 아닌 묶음에는 날짜를 붙인다', () => {
-  assert.equal(
-    toWorkedForText([messageAt('2026-12-25T23:58:00')], '2026-12-26'),
-    'Worked for a while · 12-25',
+function dateLines(...times: string[]): (string | undefined)[] {
+  return toDateLines(groupChatMessages(times.map(messageAt)), '2026-12-26')
+}
+
+test('날짜 줄은 날짜가 바뀌는 첫 묶음 앞에만 넣는다', () => {
+  assert.deepEqual(
+    dateLines(
+      '2026-12-25T14:00:00',
+      '2026-12-25T16:00:00',
+      '2026-12-26T09:00:00',
+      '2026-12-26T11:00:00',
+    ),
+    ['Dec 25', undefined, 'Dec 26', undefined, undefined],
   )
+})
+
+test('메시지가 모두 오늘 것이면 날짜 줄이 없다', () => {
+  assert.deepEqual(dateLines('2026-12-26T09:00:00'), [undefined, undefined])
+})
+
+test('오늘 메시지가 아직 없으면 맨 아래에 오늘 날짜 줄을 넣는다', () => {
+  assert.deepEqual(dateLines('2026-12-25T23:58:00'), ['Dec 25', 'Dec 26'])
 })
