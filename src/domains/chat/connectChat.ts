@@ -5,6 +5,7 @@ import {
   type ChatMessage,
 } from '../../api/chat'
 import type { CursorResponse } from '../../api/cursorResponse'
+import { isConnectionLost } from './connectionLost'
 
 const FIRST_RETRY_DELAY_MS = 1000
 const MAX_RETRY_DELAY_MS = 30_000
@@ -16,6 +17,8 @@ type ChatListener = {
   onMessage: (message: ChatMessage) => void
   // 처음 조회가 실패했을 때
   onLoadError: (error: unknown) => void
+  // 다시 연결하기에 여러 번 실패하면 true, 다시 연결되면 false를 넘긴다. 연결 상태를 보여 주지 않는 곳은 비운다
+  onConnectionLostChange?: (isLost: boolean) => void
 }
 
 // 익명 전체 채팅을 받기 시작한다 (#262). 돌려준 함수를 부르면 받기를 멈춘다.
@@ -42,6 +45,7 @@ export function connectChat(listener: ChatListener): () => void {
       loadLatest().then(
         () => {
           failedCount = 0
+          listener.onConnectionLostChange?.(false)
         },
         () => opened.close(),
       )
@@ -61,6 +65,9 @@ export function connectChat(listener: ChatListener): () => void {
         MAX_RETRY_DELAY_MS,
       )
       failedCount += 1
+      if (isConnectionLost(failedCount)) {
+        listener.onConnectionLostChange?.(true)
+      }
       retryTimer = window.setTimeout(connect, delay)
     }
   }

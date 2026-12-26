@@ -18,9 +18,10 @@ const FAILED_REASON = '전송 실패'
 
 const EMPTY_HISTORY: ChatHistory = { messages: [], olderCursor: undefined }
 
-// 익명 전체 채팅의 메시지와 내 익명 이름 (#256, #260, #262, #264, #265). Codex 탭(CodexChat)이 쓴다.
+// 익명 전체 채팅의 메시지와 내 익명 이름 (#256, #260, #262, #264, #265, #267). Codex 탭(CodexChat)이 쓴다.
 // - messages: 오래된 순서. 다른 사람의 새 메시지도 실시간으로 들어온다. 아직 받는 중이면 undefined, 메시지가 없으면 빈 배열
 // - errorMessage: 받지 못했을 때 보여 줄 문장
+// - isConnectionLost: 실시간 연결이 끊긴 뒤 다시 연결하기에 3번 연속 실패했으면 true. 그동안에도 자동으로 계속 다시 연결한다
 // - hasOlder: 아직 받지 않은 이전 메시지가 있으면 true
 // - olderErrorMessage: 이전 메시지를 받지 못했을 때 보여 줄 문장
 // - loadOlderMessages: 이전 메시지 50개를 목록 앞에 붙인다. 더 없거나 받는 중이면 아무것도 안 한다
@@ -32,6 +33,7 @@ export function useChatMessages(isSignedIn: boolean) {
   // [React] useState: 값이 바뀌면 이 훅을 쓰는 화면이 다시 그려진다
   const [history, setHistory] = useState<ChatHistory>()
   const [errorMessage, setErrorMessage] = useState<string>()
+  const [isConnectionLost, setIsConnectionLost] = useState(false)
   const [olderErrorMessage, setOlderErrorMessage] = useState<string>()
   const [nickname, setNickname] = useState<string>()
   const [failedMessages, setFailedMessages] = useState<FailedMessage[]>([])
@@ -54,6 +56,7 @@ export function useChatMessages(isSignedIn: boolean) {
             messages: addChatMessage(current.messages, message),
           })),
         onLoadError: (error) => setErrorMessage(toErrorMessage(error)),
+        onConnectionLostChange: setIsConnectionLost,
       }),
     [],
   )
@@ -163,6 +166,7 @@ export function useChatMessages(isSignedIn: boolean) {
 
   return {
     messages: history?.messages,
+    isConnectionLost,
     hasOlder: cursor !== undefined,
     olderErrorMessage,
     loadOlderMessages,
