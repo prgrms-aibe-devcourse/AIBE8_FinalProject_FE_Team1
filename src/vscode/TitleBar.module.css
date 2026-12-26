@@ -135,3 +135,15 @@
   background: #e81123;
   color: #ffffff;
 }
+
+/* 창을 여는 아이콘 오른쪽 위에 배지를 겹친다 */
+.badgedIcon {
+  position: relative;
+  display: flex;
+}
+
+.badgedIcon > :nth-child(2) {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+}

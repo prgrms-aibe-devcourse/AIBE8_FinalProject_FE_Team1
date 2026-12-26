@@ -103,6 +103,7 @@ vscode/Workbench.tsx     받은 뉴스를 탐색기·에디터·시작 화면·C
 | `terminalCommandRegistry.ts` | 등록된 명령어 목록, 입력을 알맞은 명령으로 보내는 실행기, `help`·`clear` |
 | `SecondarySideBar.tsx` | 오른쪽 AI agent 창 (채팅 자리) |
 | `CodexChat.tsx` | AI agent 창의 Codex 탭 내용 (익명 전체 채팅 조회와 이전 메시지 더 보기와 보내기와 다시 보내기와 실시간 받기) |
+| `CountBadge.tsx` | 새로 온 것의 개수를 적는 배지 (Codex 탭과 AI agent 창을 여는 버튼) |
 | `CommandPalette.tsx` | ⌘P 검색창 (cmdk) |
 | `StatusBar.tsx` | 맨 아래 상태바 |
 | `PlaceholderView.tsx` | 아직 기능이 없는 사이드바 화면의 VSCode 모양 |

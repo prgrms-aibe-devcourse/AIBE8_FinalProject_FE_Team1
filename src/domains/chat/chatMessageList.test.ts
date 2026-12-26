@@ -5,6 +5,7 @@ import type { CursorResponse } from '../../api/cursorResponse'
 import {
   addChatMessage,
   addOlderMessages,
+  addUnreadMessages,
   applyLatestMessages,
 } from './chatMessageList.ts'
 
@@ -90,4 +91,13 @@ test('기다리는 동안 목록이 바뀌었으면 늦게 온 이전 메시지�
   const result = addOlderMessages(history, '3', pageOf([1, 2], false))
   // then
   assert.deepEqual(result, history)
+})
+
+test('다시 연결하면서 또 받은 메시지는 읽지 않은 메시지로 한 번만 센다', () => {
+  // given: 5번까지 봤고 실시간으로 6번이 왔다
+  const unread = addUnreadMessages({ seenId: 5, messages: [] }, messagesOf(6))
+  // when: 다시 연결되어 이미 본 4~5번과 6번과 놓친 7번을 함께 받았다
+  const result = addUnreadMessages(unread, messagesOf(4, 5, 6, 7))
+  // then
+  assert.deepEqual(idsOf(result.messages), [6, 7])
 })
