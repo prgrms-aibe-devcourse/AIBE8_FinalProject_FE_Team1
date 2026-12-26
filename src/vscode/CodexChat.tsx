@@ -37,6 +37,8 @@ export function CodexChat({ isSignedIn }: CodexChatProps) {
   const {
     messages,
     errorMessage,
+    isConnectionLost,
+    reconnect,
     hasOlder,
     olderErrorMessage,
     loadOlderMessages,
@@ -77,7 +79,8 @@ export function CodexChat({ isSignedIn }: CodexChatProps) {
     }
     firstIdRef.current = firstId
     scrollHeightRef.current = conversation.scrollHeight
-  }, [messages, failedMessages])
+    // isConnectionLost: 연결 끊김 줄이 생기면 목록이 짧아지므로 그때도 맨 아래를 맞춘다
+  }, [messages, failedMessages, isConnectionLost])
 
   // [React] useEffect + [loadOlderMessages]: 메시지를 받아 다음에 받을 위치가 바뀔 때마다 실행된다.
   // 창이 길어서 50개로 다 차지 않으면 스크롤할 수 없으므로 찰 때까지 여기서 불러온다
@@ -148,6 +151,7 @@ export function CodexChat({ isSignedIn }: CodexChatProps) {
           </>
         )}
       </div>
+      {isConnectionLost && <ConnectionLost onReconnect={reconnect} />}
       {/* 로그인 전이거나 메시지 목록을 아직 못 받았으면 잠근다 */}
       <Composer
         isSignedIn={isSignedIn}
@@ -156,6 +160,24 @@ export function CodexChat({ isSignedIn }: CodexChatProps) {
         onSend={handleSend}
       />
     </>
+  )
+}
+
+type ConnectionLostProps = {
+  onReconnect: () => void
+}
+
+// 입력창 바로 위의 한 줄 (#267). 목록을 어디까지 올려 두었든 보이도록 목록 밖에 둔다
+function ConnectionLost({ onReconnect }: ConnectionLostProps) {
+  return (
+    // role="alert": 화면 낭독기가 연결 끊김을 바로 읽는다
+    <div role="alert" className={styles.connectionLost}>
+      <i className="codicon codicon-debug-disconnect" aria-hidden="true" />
+      연결 끊김
+      <button type="button" className={styles.linkButton} onClick={onReconnect}>
+        다시 연결
+      </button>
+    </div>
   )
 }
 
@@ -272,7 +294,7 @@ function FailedMessageLine({ message, onResend }: FailedMessageLineProps) {
       </span>
       <button
         type="button"
-        className={styles.resendButton}
+        className={styles.linkButton}
         disabled={isSending}
         onClick={() => void handleResend()}
       >

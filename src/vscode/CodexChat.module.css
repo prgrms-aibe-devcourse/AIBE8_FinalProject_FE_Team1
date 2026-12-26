@@ -109,7 +109,7 @@
   vertical-align: text-bottom;
 }
 
-.resendButton {
+.linkButton {
   margin-left: 8px;
   padding: 0;
   border: none;
@@ -120,11 +120,11 @@
   cursor: pointer;
 }
 
-.resendButton:hover {
+.linkButton:hover {
   text-decoration: underline;
 }
 
-.resendButton:disabled {
+.linkButton:disabled {
   opacity: 0.5;
   cursor: default;
 }
@@ -133,6 +133,21 @@
   margin: auto;
   color: var(--vscode-descriptionForeground);
   text-align: center;
+}
+
+/* 실패 표시(failedReason)와 같은 색과 글자 크기를 쓴다 */
+.connectionLost {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  margin: 8px 16px 0;
+  color: var(--vscode-errorForeground);
+  font-size: 11px;
+}
+
+.connectionLost :global(.codicon) {
+  font-size: 12px;
 }
 
 .composer {

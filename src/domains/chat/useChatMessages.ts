@@ -18,9 +18,11 @@ const FAILED_REASON = '전송 실패'
 
 const EMPTY_HISTORY: ChatHistory = { messages: [], olderCursor: undefined }
 
-// 익명 전체 채팅의 메시지와 내 익명 이름 (#256, #260, #262, #264, #265). Codex 탭(CodexChat)이 쓴다.
+// 익명 전체 채팅의 메시지와 내 익명 이름 (#256, #260, #262, #264, #265, #267). Codex 탭(CodexChat)이 쓴다.
 // - messages: 오래된 순서. 다른 사람의 새 메시지도 실시간으로 들어온다. 아직 받는 중이면 undefined, 메시지가 없으면 빈 배열
 // - errorMessage: 받지 못했을 때 보여 줄 문장
+// - isConnectionLost: 실시간 연결이 끊긴 뒤 다시 연결하기에 3번 연속 실패했으면 true. 그동안에도 자동으로 계속 다시 연결한다
+// - reconnect: 다음 차례를 기다리지 않고 바로 다시 연결한다
 // - hasOlder: 아직 받지 않은 이전 메시지가 있으면 true
 // - olderErrorMessage: 이전 메시지를 받지 못했을 때 보여 줄 문장
 // - loadOlderMessages: 이전 메시지 50개를 목록 앞에 붙인다. 더 없거나 받는 중이면 아무것도 안 한다
@@ -32,31 +34,36 @@ export function useChatMessages(isSignedIn: boolean) {
   // [React] useState: 값이 바뀌면 이 훅을 쓰는 화면이 다시 그려진다
   const [history, setHistory] = useState<ChatHistory>()
   const [errorMessage, setErrorMessage] = useState<string>()
+  const [isConnectionLost, setIsConnectionLost] = useState(false)
   const [olderErrorMessage, setOlderErrorMessage] = useState<string>()
   const [nickname, setNickname] = useState<string>()
   const [failedMessages, setFailedMessages] = useState<FailedMessage[]>([])
   // [React] useRef: 값이 바뀌어도 화면을 다시 그리지 않는다. 스크롤하는 동안 같은 요청을 두 번 보내지 않게 막는 표시다
   const isLoadingOlderRef = useRef(false)
 
+  // [React] useRef: 다시 연결 버튼이 부를 함수를 담는다. 화면에 그리는 값이 아니라서 state로 두지 않는다
+  const reconnectRef = useRef<() => void>(undefined)
+
   // [React] useEffect + []: 화면이 나타난 뒤 한 번 실행된다.
   // Codex 탭을 열 때마다 CodexChat이 새로 그려지므로 그때마다 다시 연결한다.
-  // connectChat이 돌려준 함수를 그대로 return해서 화면이 사라질 때 연결을 끊는다
-  useEffect(
-    () =>
-      connectChat({
-        onLatest: (latest) =>
-          setHistory((current = EMPTY_HISTORY) =>
-            applyLatestMessages(current, latest),
-          ),
-        onMessage: (message) =>
-          setHistory((current = EMPTY_HISTORY) => ({
-            ...current,
-            messages: addChatMessage(current.messages, message),
-          })),
-        onLoadError: (error) => setErrorMessage(toErrorMessage(error)),
-      }),
-    [],
-  )
+  // disconnect를 return해서 화면이 사라질 때 연결을 끊는다
+  useEffect(() => {
+    const { disconnect, reconnect } = connectChat({
+      onLatest: (latest) =>
+        setHistory((current = EMPTY_HISTORY) =>
+          applyLatestMessages(current, latest),
+        ),
+      onMessage: (message) =>
+        setHistory((current = EMPTY_HISTORY) => ({
+          ...current,
+          messages: addChatMessage(current.messages, message),
+        })),
+      onLoadError: (error) => setErrorMessage(toErrorMessage(error)),
+      onConnectionLostChange: setIsConnectionLost,
+    })
+    reconnectRef.current = reconnect
+    return disconnect
+  }, [])
 
   // [React] useEffect + [isSignedIn]: 처음 그려진 뒤, 그리고 로그인 상태가 바뀔 때마다 실행된다
   useEffect(() => {
@@ -163,6 +170,8 @@ export function useChatMessages(isSignedIn: boolean) {
 
   return {
     messages: history?.messages,
+    isConnectionLost,
+    reconnect: () => reconnectRef.current?.(),
     hasOlder: cursor !== undefined,
     olderErrorMessage,
     loadOlderMessages,
