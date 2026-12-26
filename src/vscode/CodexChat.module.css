@@ -63,6 +63,8 @@
 .messages li {
   margin-bottom: 4px;
   padding-left: 4px;
+  /* 한국어는 띄어쓰기에서 줄을 바꾸고, 창보다 긴 주소만 중간에서 끊는다 */
+  word-break: keep-all;
   overflow-wrap: anywhere;
 }
 
