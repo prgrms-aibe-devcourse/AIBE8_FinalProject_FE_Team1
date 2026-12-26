@@ -1,5 +1,6 @@
 import { apiClient } from './client'
 import type { CursorResponse } from './cursorResponse'
+import { toSocketUrl } from './socketUrl'
 
 // 익명 전체 채팅 메시지 하나 (백엔드 ChatMessageResponse). 보낸 회원 번호는 응답에 없다
 export type ChatMessage = {
@@ -36,4 +37,15 @@ export async function getMyChatNickname(): Promise<string> {
     '/api/chat/nicknames/me',
   )
   return response.data.nickname
+}
+
+// WS /api/public/chat/ws (BE #369). 로그인 없이 연결한다. 받기만 하고 보내기는 sendChatMessage를 쓴다.
+// 새 메시지가 저장될 때마다 연결한 모두에게 온다. 내가 보낸 메시지도 온다
+export function openChatSocket(): WebSocket {
+  return new WebSocket(toSocketUrl('/api/public/chat/ws'))
+}
+
+// 받은 글자를 메시지로 바꾼다. 모양은 조회 API의 메시지와 같다
+export function toChatMessage(data: string): ChatMessage {
+  return JSON.parse(data) as ChatMessage
 }

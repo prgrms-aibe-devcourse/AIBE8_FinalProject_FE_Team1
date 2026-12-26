@@ -1,4 +1,10 @@
-import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react'
+import {
+  Fragment,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react'
 import type { ChatMessage } from '../api/chat'
 import { toErrorMessage } from '../api/client'
 import {
@@ -13,6 +19,9 @@ import styles from './CodexChat.module.css'
 // 대화 제목과 첫 질문 자리에 보이는 고정 문구. 실제 메시지가 아니다
 const QUESTION = 'What is everyone talking about?'
 
+// 맨 아래에서 이만큼(px) 떨어진 곳까지는 맨 아래를 보고 있다고 여긴다
+const BOTTOM_MARGIN = 40
+
 type CodexChatProps = {
   isSignedIn: boolean
 }
@@ -25,19 +34,41 @@ export function CodexChat({ isSignedIn }: CodexChatProps) {
   // [React] useRef: 화면의 요소를 직접 가리킨다. 스크롤 위치는 화면에 그리는 값이 아니라서 state로 두지 않는다
   const conversationRef = useRef<HTMLDivElement>(null)
 
-  // [React] useEffect: 메시지를 받아 화면에 그린 뒤 실행된다.
-  // 가장 새 메시지가 맨 아래에 있어서 끝까지 내린다
-  useEffect(() => {
+  // 맨 아래를 보고 있으면 true. 스크롤할 때마다 바뀌는데 화면에 그리는 값이 아니라서 state 대신 ref에 둔다
+  const isAtBottomRef = useRef(true)
+
+  // [React] useLayoutEffect: 메시지를 화면에 넣은 직후, 눈에 보이기 전에 실행된다.
+  // 맨 아래를 보고 있을 때만 새 메시지까지 내린다. 위로 올려 옛 메시지를 읽는 중이면 그대로 둔다
+  useLayoutEffect(() => {
     const conversation = conversationRef.current
-    if (conversation !== null) {
+    if (conversation !== null && isAtBottomRef.current) {
       conversation.scrollTop = conversation.scrollHeight
     }
   }, [messages])
 
+  const handleScroll = () => {
+    const conversation = conversationRef.current
+    if (conversation !== null) {
+      const { scrollHeight, scrollTop, clientHeight } = conversation
+      isAtBottomRef.current =
+        scrollHeight - scrollTop - clientHeight <= BOTTOM_MARGIN
+    }
+  }
+
+  const handleSend = (content: string) => {
+    // 위로 올려 둔 채 보내도 내가 보낸 메시지가 보이게 맨 아래로 내린다
+    isAtBottomRef.current = true
+    return sendMessage(content)
+  }
+
   return (
     <>
       {/* [React] ref: 이 div를 conversationRef에 담는다 */}
-      <div ref={conversationRef} className={styles.conversation}>
+      <div
+        ref={conversationRef}
+        className={styles.conversation}
+        onScroll={handleScroll}
+      >
         {messages?.length === 0 ? (
           <EmptyConversation />
         ) : (
@@ -56,7 +87,7 @@ export function CodexChat({ isSignedIn }: CodexChatProps) {
         isSignedIn={isSignedIn}
         nickname={nickname}
         isLocked={!isSignedIn || messages === undefined}
-        onSend={sendMessage}
+        onSend={handleSend}
       />
     </>
   )
@@ -87,7 +118,7 @@ function Answer({ messages, errorMessage }: AnswerProps) {
     return <p className={styles.status}>Thinking</p>
   }
   const groups = groupChatMessages(messages)
-  // 0시를 넘겨 메시지를 보내면 오늘이 바뀌므로 그릴 때마다 날짜를 새로 구한다
+  // 0시를 넘겨 메시지를 보내거나 받으면 오늘이 바뀌므로 그릴 때마다 날짜를 새로 구한다
   const dateLines = toDateLines(groups, getKoreaToday())
   return (
     <>
