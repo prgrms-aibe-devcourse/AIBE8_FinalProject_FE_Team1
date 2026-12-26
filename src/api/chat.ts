@@ -28,3 +28,12 @@ export async function sendChatMessage(content: string): Promise<ChatMessage> {
   })
   return response.data
 }
+
+// GET /api/chat/nicknames/me (BE #386). 로그인해야 부를 수 있다.
+// 내가 오늘 쓸 익명 이름을 받는다. 아직 메시지를 보내지 않았어도 이름이 있다
+export async function getMyChatNickname(): Promise<string> {
+  const response = await apiClient.get<{ nickname: string }>(
+    '/api/chat/nicknames/me',
+  )
+  return response.data.nickname
+}

@@ -20,7 +20,8 @@ type CodexChatProps = {
 // AI agent 창의 Codex 탭 내용 (#256). SecondarySideBar가 Codex 탭이 열려 있을 때만 그린다.
 // 익명 전체 채팅이지만 채팅방처럼 보이지 않게 실제 Codex 창의 배치를 따른다
 export function CodexChat({ isSignedIn }: CodexChatProps) {
-  const { messages, errorMessage, sendMessage } = useChatMessages()
+  const { messages, errorMessage, nickname, sendMessage } =
+    useChatMessages(isSignedIn)
   // [React] useRef: 화면의 요소를 직접 가리킨다. 스크롤 위치는 화면에 그리는 값이 아니라서 state로 두지 않는다
   const conversationRef = useRef<HTMLDivElement>(null)
 
@@ -53,6 +54,7 @@ export function CodexChat({ isSignedIn }: CodexChatProps) {
       {/* 로그인 전이거나 메시지 목록을 아직 못 받았으면 잠근다 */}
       <Composer
         isSignedIn={isSignedIn}
+        nickname={nickname}
         isLocked={!isSignedIn || messages === undefined}
         onSend={sendMessage}
       />
@@ -138,6 +140,8 @@ function getKoreaToday(): string {
 
 type ComposerProps = {
   isSignedIn: boolean
+  // 내가 오늘 쓰는 익명 이름. 아직 모르면 undefined
+  nickname: string | undefined
   // true면 입력과 보내기를 막는다
   isLocked: boolean
   // useChatMessages의 sendMessage. 실패하면 에러를 던진다
@@ -145,7 +149,7 @@ type ComposerProps = {
 }
 
 // 메시지 입력창. Enter나 화살표 버튼으로 보낸다
-function Composer({ isSignedIn, isLocked, onSend }: ComposerProps) {
+function Composer({ isSignedIn, nickname, isLocked, onSend }: ComposerProps) {
   const [draft, setDraft] = useState('')
   const [isSending, setIsSending] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string>()
@@ -196,8 +200,10 @@ function Composer({ isSignedIn, isLocked, onSend }: ComposerProps) {
       <div className={styles.composerActions}>
         {/* 실제 Codex 창의 모양만 흉내 낸 아이콘이라 화면 낭독기에서는 숨긴다 */}
         <i className="codicon codicon-add" aria-hidden="true" />
-        {/* 실제 Codex 창에서 모델 이름이 보이는 자리 */}
-        <span className={styles.accessMode}>{!isSignedIn && 'Read only'}</span>
+        {/* 실제 Codex 창에서 모델 이름이 보이는 자리. 로그인하면 내 익명 이름을 적는다 */}
+        <span className={styles.accessMode}>
+          {isSignedIn ? nickname : 'Read only'}
+        </span>
         <button
           type="submit"
           className={styles.sendButton}

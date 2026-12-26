@@ -1,19 +1,22 @@
 import { useEffect, useState } from 'react'
 import {
   getChatMessages,
+  getMyChatNickname,
   sendChatMessage,
   type ChatMessage,
 } from '../../api/chat'
 import { toErrorMessage } from '../../api/client'
 
-// 익명 전체 채팅의 최신 메시지 (#256). Codex 탭(CodexChat)이 쓴다.
+// 익명 전체 채팅의 최신 메시지와 내 익명 이름 (#256, #260). Codex 탭(CodexChat)이 쓴다.
 // - messages: 오래된 순서. 아직 받는 중이면 undefined, 메시지가 없으면 빈 배열
 // - errorMessage: 받지 못했을 때 보여 줄 문장
+// - nickname: 내가 오늘 쓰는 익명 이름. 로그인하지 않았거나 아직 모르면 undefined
 // - sendMessage: 메시지를 보내고 목록 맨 뒤에 붙인다. 실패하면 에러를 던진다
-export function useChatMessages() {
+export function useChatMessages(isSignedIn: boolean) {
   // [React] useState: 값이 바뀌면 이 훅을 쓰는 화면이 다시 그려진다
   const [messages, setMessages] = useState<ChatMessage[]>()
   const [errorMessage, setErrorMessage] = useState<string>()
+  const [nickname, setNickname] = useState<string>()
 
   // [React] useEffect + []: 화면이 나타난 뒤 한 번 실행된다.
   // Codex 탭을 열 때마다 CodexChat이 새로 그려지므로 그때마다 다시 받는다
@@ -23,11 +26,35 @@ export function useChatMessages() {
       .catch((error: unknown) => setErrorMessage(toErrorMessage(error)))
   }, [])
 
+  // [React] useEffect + [isSignedIn]: 처음 그려진 뒤, 그리고 로그인 상태가 바뀔 때마다 실행된다
+  useEffect(() => {
+    if (!isSignedIn) {
+      return
+    }
+    // 이름을 기다리는 사이에 로그아웃했으면 결과를 버린다
+    let isCancelled = false
+    getMyChatNickname()
+      .then((myNickname) => {
+        if (!isCancelled) {
+          setNickname(myNickname)
+        }
+      })
+      // 이름을 몰라도 메시지는 보낼 수 있어서 실패 문구 대신 자리를 비워 둔다. 메시지를 보내면 이름을 알게 된다
+      .catch(() => undefined)
+    // [React] return 함수: 로그아웃하거나 화면이 사라질 때 실행된다. 앞 계정의 이름을 지운다
+    return () => {
+      isCancelled = true
+      setNickname(undefined)
+    }
+  }, [isSignedIn])
+
   const sendMessage = async (content: string) => {
     const sent = await sendChatMessage(content)
     // [React] set 함수에 함수를 넘기면 응답을 기다리는 동안 바뀐 최신 목록(current)에 붙인다
     setMessages((current = []) => [...current, sent])
+    // 0시가 지나면 이름이 바뀌므로 방금 쓴 이름으로 맞춘다
+    setNickname(sent.nickname)
   }
 
-  return { messages, errorMessage, sendMessage }
+  return { messages, errorMessage, nickname, sendMessage }
 }
