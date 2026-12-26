@@ -1,0 +1,432 @@
+import {
+  Fragment,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react'
+import type { ChatMessage } from '../api/chat'
+import { toErrorMessage } from '../api/client'
+import {
+  groupChatMessages,
+  toDateLines,
+  toWorkedForText,
+} from '../domains/chat/chatMessageGroups'
+import type { FailedMessage } from '../domains/chat/failedMessages'
+import { useChatMessages } from '../domains/chat/useChatMessages'
+import { CodexIcon } from './icons/CodexIcon'
+import styles from './CodexChat.module.css'
+
+// 대화 제목과 첫 질문 자리에 보이는 고정 문구. 실제 메시지가 아니다
+const QUESTION = 'What is everyone talking about?'
+
+// 맨 아래에서 이만큼(px) 떨어진 곳까지는 맨 아래를 보고 있다고 여긴다
+const BOTTOM_MARGIN = 40
+
+// 맨 위에서 이만큼(px) 떨어진 곳까지 올라오면 이전 메시지를 불러온다
+const TOP_MARGIN = 200
+
+type CodexChatProps = {
+  isSignedIn: boolean
+  // 로그인 선택창을 연다
+  onSignIn: () => void
+}
+
+// AI agent 창의 Codex 탭 내용 (#256). SecondarySideBar가 Codex 탭이 열려 있을 때만 그린다.
+// 익명 전체 채팅이지만 채팅방처럼 보이지 않게 실제 Codex 창의 배치를 따른다
+export function CodexChat({ isSignedIn, onSignIn }: CodexChatProps) {
+  const {
+    messages,
+    errorMessage,
+    isConnectionLost,
+    reconnect,
+    hasOlder,
+    olderErrorMessage,
+    loadOlderMessages,
+    nickname,
+    failedMessages,
+    sendMessage,
+    resendMessage,
+  } = useChatMessages(isSignedIn)
+  // [React] useRef: 화면의 요소를 직접 가리킨다. 스크롤 위치는 화면에 그리는 값이 아니라서 state로 두지 않는다
+  const conversationRef = useRef<HTMLDivElement>(null)
+
+  // 맨 아래를 보고 있으면 true. 스크롤할 때마다 바뀌는데 화면에 그리는 값이 아니라서 state 대신 ref에 둔다
+  const isAtBottomRef = useRef(true)
+
+  // 이전 메시지가 앞에 붙었는지, 그만큼 목록이 얼마나 길어졌는지 알아내려고 바뀌기 전 값을 담아 둔다
+  const firstIdRef = useRef<number>(undefined)
+  const scrollHeightRef = useRef(0)
+
+  // [React] useLayoutEffect: 메시지를 화면에 넣은 직후, 눈에 보이기 전에 실행된다.
+  // 맨 아래를 보고 있을 때만 새 메시지까지 내린다. 위로 올려 옛 메시지를 읽는 중이면 그대로 둔다.
+  // 이전 메시지가 앞에 붙었으면 길어진 만큼 내려서 읽던 메시지를 같은 자리에 둔다
+  useLayoutEffect(() => {
+    const conversation = conversationRef.current
+    if (conversation === null) {
+      return
+    }
+    const firstId = messages?.[0]?.id
+    const previousFirstId = firstIdRef.current
+    if (isAtBottomRef.current) {
+      conversation.scrollTop = conversation.scrollHeight
+    } else if (
+      firstId !== undefined &&
+      previousFirstId !== undefined &&
+      firstId < previousFirstId
+    ) {
+      conversation.scrollTop +=
+        conversation.scrollHeight - scrollHeightRef.current
+    }
+    firstIdRef.current = firstId
+    scrollHeightRef.current = conversation.scrollHeight
+    // isConnectionLost: 연결 끊김 줄이 생기면 목록이 짧아지므로 그때도 맨 아래를 맞춘다
+  }, [messages, failedMessages, isConnectionLost])
+
+  // [React] useEffect + [loadOlderMessages]: 메시지를 받아 다음에 받을 위치가 바뀔 때마다 실행된다.
+  // 창이 길어서 50개로 다 차지 않으면 스크롤할 수 없으므로 찰 때까지 여기서 불러온다
+  useEffect(() => {
+    if (
+      conversationRef.current !== null &&
+      isNearTop(conversationRef.current)
+    ) {
+      void loadOlderMessages()
+    }
+  }, [loadOlderMessages])
+
+  const handleScroll = () => {
+    const conversation = conversationRef.current
+    if (conversation !== null) {
+      const { scrollHeight, scrollTop, clientHeight } = conversation
+      isAtBottomRef.current =
+        scrollHeight - scrollTop - clientHeight <= BOTTOM_MARGIN
+      // 창 너비가 바뀌면 줄바꿈이 달라져 길이도 바뀌므로 스크롤할 때마다 다시 잰다
+      scrollHeightRef.current = scrollHeight
+      if (isNearTop(conversation)) {
+        void loadOlderMessages()
+      }
+    }
+  }
+
+  const handleSend = (content: string) => {
+    // 위로 올려 둔 채 보내도 내가 보낸 메시지가 보이게 맨 아래로 내린다
+    isAtBottomRef.current = true
+    return sendMessage(content)
+  }
+
+  return (
+    <>
+      {/* [React] ref: 이 div를 conversationRef에 담는다 */}
+      <div
+        ref={conversationRef}
+        className={styles.conversation}
+        onScroll={handleScroll}
+      >
+        {messages?.length === 0 && failedMessages.length === 0 ? (
+          <EmptyConversation />
+        ) : (
+          <>
+            <p className={styles.title}>
+              <i className="codicon codicon-arrow-left" aria-hidden="true" />
+              {QUESTION}
+            </p>
+            <p className={styles.question}>{QUESTION}</p>
+            {messages !== undefined && (
+              <OlderStatus
+                hasOlder={hasOlder}
+                errorMessage={olderErrorMessage}
+              />
+            )}
+            <Answer messages={messages} errorMessage={errorMessage} />
+            {failedMessages.length > 0 && (
+              <ul className={styles.failedMessages}>
+                {failedMessages.map((message) => (
+                  <FailedMessageLine
+                    key={message.key}
+                    message={message}
+                    onResend={resendMessage}
+                  />
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </div>
+      {isConnectionLost && <ConnectionLost onReconnect={reconnect} />}
+      {/* 로그인했는데 메시지 목록을 아직 못 받았으면 잠근다 */}
+      <Composer
+        isSignedIn={isSignedIn}
+        nickname={nickname}
+        isLocked={isSignedIn && messages === undefined}
+        onSignIn={onSignIn}
+        onSend={handleSend}
+      />
+    </>
+  )
+}
+
+type ConnectionLostProps = {
+  onReconnect: () => void
+}
+
+// 입력창 바로 위의 한 줄 (#267). 목록을 어디까지 올려 두었든 보이도록 목록 밖에 둔다
+function ConnectionLost({ onReconnect }: ConnectionLostProps) {
+  return (
+    // role="alert": 화면 낭독기가 연결 끊김을 바로 읽는다
+    <div role="alert" className={styles.connectionLost}>
+      <i className="codicon codicon-debug-disconnect" aria-hidden="true" />
+      연결 끊김
+      <button type="button" className={styles.linkButton} onClick={onReconnect}>
+        다시 연결
+      </button>
+    </div>
+  )
+}
+
+function isNearTop(conversation: HTMLDivElement): boolean {
+  return conversation.scrollTop <= TOP_MARGIN
+}
+
+function EmptyConversation() {
+  return (
+    <div className={styles.empty}>
+      <CodexIcon size={44} />
+      <p>Chat anonymously with everyone online.</p>
+    </div>
+  )
+}
+
+type OlderStatusProps = {
+  hasOlder: boolean
+  // 이전 메시지를 받지 못했을 때의 문장. 실패하지 않았으면 undefined
+  errorMessage: string | undefined
+}
+
+// 메시지 목록 맨 위의 한 줄 (#264). 맨 위까지 올렸을 때만 보인다.
+// 받기 시작할 때 줄이 생기면 화면이 밀리므로 이전 메시지가 있으면 늘 Thinking을 그려 둔다
+function OlderStatus({ hasOlder, errorMessage }: OlderStatusProps) {
+  if (errorMessage !== undefined) {
+    return <p role="alert">{errorMessage}</p>
+  }
+  return hasOlder ? (
+    <p className={styles.status}>Thinking</p>
+  ) : (
+    <p className={styles.dateLine}>이전 메시지가 없습니다</p>
+  )
+}
+
+type AnswerProps = {
+  // useChatMessages가 준 값. 받는 중이면 undefined
+  messages: ChatMessage[] | undefined
+  errorMessage: string | undefined
+}
+
+// Codex의 답변 자리. 실패 문구, 받는 중 표시, 메시지 목록 가운데 하나를 그린다
+function Answer({ messages, errorMessage }: AnswerProps) {
+  if (errorMessage !== undefined) {
+    // role="alert": 화면 낭독기가 실패 문구를 바로 읽는다
+    return <p role="alert">{errorMessage}</p>
+  }
+  if (messages === undefined) {
+    return <p className={styles.status}>Thinking</p>
+  }
+  const groups = groupChatMessages(messages)
+  // 0시를 넘겨 메시지를 보내거나 받으면 오늘이 바뀌므로 그릴 때마다 날짜를 새로 구한다
+  const dateLines = toDateLines(groups, getKoreaToday())
+  return (
+    <>
+      {/* [React] map: 묶음마다 답변 하나를, 그 안에서 메시지마다 한 줄을 그린다.
+          key는 React가 항목을 구분하는 값이다 */}
+      {groups.map((group, index) => (
+        // [React] Fragment: 화면에 태그를 더하지 않고 날짜 줄과 답변을 하나로 묶는다. key를 달아야 해서 <> 대신 쓴다
+        <Fragment key={group[0].id}>
+          <DateLine text={dateLines[index]} />
+          <section className={styles.answer}>
+            <p className={styles.status}>
+              {toWorkedForText(group)}
+              <i className="codicon codicon-chevron-right" aria-hidden="true" />
+            </p>
+            <ol className={styles.messages}>
+              {group.map((message) => (
+                // [React] {message.content}는 글자로만 그려진다. 메시지 안의 주소나 HTML이 링크나 태그가 되지 않는다
+                <li key={message.id}>
+                  {message.content}{' '}
+                  <span className={styles.sender}>
+                    {message.nickname} {message.createdAt.slice(11, 16)}
+                  </span>
+                </li>
+              ))}
+            </ol>
+            {/* 실제 Codex 답변 아래의 아이콘. 모양만 있어서 버튼으로 만들지 않는다 */}
+            <div className={styles.answerActions} aria-hidden="true">
+              <i className="codicon codicon-copy" />
+              <i className="codicon codicon-ellipsis" />
+            </div>
+          </section>
+        </Fragment>
+      ))}
+      <DateLine text={dateLines[groups.length]} />
+    </>
+  )
+}
+
+type FailedMessageLineProps = {
+  message: FailedMessage
+  // useChatMessages의 resendMessage. 실패해도 에러를 던지지 않는다
+  onResend: (message: FailedMessage) => Promise<void>
+}
+
+// 서버가 받지 못한 내 메시지 한 줄 (#265). 성공하면 목록에서 빠지면서 이 줄도 사라진다
+function FailedMessageLine({ message, onResend }: FailedMessageLineProps) {
+  // [React] useState: 다시 보내는 동안 true. 버튼을 막아 같은 메시지를 두 번 보내지 않는다
+  const [isSending, setIsSending] = useState(false)
+
+  const handleResend = async () => {
+    setIsSending(true)
+    await onResend(message)
+    setIsSending(false)
+  }
+
+  return (
+    <li>
+      {message.content}{' '}
+      <span role="alert" className={styles.failedReason}>
+        <i className="codicon codicon-error" aria-hidden="true" />
+        {message.reason}
+      </span>
+      <button
+        type="button"
+        className={styles.linkButton}
+        disabled={isSending}
+        onClick={() => void handleResend()}
+      >
+        다시 보내기
+      </button>
+    </li>
+  )
+}
+
+// 날짜가 바뀌는 자리의 한 줄. 실제 Codex 창에서 설정을 바꿨을 때 가운데에 뜨는 줄의 모양을 따른다
+function DateLine({ text }: { text: string | undefined }) {
+  // [React] null을 돌려주면 아무것도 그리지 않는다
+  return text === undefined ? null : <p className={styles.dateLine}>{text}</p>
+}
+
+// 한국의 오늘 날짜 (예: 2026-12-26). 서버 시각이 한국 시각이라 접속한 곳의 날짜를 쓰지 않는다.
+// sv-SE는 날짜를 이 모양으로 적는 지역 설정이다
+function getKoreaToday(): string {
+  return new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })
+}
+
+type ComposerProps = {
+  isSignedIn: boolean
+  // 내가 오늘 쓰는 익명 이름. 아직 모르면 undefined
+  nickname: string | undefined
+  // true면 입력과 보내기를 막는다
+  isLocked: boolean
+  // 로그인하지 않고 입력창을 누르면 부른다
+  onSignIn: () => void
+  // useChatMessages의 sendMessage. 서버가 거절하면 에러를 던진다
+  onSend: (content: string) => Promise<void>
+}
+
+// 메시지 입력창. Enter나 화살표 버튼으로 보낸다
+function Composer({
+  isSignedIn,
+  nickname,
+  isLocked,
+  onSignIn,
+  onSend,
+}: ComposerProps) {
+  const [draft, setDraft] = useState('')
+  const [isSending, setIsSending] = useState(false)
+  const [errorMessage, setErrorMessage] = useState<string>()
+  const content = draft.trim()
+  const inputRef = useRef<HTMLInputElement>(null)
+  // 이 입력창을 눌러 로그인 창을 열었으면 true
+  const isSigningInRef = useRef(false)
+
+  const handleSignIn = () => {
+    isSigningInRef.current = true
+    onSignIn()
+  }
+
+  // [React] useEffect + [isSignedIn]: 로그인 상태가 바뀔 때마다 실행된다.
+  // 로그인 창으로 옮겨 간 커서를 입력창으로 되돌려서 로그인하면 바로 쓸 수 있게 한다
+  useEffect(() => {
+    if (isSignedIn && isSigningInRef.current) {
+      isSigningInRef.current = false
+      inputRef.current?.focus()
+    }
+  }, [isSignedIn])
+
+  const handleSubmit = async (event: FormEvent) => {
+    // 폼을 보낼 때 브라우저가 페이지를 새로 여는 기본 동작을 막는다
+    event.preventDefault()
+    if (!isSignedIn) {
+      handleSignIn()
+      return
+    }
+    if (content === '' || isSending) {
+      return
+    }
+    setIsSending(true)
+    setErrorMessage(undefined)
+    try {
+      await onSend(content)
+      setDraft('')
+    } catch (error) {
+      // 쓴 글(draft)은 지우지 않는다. 고치거나 그대로 다시 보낼 수 있다
+      setErrorMessage(toErrorMessage(error))
+    } finally {
+      setIsSending(false)
+    }
+  }
+
+  return (
+    // title: 마우스를 올리면 보이는 안내. 비활성 input에는 안내가 뜨지 않는 브라우저가 있어 바깥 상자에 둔다
+    <form
+      className={styles.composer}
+      title={isSignedIn ? undefined : 'Sign in to send messages.'}
+      onSubmit={(event) => void handleSubmit(event)}
+    >
+      {/* [React] 조건 && <태그>: 조건이 참일 때만 그린다 */}
+      {errorMessage !== undefined && (
+        <p role="alert" className={styles.sendError}>
+          {errorMessage}
+        </p>
+      )}
+      {/* readOnly: 보내는 동안이나 로그인하기 전에 글을 못 쓰게 한다.
+          disabled와 달리 커서가 남고, 누르거나 Tab으로 들어올 수 있어서 로그인 창을 열 수 있다 */}
+      <input
+        ref={inputRef}
+        className={styles.input}
+        value={draft}
+        placeholder="Ask for follow-up changes"
+        aria-label={isSignedIn ? 'Message' : 'Message (sign in to send)'}
+        disabled={isLocked}
+        readOnly={isSending || !isSignedIn}
+        onClick={isSignedIn ? undefined : handleSignIn}
+        onChange={(event) => setDraft(event.target.value)}
+      />
+      <div className={styles.composerActions}>
+        {/* 실제 Codex 창의 모양만 흉내 낸 아이콘이라 화면 낭독기에서는 숨긴다 */}
+        <i className="codicon codicon-add" aria-hidden="true" />
+        {/* 실제 Codex 창에서 모델 이름이 보이는 자리. 로그인하면 내 익명 이름을 적는다 */}
+        <span className={styles.accessMode}>
+          {isSignedIn ? nickname : 'Read only'}
+        </span>
+        <button
+          type="submit"
+          className={styles.sendButton}
+          aria-label="Send"
+          // 로그인하기 전에는 켜 둔다. 보내기 버튼이 꺼져 있으면 입력창에서 Enter를 눌러도 폼이 보내지지 않는다
+          disabled={isSignedIn && (isLocked || isSending || content === '')}
+        >
+          <i className="codicon codicon-arrow-up" />
+        </button>
+      </div>
+    </form>
+  )
+}

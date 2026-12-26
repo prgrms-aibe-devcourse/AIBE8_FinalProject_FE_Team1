@@ -103,7 +103,8 @@ export function GameWindow({ gameWindow, onClose }: GameWindowProps) {
 
   return (
     <div
-      className={styles.gameWindow}
+      // [React] 조건 ? A : B: 대장간은 뽑기부터 로그까지 한 화면에 담으려고 창이 더 높다 (#252)
+      className={`${styles.gameWindow} ${gameWindow.content === 'forge' ? styles.tall : ''}`}
       role="dialog"
       aria-label={game.name}
       // [React] style: 옮긴 거리만큼 처음 자리에서 밀어서 그린다
@@ -121,7 +122,7 @@ export function GameWindow({ gameWindow, onClose }: GameWindowProps) {
         <span className={styles.title}>{game.name}</span>
         <IconButton icon="close" label="Close Small Window" onClick={onClose} />
       </div>
-      <GameScreen page={gameWindow.content} />
+      <GameScreen page={gameWindow.content} isInWindow />
     </div>
   )
 }

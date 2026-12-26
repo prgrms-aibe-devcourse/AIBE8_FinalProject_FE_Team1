@@ -1,0 +1,209 @@
+.conversation {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  overflow-y: auto;
+  /* 이전 메시지가 앞에 붙을 때 CodexChat이 위치를 맞춘다. 브라우저도 맞추면 두 번 움직인다 */
+  overflow-anchor: none;
+  padding: 0 16px 8px;
+  line-height: 1.7;
+  user-select: text;
+}
+
+.conversation p {
+  margin: 0;
+}
+
+/* 스크롤해도 대화 제목은 위에 남는다 */
+.title {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  background: var(--vscode-sideBar-background);
+  font-size: 12px;
+}
+
+.conversation .question {
+  align-self: flex-end;
+  max-width: 68%;
+  margin: 4px 0 34px;
+  padding: 8px 16px;
+  border-radius: 20px;
+  background: var(--vscode-input-background);
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.answer {
+  margin-bottom: 22px;
+}
+
+.answer:last-child {
+  margin-bottom: 4px;
+}
+
+.conversation .dateLine {
+  margin: 14px 0 28px;
+  color: var(--vscode-descriptionForeground);
+  text-align: center;
+}
+
+.answerActions {
+  display: flex;
+  gap: 12px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.messages {
+  margin: 10px 0 8px;
+  padding-left: 26px;
+}
+
+.messages li,
+.failedMessages li {
+  margin-bottom: 4px;
+  padding-left: 4px;
+  /* 한국어는 띄어쓰기에서 줄을 바꾸고, 창보다 긴 주소만 중간에서 끊는다 */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.messages li::marker {
+  font-weight: 600;
+}
+
+/* inline-block: 자리가 모자라면 이름과 시각이 중간에서 잘리지 않고 함께 다음 줄로 넘어간다 */
+.sender {
+  display: inline-block;
+  margin-left: 4px;
+  color: var(--vscode-descriptionForeground);
+  font-size: 11px;
+}
+
+/* 번호는 서버에 저장된 메시지에만 붙인다 */
+.failedMessages {
+  margin: 10px 0 8px;
+  padding-left: 26px;
+  list-style: none;
+}
+
+.failedReason {
+  display: inline-block;
+  margin-left: 4px;
+  color: var(--vscode-errorForeground);
+  font-size: 11px;
+}
+
+.failedReason :global(.codicon) {
+  margin-right: 4px;
+  font-size: 12px;
+  vertical-align: text-bottom;
+}
+
+.linkButton {
+  margin-left: 8px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--vscode-textLink-foreground);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.linkButton:hover {
+  text-decoration: underline;
+}
+
+.linkButton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.empty {
+  margin: auto;
+  color: var(--vscode-descriptionForeground);
+  text-align: center;
+}
+
+/* 실패 표시(failedReason)와 같은 색과 글자 크기를 쓴다 */
+.connectionLost {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  margin: 8px 16px 0;
+  color: var(--vscode-errorForeground);
+  font-size: 11px;
+}
+
+.connectionLost :global(.codicon) {
+  font-size: 12px;
+}
+
+.composer {
+  flex-shrink: 0;
+  margin: 8px;
+  padding: 12px 10px 10px 14px;
+  border: 1px solid var(--vscode-input-border);
+  border-radius: 20px;
+  background: var(--vscode-input-background);
+}
+
+.composer .sendError {
+  margin: 0 0 8px;
+  color: var(--vscode-errorForeground);
+  font-size: 12px;
+}
+
+.input {
+  width: 100%;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: none;
+  color: var(--vscode-foreground);
+  font: inherit;
+}
+
+.input::placeholder {
+  color: var(--vscode-input-placeholderForeground);
+}
+
+.composerActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.accessMode {
+  margin-left: auto;
+  font-size: 12px;
+}
+
+.sendButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+}
+
+.sendButton:disabled {
+  opacity: 0.5;
+}

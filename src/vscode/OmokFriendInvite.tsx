@@ -16,15 +16,14 @@ type OmokFriendInviteProps = {
   onInvite: (friendId: number) => void
 }
 
-// 오목 처음 화면의 "친구와 두기" (#248). 친구마다 닉네임 · 나와의 상대 전적 · [초대] 버튼을 보여 준다
+// 오목 처음 화면에서 [친구와 두기]를 누르면 나오는 목록 (#248, #251). 친구마다 닉네임 · 나와의 상대 전적 · [초대] 버튼을 보여 준다
 export function OmokFriendInvite({ onInvite }: OmokFriendInviteProps) {
   const { friends, errorMessage: friendsError } = useFriends()
   const { records, errorMessage: recordsError } = useFriendOmokRecords()
   const errorMessage = friendsError ?? recordsError
 
   return (
-    <section className={styles.friendInvite}>
-      <h3 className={styles.title}>친구와 두기</h3>
+    <div className={styles.friendInvite}>
       {/* [React] &&: 왼쪽이 참일 때만 그린다. 친구가 없을 때와 받지 못했을 때 안내한다 */}
       {friends?.length === 0 && (
         <p className={styles.note}>
@@ -61,6 +60,6 @@ export function OmokFriendInvite({ onInvite }: OmokFriendInviteProps) {
       <p className={styles.note}>
         흑백은 랜덤입니다. 점수에 반영되지 않고 상대 전적만 남습니다.
       </p>
-    </section>
+    </div>
   )
 }

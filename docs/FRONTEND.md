@@ -102,6 +102,8 @@ vscode/Workbench.tsx     받은 뉴스를 탐색기·에디터·시작 화면·C
 | `terminalCommand.ts` | 터미널 명령어 하나의 모양(`TerminalCommand`)과 결과 함수 `success`·`failure` |
 | `terminalCommandRegistry.ts` | 등록된 명령어 목록, 입력을 알맞은 명령으로 보내는 실행기, `help`·`clear` |
 | `SecondarySideBar.tsx` | 오른쪽 AI agent 창 (채팅 자리) |
+| `CodexChat.tsx` | AI agent 창의 Codex 탭 내용 (익명 전체 채팅 조회와 이전 메시지 더 보기와 보내기와 다시 보내기와 실시간 받기와 연결 끊김 표시) |
+| `CountBadge.tsx` | 새로 온 것의 개수를 적는 배지 (Codex 탭과 AI agent 창을 여는 버튼) |
 | `CommandPalette.tsx` | ⌘P 검색창 (cmdk) |
 | `StatusBar.tsx` | 맨 아래 상태바 |
 | `PlaceholderView.tsx` | 아직 기능이 없는 사이드바 화면의 VSCode 모양 |
@@ -124,7 +126,7 @@ vscode/Workbench.tsx     받은 뉴스를 탐색기·에디터·시작 화면·C
 
 | 화면 | 붙일 도메인 (예상) |
 | --- | --- |
-| AI agent 창 채팅 (지금은 화면에만 쌓임) | chat |
+| AI agent 창의 Claude Code 탭 채팅 (지금은 화면에만 쌓임) | chat |
 | 터미널 `news bookmark` (지금은 "로그인한 뒤 쓸 수 있습니다") | news + member |
 | Accounts, Manage(톱니바퀴) 아이콘 | member |
 | 사이드바 Search, Extensions | news(검색), 모양만 유지(Extensions) |

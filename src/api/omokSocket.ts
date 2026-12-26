@@ -1,4 +1,5 @@
 import type { OmokGame, OmokPlayer, Stone } from './game'
+import { toSocketUrl } from './socketUrl'
 
 // 오목 대전 WebSocket (백엔드 /ws, BE #174~#259). 서버 요청은 src/api/에서만 한다 (CONVENTION.md Frontend 규칙).
 // REST와 달리 연결 하나를 열어 두고 양쪽이 아무 때나 메시지를 보낸다. 메시지는 모두 JSON 글자다
@@ -99,15 +100,9 @@ export type OmokServerMessage =
   // 내 요청이 규칙에 맞지 않았다. 보낸 사람에게만 온다
   | { type: 'ERROR'; code: OmokErrorCode; message: string }
 
-// 접속 주소. 개발은 VITE_API_BASE_URL(http://localhost:8080)을 ws://로 바꾸고,
-// 배포는 이 값이 비어 있어 지금 페이지 주소(https://teum.it.kr → wss://)를 쓴다.
 // 브라우저 WebSocket은 Authorization 헤더를 붙일 수 없어서 Access Token을 주소에 붙인다 (서버 OmokHandshakeInterceptor가 확인)
-function toSocketUrl(accessToken: string) {
-  const url = new URL(
-    '/ws',
-    import.meta.env.VITE_API_BASE_URL || window.location.origin,
-  )
-  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
+function toOmokSocketUrl(accessToken: string) {
+  const url = toSocketUrl('/ws')
   url.searchParams.set('token', accessToken)
   return url.toString()
 }
@@ -115,7 +110,7 @@ function toSocketUrl(accessToken: string) {
 // 연결을 연다. 열리면 resolve, 열리기 전에 실패하면(토큰 거절·서버 꺼짐) reject
 export function openOmokSocket(accessToken: string): Promise<WebSocket> {
   return new Promise((resolve, reject) => {
-    const socket = new WebSocket(toSocketUrl(accessToken))
+    const socket = new WebSocket(toOmokSocketUrl(accessToken))
     socket.onopen = () => resolve(socket)
     socket.onerror = () => reject(new Error('오목 서버에 연결하지 못했습니다.'))
   })

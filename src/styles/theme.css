@@ -235,3 +235,31 @@
   --vscode-inputValidation-errorBackground: #000000;
   --vscode-inputValidation-errorBorder: #f48771;
 }
+
+/*
+ * 오목 돌 모양 (#251). 돌은 색 대신 테두리로 구분한다: 한쪽은 굵은 실선, 다른 쪽은 얇은 점선.
+ * 테두리는 글자색이라 어두운 테마에서는 희고 밝은 테마에서는 검다. 굵은 돌이 테두리 색의 돌로 보이므로
+ * 어두운 테마는 백을, 밝은 테마는 흑을 굵게 그린다.
+ * - thick: 굵으면 1, 얇으면 0 (굵기 계산에 곱한다) / line: 테두리 / dash: SVG 점선 / mark: 기보 글자
+ */
+:root {
+  --omok-black-thick: 0;
+  --omok-black-line: dashed;
+  --omok-black-dash: 3.5 3;
+  --omok-black-mark: '◌';
+  --omok-white-thick: 1;
+  --omok-white-line: solid;
+  --omok-white-dash: none;
+  --omok-white-mark: '◉';
+}
+
+:root[data-color-theme='light-modern'] {
+  --omok-black-thick: 1;
+  --omok-black-line: solid;
+  --omok-black-dash: none;
+  --omok-black-mark: '◉';
+  --omok-white-thick: 0;
+  --omok-white-line: dashed;
+  --omok-white-dash: 3.5 3;
+  --omok-white-mark: '◌';
+}

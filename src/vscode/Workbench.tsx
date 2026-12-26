@@ -42,6 +42,7 @@ import { useKeywordFile } from '../domains/news/useKeywordFile'
 import { NotificationToast } from './NotificationToast'
 import { OmokInviteToasts } from './OmokInviteToasts'
 import { useNotification } from './useNotification'
+import { useUnreadChatCount } from '../domains/chat/useUnreadChatCount'
 import { useAuth } from '../domains/member/useAuth'
 import { useSignInFlow } from '../domains/member/useSignInFlow'
 import { SIGN_IN_METHOD_LABELS } from '../api/member'
@@ -188,6 +189,10 @@ export function Workbench() {
   })
   const [cursorPosition, setCursorPosition] = useState(START_CURSOR_POSITION)
   const [agentTab, setAgentTab] = useState<AgentTab>('codex')
+  // Codex 탭을 보고 있지 않을 때 온 채팅 메시지 개수
+  const unreadChatCount = useUnreadChatCount(
+    layout.isSecondarySideBarVisible && agentTab === 'codex',
+  )
   const [searchReveal, setSearchReveal] = useState<SearchReveal>()
   // 사이드바 Search 검색어. 다른 사이드바 화면으로 바꿨다 돌아와도 남아 있다
   const [searchViewInput, setSearchViewInput] = useState('')
@@ -452,6 +457,7 @@ export function Workbench() {
               isSideBarVisible={layout.isSideBarVisible}
               isPanelVisible={layout.isPanelVisible}
               isSecondarySideBarVisible={layout.isSecondarySideBarVisible}
+              unreadChatCount={unreadChatCount}
               onToggleSideBar={layout.toggleSideBar}
               onTogglePanel={layout.togglePanel}
               onToggleSecondarySideBar={layout.toggleSecondarySideBar}
@@ -616,6 +622,9 @@ export function Workbench() {
                     activeTab={agentTab}
                     onSelectTab={setAgentTab}
                     onClose={layout.toggleSecondarySideBar}
+                    isSignedIn={auth.authState.status === 'signedIn'}
+                    onSignIn={() => signInFlow.open()}
+                    unreadChatCount={unreadChatCount}
                   />
                 </>
               )}
