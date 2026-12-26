@@ -13,10 +13,15 @@ export type ChatMessage = {
 }
 
 // GET /api/public/chat/messages (BE #349). 로그인 없이 부를 수 있다.
-// 최신 메시지 50개를 오래된 순으로 받는다
-export async function getChatMessages(): Promise<CursorResponse<ChatMessage>> {
+// 메시지 50개를 오래된 순으로 받는다.
+// cursor: 비우면 최신 50개를 받고, 앞 응답의 nextCursor를 그대로 넣으면 그보다 이전 50개를 받는다.
+// cursor가 undefined면 axios가 파라미터를 빼고 보낸다
+export async function getChatMessages(
+  cursor?: string,
+): Promise<CursorResponse<ChatMessage>> {
   const response = await apiClient.get<CursorResponse<ChatMessage>>(
     '/api/public/chat/messages',
+    { params: { cursor } },
   )
   return response.data
 }
