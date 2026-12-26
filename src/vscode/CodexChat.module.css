@@ -35,11 +35,28 @@
 }
 
 .status {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.answer {
+  margin-bottom: 22px;
+}
+
+.answer:last-child {
+  margin-bottom: 4px;
+}
+
+.answerActions {
+  display: flex;
+  gap: 12px;
   color: var(--vscode-descriptionForeground);
 }
 
 .messages {
-  margin: 0;
+  margin: 10px 0 8px;
   padding-left: 26px;
 }
 

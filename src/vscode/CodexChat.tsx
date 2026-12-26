@@ -1,5 +1,9 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ChatMessage } from '../api/chat'
+import {
+  groupChatMessages,
+  toWorkedForText,
+} from '../domains/chat/chatMessageGroups'
 import { useChatMessages } from '../domains/chat/useChatMessages'
 import { CodexIcon } from './icons/CodexIcon'
 import styles from './CodexChat.module.css'
@@ -62,6 +66,9 @@ type AnswerProps = {
 
 // Codex의 답변 자리. 실패 문구, 받는 중 표시, 메시지 목록 가운데 하나를 그린다
 function Answer({ messages, errorMessage }: AnswerProps) {
+  // [React] useState(함수): 처음 그릴 때 한 번만 실행해 값을 정한다. 다시 그려도 날짜가 바뀌지 않는다
+  const [today] = useState(getKoreaToday)
+
   if (errorMessage !== undefined) {
     // role="alert": 화면 낭독기가 실패 문구를 바로 읽는다
     return <p role="alert">{errorMessage}</p>
@@ -70,19 +77,41 @@ function Answer({ messages, errorMessage }: AnswerProps) {
     return <p className={styles.status}>Thinking</p>
   }
   return (
-    <ol className={styles.messages}>
-      {/* [React] map: 메시지마다 한 줄을 그린다. key는 React가 줄을 구분하는 값이다 */}
-      {messages.map((message) => (
-        // [React] {message.content}는 글자로만 그려진다. 메시지 안의 주소나 HTML이 링크나 태그가 되지 않는다
-        <li key={message.id}>
-          {message.content}{' '}
-          <span className={styles.sender}>
-            {message.nickname} {message.createdAt.slice(11, 16)}
-          </span>
-        </li>
+    <>
+      {/* [React] map: 묶음마다 답변 하나를, 그 안에서 메시지마다 한 줄을 그린다.
+          key는 React가 항목을 구분하는 값이다 */}
+      {groupChatMessages(messages).map((group) => (
+        <section key={group[0].id} className={styles.answer}>
+          <p className={styles.status}>
+            {toWorkedForText(group, today)}
+            <i className="codicon codicon-chevron-right" aria-hidden="true" />
+          </p>
+          <ol className={styles.messages}>
+            {group.map((message) => (
+              // [React] {message.content}는 글자로만 그려진다. 메시지 안의 주소나 HTML이 링크나 태그가 되지 않는다
+              <li key={message.id}>
+                {message.content}{' '}
+                <span className={styles.sender}>
+                  {message.nickname} {message.createdAt.slice(11, 16)}
+                </span>
+              </li>
+            ))}
+          </ol>
+          {/* 실제 Codex 답변 아래의 아이콘. 모양만 있어서 버튼으로 만들지 않는다 */}
+          <div className={styles.answerActions} aria-hidden="true">
+            <i className="codicon codicon-copy" />
+            <i className="codicon codicon-ellipsis" />
+          </div>
+        </section>
       ))}
-    </ol>
+    </>
   )
+}
+
+// 한국의 오늘 날짜 (예: 2026-12-26). 서버 시각이 한국 시각이라 접속한 곳의 날짜를 쓰지 않는다.
+// sv-SE는 날짜를 이 모양으로 적는 지역 설정이다
+function getKoreaToday(): string {
+  return new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })
 }
 
 // 입력할 수 없는 입력창. 보내기 API를 아직 연결하지 않아서, 입력을 받으면 보낸 글로 오해할 수 있다
