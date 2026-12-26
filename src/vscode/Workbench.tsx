@@ -616,6 +616,7 @@ export function Workbench() {
                     activeTab={agentTab}
                     onSelectTab={setAgentTab}
                     onClose={layout.toggleSecondarySideBar}
+                    isSignedIn={auth.authState.status === 'signedIn'}
                   />
                 </>
               )}

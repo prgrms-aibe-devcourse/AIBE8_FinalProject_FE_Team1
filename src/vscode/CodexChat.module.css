@@ -101,6 +101,12 @@
   background: var(--vscode-input-background);
 }
 
+.composer .sendError {
+  margin: 0 0 8px;
+  color: var(--vscode-errorForeground);
+  font-size: 12px;
+}
+
 .input {
   width: 100%;
   padding: 0;

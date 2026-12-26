@@ -19,3 +19,12 @@ export async function getChatMessages(): Promise<CursorResponse<ChatMessage>> {
   )
   return response.data
 }
+
+// POST /api/chat/messages (BE #349). 로그인해야 부를 수 있다. 저장한 메시지를 돌려받는다.
+// 300자를 넘거나 5초 안에 6번째로 보내면 실패한다
+export async function sendChatMessage(content: string): Promise<ChatMessage> {
+  const response = await apiClient.post<ChatMessage>('/api/chat/messages', {
+    content,
+  })
+  return response.data
+}
