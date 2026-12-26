@@ -35,6 +35,8 @@ type SecondarySideBarProps = {
   onClose: () => void
   // 로그인했는지. 로그인해야 Codex 탭에서 메시지를 보낼 수 있다
   isSignedIn: boolean
+  // 로그인 선택창을 연다. 로그인하지 않고 Codex 탭의 입력창을 누르면 부른다
+  onSignIn: () => void
   // Codex 탭을 보고 있지 않을 때 온 메시지 개수. 보고 있으면 0이다
   unreadChatCount: number
 }
@@ -47,6 +49,7 @@ export function SecondarySideBar({
   onSelectTab,
   onClose,
   isSignedIn,
+  onSignIn,
   unreadChatCount,
 }: SecondarySideBarProps) {
   const [messages, setMessages] = useState<string[]>([])
@@ -102,7 +105,7 @@ export function SecondarySideBar({
       {/* [React] 조건 ? A : B — Codex 탭이면 CodexChat을, 아니면 Claude Code 탭 내용을 그린다.
           탭을 바꾸면 CodexChat이 화면에서 사라지고, 돌아오면 처음부터 다시 그려진다 */}
       {activeTab === 'codex' ? (
-        <CodexChat isSignedIn={isSignedIn} />
+        <CodexChat isSignedIn={isSignedIn} onSignIn={onSignIn} />
       ) : (
         <>
           <div className={styles.messages}>
