@@ -53,6 +53,16 @@ test('다시 받은 최신 메시지로 끊긴 동안의 빈 곳을 채운다', 
   assert.deepEqual(idsOf(result.messages), [1, 2, 3, 4, 5])
 })
 
+test('다시 연결되어도 최신 메시지와 이어지면 불러온 이전 메시지를 남긴다', () => {
+  // given: 이전 메시지까지 불러와 3번부터 보고 있다
+  const history = { messages: messagesOf(3, 4, 5, 6), olderCursor: '3' }
+  // when
+  const result = applyLatestMessages(history, pageOf([5, 6, 7], true))
+  // then: 이전 메시지는 5번이 아니라 3번 앞부터 이어 받는다
+  assert.deepEqual(idsOf(result.messages), [3, 4, 5, 6, 7])
+  assert.equal(result.olderCursor, '3')
+})
+
 test('최신 메시지와 이어지지 않는 옛 메시지는 버린다', () => {
   // given: 끊긴 동안 많이 쌓여서 3~9번은 받을 수 없다
   const history = { messages: messagesOf(1, 2), olderCursor: undefined }

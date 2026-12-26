@@ -24,7 +24,8 @@ export function addChatMessage(
 
 // 조회 API로 받은 최신 메시지(latest)를 목록에 반영한다.
 // 조회를 기다리는 동안 실시간으로 받은 메시지는 남긴다.
-// latest의 첫 메시지보다 오래된 메시지는 버린다. 끊긴 동안 50개 넘게 쌓였으면 그 사이가 비기 때문이다
+// latest의 첫 메시지가 목록에 있으면 서로 이어지므로 불러온 이전 메시지도 남긴다 (#264).
+// 없으면 끊긴 동안 50개 넘게 쌓여 그 사이가 비었을 수 있으므로 latest보다 오래된 메시지를 버린다
 export function applyLatestMessages(
   history: ChatHistory,
   latest: CursorResponse<ChatMessage>,
@@ -33,6 +34,12 @@ export function applyLatestMessages(
     return history
   }
   const firstId = latest.items[0].id
+  if (history.messages.some((message) => message.id === firstId)) {
+    return {
+      messages: latest.items.reduce(addChatMessage, history.messages),
+      olderCursor: history.olderCursor,
+    }
+  }
   const kept = history.messages.filter((message) => message.id >= firstId)
   return {
     messages: latest.items.reduce(addChatMessage, kept),
