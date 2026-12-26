@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import type { ChatMessage } from '../api/chat'
 import {
   groupChatMessages,
+  toDateLines,
   toWorkedForText,
 } from '../domains/chat/chatMessageGroups'
 import { useChatMessages } from '../domains/chat/useChatMessages'
@@ -76,36 +77,49 @@ function Answer({ messages, errorMessage }: AnswerProps) {
   if (messages === undefined) {
     return <p className={styles.status}>Thinking</p>
   }
+  const groups = groupChatMessages(messages)
+  const dateLines = toDateLines(groups, today)
   return (
     <>
       {/* [React] map: 묶음마다 답변 하나를, 그 안에서 메시지마다 한 줄을 그린다.
           key는 React가 항목을 구분하는 값이다 */}
-      {groupChatMessages(messages).map((group) => (
-        <section key={group[0].id} className={styles.answer}>
-          <p className={styles.status}>
-            {toWorkedForText(group, today)}
-            <i className="codicon codicon-chevron-right" aria-hidden="true" />
-          </p>
-          <ol className={styles.messages}>
-            {group.map((message) => (
-              // [React] {message.content}는 글자로만 그려진다. 메시지 안의 주소나 HTML이 링크나 태그가 되지 않는다
-              <li key={message.id}>
-                {message.content}{' '}
-                <span className={styles.sender}>
-                  {message.nickname} {message.createdAt.slice(11, 16)}
-                </span>
-              </li>
-            ))}
-          </ol>
-          {/* 실제 Codex 답변 아래의 아이콘. 모양만 있어서 버튼으로 만들지 않는다 */}
-          <div className={styles.answerActions} aria-hidden="true">
-            <i className="codicon codicon-copy" />
-            <i className="codicon codicon-ellipsis" />
-          </div>
-        </section>
+      {groups.map((group, index) => (
+        // [React] Fragment: 화면에 태그를 더하지 않고 날짜 줄과 답변을 하나로 묶는다. key를 달아야 해서 <> 대신 쓴다
+        <Fragment key={group[0].id}>
+          <DateLine text={dateLines[index]} />
+          <section className={styles.answer}>
+            <p className={styles.status}>
+              {toWorkedForText(group)}
+              <i className="codicon codicon-chevron-right" aria-hidden="true" />
+            </p>
+            <ol className={styles.messages}>
+              {group.map((message) => (
+                // [React] {message.content}는 글자로만 그려진다. 메시지 안의 주소나 HTML이 링크나 태그가 되지 않는다
+                <li key={message.id}>
+                  {message.content}{' '}
+                  <span className={styles.sender}>
+                    {message.nickname} {message.createdAt.slice(11, 16)}
+                  </span>
+                </li>
+              ))}
+            </ol>
+            {/* 실제 Codex 답변 아래의 아이콘. 모양만 있어서 버튼으로 만들지 않는다 */}
+            <div className={styles.answerActions} aria-hidden="true">
+              <i className="codicon codicon-copy" />
+              <i className="codicon codicon-ellipsis" />
+            </div>
+          </section>
+        </Fragment>
       ))}
+      <DateLine text={dateLines[groups.length]} />
     </>
   )
+}
+
+// 날짜가 바뀌는 자리의 한 줄. 실제 Codex 창에서 설정을 바꿨을 때 가운데에 뜨는 줄의 모양을 따른다
+function DateLine({ text }: { text: string | undefined }) {
+  // [React] null을 돌려주면 아무것도 그리지 않는다
+  return text === undefined ? null : <p className={styles.dateLine}>{text}</p>
 }
 
 // 한국의 오늘 날짜 (예: 2026-12-26). 서버 시각이 한국 시각이라 접속한 곳의 날짜를 쓰지 않는다.

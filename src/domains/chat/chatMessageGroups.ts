@@ -4,7 +4,7 @@ const MAX_GAP_MS = 10 * 60 * 1000
 
 // 이어진 메시지를 Codex 답변 하나처럼 묶는다. messages는 오래된 순서다.
 // 바로 앞 메시지와 10분 넘게 떨어지거나 날짜가 바뀌면 새 묶음을 시작한다.
-// 날짜로도 나누는 이유: 묶음 위에 날짜를 하나만 적고, 익명 이름도 날마다 바뀐다
+// 날짜로도 나누는 이유: 날짜 줄을 묶음 사이에 넣고, 익명 이름도 날마다 바뀐다
 export function groupChatMessages(messages: ChatMessage[]): ChatMessage[][] {
   const groups: ChatMessage[][] = []
   for (const message of messages) {
@@ -25,16 +25,35 @@ export function groupChatMessages(messages: ChatMessage[]): ChatMessage[][] {
 }
 
 // 묶음 위에 적는 글. 첫 메시지부터 마지막 메시지까지 걸린 시간이다 (예: Worked for 5m).
-// today: 한국 날짜 (예: 2026-12-26). 오늘이 아닌 묶음에는 날짜를 붙인다
-export function toWorkedForText(group: ChatMessage[], today: string): string {
+export function toWorkedForText(group: ChatMessage[]): string {
   const first = group[0]
   const last = group[group.length - 1]
   const seconds = Math.floor(
     (toMilliseconds(last) - toMilliseconds(first)) / 1000,
   )
-  const workedFor = `Worked for ${toDurationText(seconds)}`
-  const date = toDate(first)
-  return date === today ? workedFor : `${workedFor} · ${date.slice(5)}`
+  return `Worked for ${toDurationText(seconds)}`
+}
+
+// 묶음마다 그 앞에 넣을 날짜 줄 (예: Dec 26). 날짜가 바뀌지 않는 자리는 undefined다.
+// 맨 끝에 하나가 더 있다. 오늘 메시지가 아직 없을 때 마지막 메시지가 오늘 것처럼 보이지 않게 오늘 날짜를 적는다.
+// today: 한국 날짜 (예: 2026-12-26)
+export function toDateLines(
+  groups: ChatMessage[][],
+  today: string,
+): (string | undefined)[] {
+  const dates = [...groups.map((group) => toDate(group[0])), today]
+  return dates.map((date, index) => {
+    const previousDate = index === 0 ? today : dates[index - 1]
+    return date === previousDate ? undefined : toDateText(date)
+  })
+}
+
+function toDateText(date: string): string {
+  return new Date(`${date}T00:00:00+09:00`).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'Asia/Seoul',
+  })
 }
 
 function toDurationText(seconds: number): string {
