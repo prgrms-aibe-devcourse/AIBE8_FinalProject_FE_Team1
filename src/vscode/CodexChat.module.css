@@ -1,0 +1,66 @@
+.conversation {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 4px 16px 8px;
+  line-height: 1.7;
+  user-select: text;
+}
+
+.emptyMessage {
+  margin: auto;
+  color: var(--vscode-descriptionForeground);
+}
+
+.composer {
+  flex-shrink: 0;
+  margin: 8px;
+  padding: 12px 10px 10px 14px;
+  border: 1px solid var(--vscode-input-border);
+  border-radius: 20px;
+  background: var(--vscode-input-background);
+}
+
+.input {
+  width: 100%;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: none;
+  color: var(--vscode-foreground);
+  font: inherit;
+}
+
+.input::placeholder {
+  color: var(--vscode-input-placeholderForeground);
+}
+
+.composerActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.accessMode {
+  margin-left: auto;
+  font-size: 12px;
+}
+
+.sendButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+}
+
+.sendButton:disabled {
+  opacity: 0.5;
+}
