@@ -457,6 +457,7 @@ export function Workbench() {
               isSideBarVisible={layout.isSideBarVisible}
               isPanelVisible={layout.isPanelVisible}
               isSecondarySideBarVisible={layout.isSecondarySideBarVisible}
+              unreadChatCount={unreadChatCount}
               onToggleSideBar={layout.toggleSideBar}
               onTogglePanel={layout.togglePanel}
               onToggleSecondarySideBar={layout.toggleSecondarySideBar}
