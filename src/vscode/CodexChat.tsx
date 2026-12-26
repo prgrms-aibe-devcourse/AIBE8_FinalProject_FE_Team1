@@ -13,6 +13,7 @@ import {
   toDateLines,
   toWorkedForText,
 } from '../domains/chat/chatMessageGroups'
+import type { FailedMessage } from '../domains/chat/failedMessages'
 import { useChatMessages } from '../domains/chat/useChatMessages'
 import { CodexIcon } from './icons/CodexIcon'
 import styles from './CodexChat.module.css'
@@ -40,7 +41,9 @@ export function CodexChat({ isSignedIn }: CodexChatProps) {
     olderErrorMessage,
     loadOlderMessages,
     nickname,
+    failedMessages,
     sendMessage,
+    resendMessage,
   } = useChatMessages(isSignedIn)
   // [React] useRef: 화면의 요소를 직접 가리킨다. 스크롤 위치는 화면에 그리는 값이 아니라서 state로 두지 않는다
   const conversationRef = useRef<HTMLDivElement>(null)
@@ -57,20 +60,24 @@ export function CodexChat({ isSignedIn }: CodexChatProps) {
   // 이전 메시지가 앞에 붙었으면 길어진 만큼 내려서 읽던 메시지를 같은 자리에 둔다
   useLayoutEffect(() => {
     const conversation = conversationRef.current
-    const firstId = messages?.[0]?.id
-    if (conversation === null || firstId === undefined) {
+    if (conversation === null) {
       return
     }
+    const firstId = messages?.[0]?.id
     const previousFirstId = firstIdRef.current
     if (isAtBottomRef.current) {
       conversation.scrollTop = conversation.scrollHeight
-    } else if (previousFirstId !== undefined && firstId < previousFirstId) {
+    } else if (
+      firstId !== undefined &&
+      previousFirstId !== undefined &&
+      firstId < previousFirstId
+    ) {
       conversation.scrollTop +=
         conversation.scrollHeight - scrollHeightRef.current
     }
     firstIdRef.current = firstId
     scrollHeightRef.current = conversation.scrollHeight
-  }, [messages])
+  }, [messages, failedMessages])
 
   // [React] useEffect + [loadOlderMessages]: 메시지를 받아 다음에 받을 위치가 바뀔 때마다 실행된다.
   // 창이 길어서 50개로 다 차지 않으면 스크롤할 수 없으므로 찰 때까지 여기서 불러온다
@@ -111,7 +118,7 @@ export function CodexChat({ isSignedIn }: CodexChatProps) {
         className={styles.conversation}
         onScroll={handleScroll}
       >
-        {messages?.length === 0 ? (
+        {messages?.length === 0 && failedMessages.length === 0 ? (
           <EmptyConversation />
         ) : (
           <>
@@ -127,6 +134,17 @@ export function CodexChat({ isSignedIn }: CodexChatProps) {
               />
             )}
             <Answer messages={messages} errorMessage={errorMessage} />
+            {failedMessages.length > 0 && (
+              <ul className={styles.failedMessages}>
+                {failedMessages.map((message) => (
+                  <FailedMessageLine
+                    key={message.key}
+                    message={message}
+                    onResend={resendMessage}
+                  />
+                ))}
+              </ul>
+            )}
           </>
         )}
       </div>
@@ -228,6 +246,42 @@ function Answer({ messages, errorMessage }: AnswerProps) {
   )
 }
 
+type FailedMessageLineProps = {
+  message: FailedMessage
+  // useChatMessages의 resendMessage. 실패해도 에러를 던지지 않는다
+  onResend: (message: FailedMessage) => Promise<void>
+}
+
+// 서버가 받지 못한 내 메시지 한 줄 (#265). 성공하면 목록에서 빠지면서 이 줄도 사라진다
+function FailedMessageLine({ message, onResend }: FailedMessageLineProps) {
+  // [React] useState: 다시 보내는 동안 true. 버튼을 막아 같은 메시지를 두 번 보내지 않는다
+  const [isSending, setIsSending] = useState(false)
+
+  const handleResend = async () => {
+    setIsSending(true)
+    await onResend(message)
+    setIsSending(false)
+  }
+
+  return (
+    <li>
+      {message.content}{' '}
+      <span role="alert" className={styles.failedReason}>
+        <i className="codicon codicon-error" aria-hidden="true" />
+        {message.reason}
+      </span>
+      <button
+        type="button"
+        className={styles.resendButton}
+        disabled={isSending}
+        onClick={() => void handleResend()}
+      >
+        다시 보내기
+      </button>
+    </li>
+  )
+}
+
 // 날짜가 바뀌는 자리의 한 줄. 실제 Codex 창에서 설정을 바꿨을 때 가운데에 뜨는 줄의 모양을 따른다
 function DateLine({ text }: { text: string | undefined }) {
   // [React] null을 돌려주면 아무것도 그리지 않는다
@@ -246,7 +300,7 @@ type ComposerProps = {
   nickname: string | undefined
   // true면 입력과 보내기를 막는다
   isLocked: boolean
-  // useChatMessages의 sendMessage. 실패하면 에러를 던진다
+  // useChatMessages의 sendMessage. 서버가 거절하면 에러를 던진다
   onSend: (content: string) => Promise<void>
 }
 
