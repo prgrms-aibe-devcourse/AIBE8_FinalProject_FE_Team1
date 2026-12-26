@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactElement } from 'react'
 import { ClaudeCodeIcon } from './icons/ClaudeCodeIcon'
 import { CodexIcon } from './icons/CodexIcon'
 import { CodexChat } from './CodexChat'
+import { CountBadge } from './CountBadge'
 import { IconButton } from './IconButton'
 import { useShortcutFormatter } from './usePlatform'
 import styles from './SecondarySideBar.module.css'
@@ -34,6 +35,8 @@ type SecondarySideBarProps = {
   onClose: () => void
   // 로그인했는지. 로그인해야 Codex 탭에서 메시지를 보낼 수 있다
   isSignedIn: boolean
+  // Codex 탭을 보고 있지 않을 때 온 메시지 개수. 보고 있으면 0이다
+  unreadChatCount: number
 }
 
 // AI agent 창 모양의 채팅. Codex 탭은 CodexChat이 그린다.
@@ -44,6 +47,7 @@ export function SecondarySideBar({
   onSelectTab,
   onClose,
   isSignedIn,
+  unreadChatCount,
 }: SecondarySideBarProps) {
   const [messages, setMessages] = useState<string[]>([])
   const [draft, setDraft] = useState('')
@@ -75,6 +79,10 @@ export function SecondarySideBar({
             >
               {agentTab.icon}
               {agentTab.label}
+              {/* 0이면 CountBadge가 아무것도 그리지 않는다 */}
+              {agentTab.tab === 'codex' && (
+                <CountBadge count={unreadChatCount} />
+              )}
             </button>
           ))}
         </div>

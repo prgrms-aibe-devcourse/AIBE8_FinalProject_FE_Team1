@@ -63,6 +63,27 @@ export function addOlderMessages(
   }
 }
 
+// Codex 탭을 보고 있지 않을 때 온 메시지 (#266)
+export type UnreadMessages = {
+  // 이 id까지는 본 것으로 여긴다
+  seenId: number
+  messages: ChatMessage[]
+}
+
+// 받은 메시지 가운데 아직 보지 않은 것만 넣는다.
+// 다시 연결될 때마다 최신 50개를 또 받으므로 본 메시지와 이미 넣은 메시지는 세지 않는다
+export function addUnreadMessages(
+  unread: UnreadMessages,
+  received: ChatMessage[],
+): UnreadMessages {
+  return {
+    ...unread,
+    messages: received
+      .filter((message) => message.id > unread.seenId)
+      .reduce(addChatMessage, unread.messages),
+  }
+}
+
 function toOlderCursor(page: CursorResponse<ChatMessage>): string | undefined {
   return page.hasNext ? (page.nextCursor ?? undefined) : undefined
 }
