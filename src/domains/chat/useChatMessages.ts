@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   getChatMessages,
   getMyChatNickname,
@@ -12,7 +12,7 @@ import {
   type ChatHistory,
 } from './chatMessageList'
 import { connectChat } from './connectChat'
-import type { FailedMessage } from './failedMessages'
+import { toUndelivered, type FailedMessage } from './failedMessages'
 
 const FAILED_REASON = '전송 실패'
 
@@ -94,6 +94,7 @@ export function useChatMessages(isSignedIn: boolean) {
   }
 
   const sendMessage = async (content: string) => {
+    const lastMessageId = history?.messages.at(-1)?.id ?? 0
     try {
       await deliverMessage(content)
     } catch (error) {
@@ -103,7 +104,12 @@ export function useChatMessages(isSignedIn: boolean) {
       }
       setFailedMessages((current) => [
         ...current,
-        { key: crypto.randomUUID(), content, reason: FAILED_REASON },
+        {
+          key: crypto.randomUUID(),
+          content,
+          reason: FAILED_REASON,
+          lastMessageId,
+        },
       ])
     }
   }
@@ -148,6 +154,13 @@ export function useChatMessages(isSignedIn: boolean) {
     }
   }, [cursor])
 
+  // [React] useMemo: 메시지나 이름이 바뀔 때만 다시 계산한다.
+  // CodexChat이 이 배열이 바뀌면 스크롤을 맞추므로 그릴 때마다 새 배열을 주지 않는다
+  const undelivered = useMemo(
+    () => toUndelivered(failedMessages, history?.messages ?? [], nickname),
+    [failedMessages, history?.messages, nickname],
+  )
+
   return {
     messages: history?.messages,
     hasOlder: cursor !== undefined,
@@ -156,7 +169,7 @@ export function useChatMessages(isSignedIn: boolean) {
     // 처음 조회가 실패했어도 다시 연결되어 메시지를 받았으면 실패 문구를 감춘다
     errorMessage: history === undefined ? errorMessage : undefined,
     nickname,
-    failedMessages,
+    failedMessages: undelivered,
     sendMessage,
     resendMessage,
   }
