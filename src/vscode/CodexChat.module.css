@@ -68,6 +68,11 @@
   padding-left: 26px;
 }
 
+/* 메시지가 100개부터는 세 자리 번호가 들어가게 왼쪽 여백을 넓힌다 */
+.messages:has(> li:nth-child(100)) {
+  padding-left: 34px;
+}
+
 .messages li,
 .failedMessages li {
   margin-bottom: 4px;
