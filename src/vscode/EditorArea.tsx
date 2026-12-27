@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { findJobFile } from '../domains/job/jobFiles'
+import { findJobCategory } from '../domains/job/jobFiles'
 import {
   EMPTY_JOB_FILTER,
   type JobFilter,
@@ -153,7 +153,7 @@ export function EditorArea({
   windowContent,
   onOpenWindow,
 }: EditorAreaProps) {
-  // 채용공고 필터 (#229). 여기서 들고 있어서 다른 채용공고 파일(신입 ↔ 경력, 다른 직군)로 가도 고른 칩이 남는다
+  // 채용공고 필터 (#229). 여기서 들고 있어서 다른 채용공고 파일(다른 직무)로 가도 고른 칩이 남는다
   const [jobFilter, setJobFilter] = useState<JobFilter>(EMPTY_JOB_FILTER)
   // 보고 있는 탭이 웹 페이지 탭이면 { kind: 'web', page }, 아니면 undefined
   const webTab = toWebTab(activeTabId)
@@ -284,8 +284,8 @@ function FileEditor({
 }: FileEditorProps) {
   // 지금 폴더 구조 테마의 파일 배치. 이 경로가 어떤 파일인지(뉴스·기술 블로그·테크 피드·프로젝트 파일) 여기서 알아낸다
   const layout = useWorkspaceLayout()
-  // 채용공고 파일(jobs/backend/junior.md …)이면 그 파일, 아니면 undefined. 채용공고는 에디터 대신 미리보기 화면으로 바로 보인다 (#229)
-  const jobFile = findJobFile(layout.jobsFolderPath, path)
+  // 채용공고 파일(jobs/dev/backend.md …)이면 그 직무, 아니면 undefined. 채용공고는 에디터 대신 미리보기 화면으로 바로 보인다 (#229)
+  const jobCategory = findJobCategory(layout.jobsFolderPath, path)
   const newsCategory = layout.findNewsCategory(newsCategories, path)
   const techBlogCompany = layout.findTechBlogCompany(techBlogCompanies, path)
   const isSubscribedNewsFile = path === layout.subscribedNewsFilePath
@@ -537,9 +537,11 @@ function FileEditor({
           </>
         )}
       </div>
-      {jobFile ? (
+      {/* [React] key: 다른 직무 파일로 가면 화면을 새로 만든다. 앞 직무의 공고가 잠깐 남아 보이지 않는다 */}
+      {jobCategory ? (
         <JobPostingView
-          file={jobFile}
+          key={jobCategory}
+          category={jobCategory}
           filter={jobFilter}
           onFilterChange={onJobFilterChange}
         />
