@@ -59,7 +59,7 @@ src/
 | `domains/member/` | 로그인·회원가입, 마이페이지, 설정 저장 | 화면 위쪽 선택창(Quick Pick), 왼쪽 아래 계정 메뉴 | 영서 |
 | `domains/friend/` | 친구, 차단 | 마이페이지 모달의 Friends 목차 | 영서 |
 | `domains/chat/` | 전체 채팅, 1:1 채팅 | 오른쪽 AI agent 창 (Codex = 전체 채팅, Claude = 1:1) | 영서 |
-| `domains/community/` | 자유게시판, 신고 | GitHub Pull Requests 확장처럼: Extensions 패널에서 설치 → 사이드바 PR 목록(글 목록), 에디터 탭 PR 페이지(본문·댓글) | 영서 |
+| `domains/community/` | 자유게시판, 신고 | 활동 막대의 Containers → 에디터 탭 `localhost:5173/community` (이슈 트래커 모양) | 영서 |
 | `domains/game/` | 미니게임 | Extensions 패널에서 설치 → 에디터 탭 | 영서 |
 | `domains/admin/` | 게시글·회원 관리 | 미정 | 영서 |
 | `domains/policy/` | 이용약관, 개인정보처리방침 | 메뉴 Help | 영서 |

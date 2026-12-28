@@ -1,13 +1,12 @@
 import { useRef, useState, type PointerEvent } from 'react'
-import { GAMES } from '../domains/game/games'
+import { GAMES, type GamePage } from '../domains/game/games'
 import { GameScreen } from './GameScreen'
 import { IconButton } from './IconButton'
-import type { WebPage } from './useEditorTabs'
 import styles from './GameWindow.module.css'
 
 // 작은 창 정보 (#143). 무엇을 그릴지(content)만 기억한다.
 // 창이 떠 있으면 이 값이 있고, 닫으면 undefined가 된다 (값이 있는 것 자체가 창 모드)
-export type GameWindowState = { content: WebPage }
+export type GameWindowState = { content: GamePage }
 
 // [React] props: 부모(Workbench)가 넘겨주는 값
 type GameWindowProps = {

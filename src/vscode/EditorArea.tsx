@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { findJobCategory } from '../domains/job/jobFiles'
 import {
   EMPTY_JOB_FILTER,
@@ -59,7 +59,8 @@ import { useKeywordPopover } from './useKeywordPopover'
 import type { AgentTab } from './SecondarySideBar'
 import { EditorTabs } from './EditorTabs'
 import type { ColorTheme } from './colorThemes'
-import { isFileTab, toWebTab, type WebPage } from './useEditorTabs'
+import { isFileTab, toWebTab } from './useEditorTabs'
+import type { GamePage } from '../domains/game/games'
 import { WebPageView } from './WebPageView'
 import { useShortcutFormatter } from './usePlatform'
 import { WelcomePage } from './WelcomePage'
@@ -114,9 +115,11 @@ type EditorAreaProps = {
   fontSize: number
   colorTheme: ColorTheme
   // 작은 창으로 떠 있는 화면 (#143). 창이 없으면 undefined
-  windowContent: WebPage | undefined
+  windowContent: GamePage | undefined
   // 웹 페이지 탭의 창 모드 버튼을 누르면 그 화면을 작은 창으로 띄운다
-  onOpenWindow: (page: WebPage) => void
+  onOpenWindow: (page: GamePage) => void
+  // 자유게시판 탭에 그릴 화면 (#278)
+  community: ReactNode
 }
 
 export function EditorArea({
@@ -152,6 +155,7 @@ export function EditorArea({
   colorTheme,
   windowContent,
   onOpenWindow,
+  community,
 }: EditorAreaProps) {
   // 채용공고 필터 (#229). 여기서 들고 있어서 다른 채용공고 파일(다른 직무)로 가도 고른 칩이 남는다
   const [jobFilter, setJobFilter] = useState<JobFilter>(EMPTY_JOB_FILTER)
@@ -179,12 +183,13 @@ export function EditorArea({
           onOpenFile={onOpenFile}
         />
       )}
+      {webTab?.page === 'community' && community}
       {/* [React] webTab이 있을 때만(웹 페이지 탭) 게임 화면을 그린다 */}
-      {webTab && (
+      {webTab && webTab.page !== 'community' && (
         <WebPageView
-          webTab={webTab}
+          page={webTab.page}
           isInWindow={windowContent === webTab.page}
-          onOpenWindow={() => onOpenWindow(webTab.page)}
+          onOpenWindow={onOpenWindow}
         />
       )}
       {isFileTab(activeTabId) && (
