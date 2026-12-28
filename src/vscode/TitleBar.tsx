@@ -1,6 +1,7 @@
 import { useState, type MouseEvent } from 'react'
 import { createAppMenus, type AppMenu } from './appMenus'
 import { ContextMenu } from './ContextMenu'
+import { CountBadge } from './CountBadge'
 import { AppLogoIcon } from './icons/AppLogoIcon'
 import { IconButton } from './IconButton'
 import { usePlatform, useShortcutFormatter } from './usePlatform'
@@ -11,6 +12,8 @@ type TitleBarProps = {
   isSideBarVisible: boolean
   isPanelVisible: boolean
   isSecondarySideBarVisible: boolean
+  // Codex 탭을 보고 있지 않을 때 온 채팅 메시지 개수
+  unreadChatCount: number
   onToggleSideBar: () => void
   onTogglePanel: () => void
   onToggleSecondarySideBar: () => void
@@ -46,6 +49,7 @@ export function TitleBar({
   isSideBarVisible,
   isPanelVisible,
   isSecondarySideBarVisible,
+  unreadChatCount,
   onToggleSideBar,
   onTogglePanel,
   onToggleSecondarySideBar,
@@ -57,9 +61,12 @@ export function TitleBar({
   onOpenTermsOfService,
   onOpenPrivacyPolicy,
 }: TitleBarProps) {
+  // AI agent 창이 열려 있으면 Codex 탭에 배지가 보이므로 여는 버튼에는 닫혀 있을 때만 보인다
+  const badgeCount = isSecondarySideBarVisible ? 0 : unreadChatCount
   // [React] 직접 만든 훅으로 Workbench가 정해 둔 OS를 꺼낸다 (usePlatform.ts 참고)
   const platform = usePlatform()
   const shortcut = useShortcutFormatter()
+  const secondarySideBarLabel = `Toggle Secondary Side Bar (${shortcut('Cmd+Alt+B')})`
   const isMac = platform === 'mac'
   // File~Help 메뉴 내용. 단축키 표기가 OS를 따르므로 그릴 때마다 만든다
   const menus = createAppMenus(
@@ -147,11 +154,22 @@ export function TitleBar({
         />
         <IconButton
           icon={
-            isSecondarySideBarVisible
-              ? 'layout-sidebar-right'
-              : 'layout-sidebar-right-off'
+            <span className={styles.badgedIcon}>
+              <i
+                className={`codicon codicon-${
+                  isSecondarySideBarVisible
+                    ? 'layout-sidebar-right'
+                    : 'layout-sidebar-right-off'
+                }`}
+              />
+              <CountBadge count={badgeCount} />
+            </span>
           }
-          label={`Toggle Secondary Side Bar (${shortcut('Cmd+Alt+B')})`}
+          label={
+            badgeCount === 0
+              ? secondarySideBarLabel
+              : `${secondarySideBarLabel} - ${badgeCount} new message${badgeCount > 1 ? 's' : ''}`
+          }
           onClick={onToggleSecondarySideBar}
         />
         {/* [React] 조건 && <컴포넌트> — 조건이 true일 때만 그린다. Mac에는 창 버튼이 오른쪽에 없다 */}

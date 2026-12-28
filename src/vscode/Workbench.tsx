@@ -5,7 +5,7 @@ import { ActivityBar } from './ActivityBar'
 import { CommandPalette } from './CommandPalette'
 import { EditorArea } from './EditorArea'
 import { ModalEditor } from './ModalEditor'
-import { MyPage } from './MyPage'
+import { MyPage, type MyPageSection } from './MyPage'
 import { SettingsPage, type SettingSection } from './SettingsPage'
 import { COLOR_THEMES, DEFAULT_COLOR_THEME } from './colorThemes'
 import { useColorTheme } from './useColorTheme'
@@ -18,6 +18,8 @@ import {
 import { MAX_FONT_SIZE, MIN_FONT_SIZE } from './SettingsPage'
 import { ExplorerView } from './ExplorerView'
 import { ExtensionsView } from './ExtensionsView'
+import { CommunityView } from './CommunityView'
+import { ContainersView } from './ContainersView'
 import { GameWindow, type GameWindowState } from './GameWindow'
 import { Panel } from './Panel'
 import { Sash } from './Sash'
@@ -40,7 +42,9 @@ import { useNewsCategories } from '../domains/news/useNewsCategories'
 import { useSubscribedNews } from '../domains/news/useSubscribedNews'
 import { useKeywordFile } from '../domains/news/useKeywordFile'
 import { NotificationToast } from './NotificationToast'
+import { OmokInviteToasts } from './OmokInviteToasts'
 import { useNotification } from './useNotification'
+import { useUnreadChatCount } from '../domains/chat/useUnreadChatCount'
 import { useAuth } from '../domains/member/useAuth'
 import { useSignInFlow } from '../domains/member/useSignInFlow'
 import { SIGN_IN_METHOD_LABELS } from '../api/member'
@@ -49,7 +53,10 @@ import { useSignUpFlow } from '../domains/member/useSignUpFlow'
 import { useTechBlog } from '../domains/blog/useTechBlog'
 import { useTechFeed } from '../domains/techfeed/useTechFeed'
 import { useTechFeedSubscription } from '../domains/techfeed/useTechFeedSubscription'
-import { resetOmokBattle } from '../domains/game/omokBattleStore'
+import {
+  resetOmokBattle,
+  startOmokConnection,
+} from '../domains/game/omokBattleStore'
 import { resetForgeSession } from '../domains/game/forge/forgeSession'
 import {
   PRIVACY_POLICY_TAB_ID,
@@ -59,7 +66,7 @@ import { useResizableSize, type SizeLimits } from './useResizableSize'
 import { REVEAL_MODES, useRevealKey, type RevealMode } from './useRevealKey'
 import { useDisguiseEdits } from './useDisguiseEdits'
 import { isNumber, isOneOf, useStoredState } from '../shared/useStoredState'
-import { useWorkbenchLayout } from './useWorkbenchLayout'
+import { useWorkbenchLayout, type SideBarView } from './useWorkbenchLayout'
 import type { CursorPosition, SearchReveal } from './NewsEditor'
 import { moveFileContents, restoreFileContent } from './editorModels'
 import type { TerminalFileSystem } from './fileCommands'
@@ -138,11 +145,15 @@ export function Workbench() {
   const memberId = member?.id
   // [React] useEffect + [memberId]: 로그인한 회원이 바뀔 때마다(로그아웃·다른 계정 로그인·탈퇴) 오목 대전 연결을 닫고 판을 비운다.
   // 서버는 접속할 때만 회원을 확인해서, 그대로 두면 다음 사람이 이전 회원으로 두게 된다 (#172).
+  // 로그인했으면 바로 다시 연결해서, 오목 화면을 열지 않아도 친구의 초대를 받는다 (#248).
   // 대장간도 이때 내 정보·무기고를 다시 받는다 (#207).
   // 도메인끼리는 서로 import하지 않아서(member → game) 둘을 함께 쓰는 Workbench가 이어 준다
   useEffect(() => {
     resetOmokBattle()
     resetForgeSession()
+    if (memberId !== undefined) {
+      void startOmokConnection()
+    }
   }, [memberId])
   // 구독한 키워드 기사 (KEYWORD-05). 로그인했을 때만 불러오고, 로그인, 로그아웃할 때마다 다시 불러온다
   const subscription = useSubscribedNews(auth.authState.status === 'signedIn')
@@ -183,6 +194,10 @@ export function Workbench() {
   })
   const [cursorPosition, setCursorPosition] = useState(START_CURSOR_POSITION)
   const [agentTab, setAgentTab] = useState<AgentTab>('codex')
+  // Codex 탭을 보고 있지 않을 때 온 채팅 메시지 개수
+  const unreadChatCount = useUnreadChatCount(
+    layout.isSecondarySideBarVisible && agentTab === 'codex',
+  )
   const [searchReveal, setSearchReveal] = useState<SearchReveal>()
   // 사이드바 Search 검색어. 다른 사이드바 화면으로 바꿨다 돌아와도 남아 있다
   const [searchViewInput, setSearchViewInput] = useState('')
@@ -247,7 +262,8 @@ export function Workbench() {
   // - myPage: 마이페이지
   // undefined면 모달이 닫혀 있다. 한 번에 하나만 열린다
   const [openModal, setOpenModal] = useState<
-    { kind: 'settings'; section: SettingSection } | { kind: 'myPage' }
+    | { kind: 'settings'; section: SettingSection }
+    | { kind: 'myPage'; section: MyPageSection }
   >()
   const openSettings = (section: SettingSection = 'Commonly Used') => {
     setOpenModal({ kind: 'settings', section })
@@ -256,6 +272,16 @@ export function Workbench() {
 
   // 작은 창 정보 (#143). 열린 탭 목록 밖에 따로 둔다. undefined면 창이 닫혀 있다
   const [gameWindow, setGameWindow] = useState<GameWindowState>()
+  const openCommunity = () => editorTabs.openTab(toWebTabId('community'))
+
+  // Containers 아이콘은 사이드바를 열면서 자유게시판 탭도 연다. 다시 눌러 사이드바를 닫을 때는 탭을 건드리지 않는다
+  const selectSideBarView = (view: SideBarView) => {
+    const isClosing = layout.isSideBarVisible && layout.activeView === view
+    layout.selectView(view)
+    if (view === 'containers' && !isClosing) {
+      openCommunity()
+    }
+  }
 
   // ⌘,(윈도우는 Ctrl+,)로 설정 모달을 연다
   // [React] useEffect + []: 화면이 처음 그려질 때 한 번 키 이벤트를 등록하고, 사라질 때 지운다
@@ -379,6 +405,17 @@ export function Workbench() {
     layout.showSecondarySideBar()
   }
 
+  // 왼쪽 막대의 Claude Code 버튼을 누르면 부른다.
+  // Claude Code 탭이 이미 보이면 창을 닫고, 창이 닫혀 있거나 Codex 탭이 보이면 Claude Code 탭을 연다
+  // [React] 창이 보이는지는 layout의 state라서, 값이 바뀌면 화면을 다시 그리며 창이 나타나거나 사라진다
+  const toggleClaudeCode = () => {
+    if (layout.isSecondarySideBarVisible && agentTab === 'claude-code') {
+      layout.toggleSecondarySideBar()
+      return
+    }
+    openAgent('claude-code')
+  }
+
   const openFileFromPalette = (path: string) => {
     editorTabs.openTab(path)
     layout.closeCommandPalette()
@@ -446,6 +483,7 @@ export function Workbench() {
               isSideBarVisible={layout.isSideBarVisible}
               isPanelVisible={layout.isPanelVisible}
               isSecondarySideBarVisible={layout.isSecondarySideBarVisible}
+              unreadChatCount={unreadChatCount}
               onToggleSideBar={layout.toggleSideBar}
               onTogglePanel={layout.togglePanel}
               onToggleSecondarySideBar={layout.toggleSecondarySideBar}
@@ -466,9 +504,9 @@ export function Workbench() {
                 activeView={
                   layout.isSideBarVisible ? layout.activeView : undefined
                 }
-                onSelectView={layout.selectView}
+                onSelectView={selectSideBarView}
                 dirtyFileCount={dirtyFiles.dirtyPaths.size}
-                onOpenClaudeCode={() => openAgent('claude-code')}
+                onToggleClaudeCode={toggleClaudeCode}
                 onOpenCommandPalette={layout.openCommandPalette}
                 onOpenSettings={openSettings}
                 onSignIn={signInFlow.open}
@@ -480,7 +518,12 @@ export function Workbench() {
                   member &&
                   `${member.email} (${SIGN_IN_METHOD_LABELS[member.signInMethod]})`
                 }
-                onOpenMyPage={() => setOpenModal({ kind: 'myPage' })}
+                onOpenMyPage={(section) =>
+                  setOpenModal({
+                    kind: 'myPage',
+                    section: section ?? 'Profile',
+                  })
+                }
                 onOpenSubscribedKeywords={() =>
                   editorTabs.openTab(workspaceLayout.keywordFilePath)
                 }
@@ -520,6 +563,9 @@ export function Workbench() {
                           editorTabs.openTab(toWebTabId(page))
                         }
                       />
+                    }
+                    containers={
+                      <ContainersView onOpenCommunity={openCommunity} />
                     }
                   />
                   {/* 사이드바 | 에디터 경계. 오른쪽으로 끌면 사이드바가 넓어진다 */}
@@ -569,6 +615,13 @@ export function Workbench() {
                   colorTheme={colorTheme}
                   windowContent={gameWindow?.content}
                   onOpenWindow={(page) => setGameWindow({ content: page })}
+                  community={
+                    <CommunityView
+                      memberId={memberId}
+                      onSignInRequired={() => signInFlow.open()}
+                      onError={notification.show}
+                    />
+                  }
                 />
                 {layout.isPanelVisible && (
                   <>
@@ -605,6 +658,9 @@ export function Workbench() {
                     activeTab={agentTab}
                     onSelectTab={setAgentTab}
                     onClose={layout.toggleSecondarySideBar}
+                    isSignedIn={auth.authState.status === 'signedIn'}
+                    onSignIn={() => signInFlow.open()}
+                    unreadChatCount={unreadChatCount}
                   />
                 </>
               )}
@@ -665,6 +721,7 @@ export function Workbench() {
               <ModalEditor icon="account" title="My Page" onClose={closeModal}>
                 <MyPage
                   member={member}
+                  initialSection={openModal.section}
                   onNicknameChange={auth.changeNickname}
                   onWithdraw={auth.withdraw}
                 />
@@ -682,13 +739,24 @@ export function Workbench() {
                 onClose={() => setIsServiceIntroOpen(false)}
               />
             )}
-            {/* [React] 알림이 있을 때만 오른쪽 아래 알림 창을 그린다. 몇 초 뒤 또는 X를 누르면 사라진다 */}
-            {notification.notification && (
-              <NotificationToast
-                notification={notification.notification}
-                onClose={notification.close}
+            {/* 오른쪽 아래 알림들. 여러 개면 위로 쌓인다 */}
+            <div className={styles.notifications}>
+              {/* 오목 초대 알림. 오목이 작은 창에 떠 있으면 거기서 두면 되므로 탭을 열지 않는다 */}
+              <OmokInviteToasts
+                onOpenOmok={() => {
+                  if (gameWindow?.content !== 'omok') {
+                    editorTabs.openTab(toWebTabId('omok'))
+                  }
+                }}
               />
-            )}
+              {/* [React] 알림이 있을 때만 그린다. 몇 초 뒤 또는 X를 누르면 사라진다 */}
+              {notification.notification && (
+                <NotificationToast
+                  notification={notification.notification}
+                  onClose={notification.close}
+                />
+              )}
+            </div>
             <StatusBar
               activeTabId={editorTabs.activeTabId}
               cursorPosition={cursorPosition}

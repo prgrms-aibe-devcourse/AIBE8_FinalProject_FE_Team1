@@ -119,13 +119,24 @@
   border-radius: 50%;
 }
 
-/* 차례·대국자 표시 돌. 판의 돌처럼 색 대신 테두리로 구분한다 (#209): 흑은 굵은 실선, 백은 얇은 점선 */
+/* 차례·대국자 표시 돌. 판의 돌처럼 색 대신 테두리로 구분한다 (#209). 어느 쪽이 굵은지는 테마마다 다르다 (theme.css) */
 .BLACK {
-  border: 3px solid var(--vscode-foreground);
+  border: calc(1.5px + 1.5px * var(--omok-black-thick)) var(--omok-black-line)
+    var(--vscode-foreground);
 }
 
 .WHITE {
-  border: 1.5px dashed var(--vscode-foreground);
+  border: calc(1.5px + 1.5px * var(--omok-white-thick)) var(--omok-white-line)
+    var(--vscode-foreground);
+}
+
+/* 기보의 돌 표시. 판의 돌처럼 굵은 원과 점선 원 */
+.markBLACK::before {
+  content: var(--omok-black-mark);
+}
+
+.markWHITE::before {
+  content: var(--omok-white-mark);
 }
 
 /* 판 + 오른쪽 패널. 가운데 정렬 */

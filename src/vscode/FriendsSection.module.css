@@ -1,0 +1,23 @@
+/* 친구·차단 목록 한 줄: 왼쪽 닉네임, 오른쪽 버튼들 */
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.nickname {
+  flex: 1;
+}
+
+/* 친구 코드는 0과 O가 헷갈리지 않게 고정폭 글꼴로 보여 준다 */
+.friendCode {
+  font-family: var(--vscode-editor-font-family, monospace);
+  user-select: text;
+}

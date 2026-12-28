@@ -1,13 +1,12 @@
 import { useRef, useState, type PointerEvent } from 'react'
-import { GAMES } from '../domains/game/games'
+import { GAMES, type GamePage } from '../domains/game/games'
 import { GameScreen } from './GameScreen'
 import { IconButton } from './IconButton'
-import type { WebPage } from './useEditorTabs'
 import styles from './GameWindow.module.css'
 
 // 작은 창 정보 (#143). 무엇을 그릴지(content)만 기억한다.
 // 창이 떠 있으면 이 값이 있고, 닫으면 undefined가 된다 (값이 있는 것 자체가 창 모드)
-export type GameWindowState = { content: WebPage }
+export type GameWindowState = { content: GamePage }
 
 // [React] props: 부모(Workbench)가 넘겨주는 값
 type GameWindowProps = {
@@ -103,7 +102,8 @@ export function GameWindow({ gameWindow, onClose }: GameWindowProps) {
 
   return (
     <div
-      className={styles.gameWindow}
+      // [React] 조건 ? A : B: 대장간은 뽑기부터 로그까지 한 화면에 담으려고 창이 더 높다 (#252)
+      className={`${styles.gameWindow} ${gameWindow.content === 'forge' ? styles.tall : ''}`}
       role="dialog"
       aria-label={game.name}
       // [React] style: 옮긴 거리만큼 처음 자리에서 밀어서 그린다
@@ -121,7 +121,7 @@ export function GameWindow({ gameWindow, onClose }: GameWindowProps) {
         <span className={styles.title}>{game.name}</span>
         <IconButton icon="close" label="Close Small Window" onClick={onClose} />
       </div>
-      <GameScreen page={gameWindow.content} />
+      <GameScreen page={gameWindow.content} isInWindow />
     </div>
   )
 }

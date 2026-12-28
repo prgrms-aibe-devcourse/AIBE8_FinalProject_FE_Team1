@@ -97,7 +97,7 @@ Mac의 ⌘(Command)는 Windows의 Ctrl, Mac의 ⌥(Option)는 Windows의 Alt입�
 | 에디터에 열린 코드 | 파일 확장자에 맞는 위장 코드. Alt+X를 누르는 동안만 기사 제목·요약이 코드·주석 모양으로 보임 |
 | Command Palette | 기사 키워드 검색 (`news/ai:엔비디아`처럼 경로와 키워드로) |
 | 터미널 | `cd` · `ls` · `cat`으로 폴더 이동, `news grep` 같은 명령어로 뉴스 검색. (예정) `news sub` · `news unsub`로 키워드 구독 |
-| GitHub Pull Requests 확장 | 커뮤니티 자유게시판. Extensions 패널에서 설치하면 사이드바에 글 목록이 PR 목록처럼, 글을 열면 에디터 탭에 PR 페이지처럼 본문과 댓글(리뷰 코멘트)이 보임 |
+| 활동 막대의 Containers | 커뮤니티 자유게시판. 누르면 에디터 탭에 `localhost:5173/community` 이슈 트래커처럼 글 목록이 보임. 사이드바에는 컨테이너 목록이 보임 |
 | 화면 위쪽 선택창 (Quick Pick) | 로그인, 회원가입 |
 | 왼쪽 아래 계정 메뉴 | 마이페이지 모달 (내 정보, 키워드 구독, 친구 관리, 회원 탈퇴) |
 | `keywords.ts` | 구독한 키워드의 기사만 모아 보기 |
@@ -134,7 +134,7 @@ Mac의 ⌘(Command)는 Windows의 Ctrl, Mac의 ⌥(Option)는 Windows의 Alt입�
 | `src/news/` | 뉴스 카테고리 6개: AI(`ai.tsx`), 개발/기술(`dev.tsx`), 보안(`security.tsx`), 빅테크/산업(`bigtech.tsx`), 스타트업/투자(`startup.tsx`), 기타(`etc.tsx`) |
 | `src/tech-blog/` | 기술 블로그. 회사마다 파일 하나(`toss.tsx` 등), 최신순, 원문은 새 탭으로 |
 | `src/techfeed/` | 테크 피드: `geeknews/geeknews.tsx`(GeekNews, 최근 7일), `hackernews/hackernews.tsx`(Hacker News 인기글 30 · 최신글 50) |
-| `src/jobs/` | 직군별 채용공고 폴더 (신입/경력 파일) |
+| `src/jobs/` | 직무별 채용공고 파일 (`dev/`, `etc/`) |
 
 같은 사건을 다룬 기사는 대표 기사 하나만 보이고, 기사마다 언론사와 원문 링크를 표시합니다.
 
@@ -190,7 +190,8 @@ src/
 | `domains/techfeed` | GeekNews·Hacker News 파일 | 지웅 |
 | `domains/job` | 채용공고 폴더·파일 | 지웅 |
 | `domains/member` | 로그인·회원가입, 마이페이지, 설정 저장 | 영서 |
-| `domains/chat` | 전체 채팅, 1:1 채팅, 친구 | 영서 |
+| `domains/friend` | 친구, 차단 | 영서 |
+| `domains/chat` | 전체 채팅, 1:1 채팅 | 영서 |
 | `domains/community` | 자유게시판, 신고 | 영서 |
 | `domains/game` | 미니게임 | 영서 |
 | `domains/admin` | 게시글·회원 관리 | 영서 |

@@ -1,0 +1,89 @@
+import type { ChatMessage } from '../../api/chat'
+import type { CursorResponse } from '../../api/cursorResponse'
+
+// 지금까지 받은 메시지와 그보다 이전 메시지를 이어 받을 위치
+export type ChatHistory = {
+  // 오래된 순서. 중간에 빠진 메시지가 없어야 한다
+  messages: ChatMessage[]
+  // 이전 메시지를 받을 때 보낼 cursor. 더 받을 이전 메시지가 없으면 undefined
+  olderCursor: string | undefined
+}
+
+// 메시지 하나를 목록에 넣는다. messages는 오래된 순서다.
+// 내가 보낸 메시지는 보내기 응답과 실시간 받기로 두 번 오므로 id가 같으면 넣지 않는다.
+// 거의 동시에 보낸 메시지는 뒤바뀌어 도착할 수 있어서 id 순서로 맞춘다
+export function addChatMessage(
+  messages: ChatMessage[],
+  added: ChatMessage,
+): ChatMessage[] {
+  if (messages.some((message) => message.id === added.id)) {
+    return messages
+  }
+  return [...messages, added].sort((a, b) => a.id - b.id)
+}
+
+// 조회 API로 받은 최신 메시지(latest)를 목록에 반영한다.
+// 조회를 기다리는 동안 실시간으로 받은 메시지는 남긴다.
+// latest의 첫 메시지가 목록에 있으면 서로 이어지므로 불러온 이전 메시지도 남긴다 (#264).
+// 없으면 끊긴 동안 50개 넘게 쌓여 그 사이가 비었을 수 있으므로 latest보다 오래된 메시지를 버린다
+export function applyLatestMessages(
+  history: ChatHistory,
+  latest: CursorResponse<ChatMessage>,
+): ChatHistory {
+  if (latest.items.length === 0) {
+    return history
+  }
+  const firstId = latest.items[0].id
+  if (history.messages.some((message) => message.id === firstId)) {
+    return {
+      messages: latest.items.reduce(addChatMessage, history.messages),
+      olderCursor: history.olderCursor,
+    }
+  }
+  const kept = history.messages.filter((message) => message.id >= firstId)
+  return {
+    messages: latest.items.reduce(addChatMessage, kept),
+    olderCursor: toOlderCursor(latest),
+  }
+}
+
+// cursor로 받은 이전 메시지(older)를 목록 앞에 붙인다 (#264).
+// 기다리는 동안 목록이 최신 메시지로 바뀌었으면 cursor도 바뀌어 있다. 그때 붙이면 사이가 비므로 버린다
+export function addOlderMessages(
+  history: ChatHistory,
+  cursor: string,
+  older: CursorResponse<ChatMessage>,
+): ChatHistory {
+  if (history.olderCursor !== cursor) {
+    return history
+  }
+  return {
+    messages: [...older.items, ...history.messages],
+    olderCursor: toOlderCursor(older),
+  }
+}
+
+// Codex 탭을 보고 있지 않을 때 온 메시지 (#266)
+export type UnreadMessages = {
+  // 이 id까지는 본 것으로 여긴다
+  seenId: number
+  messages: ChatMessage[]
+}
+
+// 받은 메시지 가운데 아직 보지 않은 것만 넣는다.
+// 다시 연결될 때마다 최신 50개를 또 받으므로 본 메시지와 이미 넣은 메시지는 세지 않는다
+export function addUnreadMessages(
+  unread: UnreadMessages,
+  received: ChatMessage[],
+): UnreadMessages {
+  return {
+    ...unread,
+    messages: received
+      .filter((message) => message.id > unread.seenId)
+      .reduce(addChatMessage, unread.messages),
+  }
+}
+
+function toOlderCursor(page: CursorResponse<ChatMessage>): string | undefined {
+  return page.hasNext ? (page.nextCursor ?? undefined) : undefined
+}

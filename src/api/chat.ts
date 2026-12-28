@@ -1,0 +1,56 @@
+import { apiClient } from './client'
+import type { CursorResponse } from './cursorResponse'
+import { toSocketUrl } from './socketUrl'
+
+// 익명 전체 채팅 메시지 하나 (백엔드 ChatMessageResponse). 보낸 회원 번호는 응답에 없다
+export type ChatMessage = {
+  id: number
+  // 날마다 바뀌는 익명 이름
+  nickname: string
+  content: string
+  // 한국 시각이고 시간대 표시가 없다 (예: 2026-12-26T09:12:30)
+  createdAt: string
+}
+
+// GET /api/public/chat/messages (BE #349). 로그인 없이 부를 수 있다.
+// 메시지 50개를 오래된 순으로 받는다.
+// cursor: 비우면 최신 50개를 받고, 앞 응답의 nextCursor를 그대로 넣으면 그보다 이전 50개를 받는다.
+// cursor가 undefined면 axios가 파라미터를 빼고 보낸다
+export async function getChatMessages(
+  cursor?: string,
+): Promise<CursorResponse<ChatMessage>> {
+  const response = await apiClient.get<CursorResponse<ChatMessage>>(
+    '/api/public/chat/messages',
+    { params: { cursor } },
+  )
+  return response.data
+}
+
+// POST /api/chat/messages (BE #349). 로그인해야 부를 수 있다. 저장한 메시지를 돌려받는다.
+// 300자를 넘거나 5초 안에 6번째로 보내면 실패한다
+export async function sendChatMessage(content: string): Promise<ChatMessage> {
+  const response = await apiClient.post<ChatMessage>('/api/chat/messages', {
+    content,
+  })
+  return response.data
+}
+
+// GET /api/chat/nicknames/me (BE #386). 로그인해야 부를 수 있다.
+// 내가 오늘 쓸 익명 이름을 받는다. 아직 메시지를 보내지 않았어도 이름이 있다
+export async function getMyChatNickname(): Promise<string> {
+  const response = await apiClient.get<{ nickname: string }>(
+    '/api/chat/nicknames/me',
+  )
+  return response.data.nickname
+}
+
+// WS /api/public/chat/ws (BE #369). 로그인 없이 연결한다. 받기만 하고 보내기는 sendChatMessage를 쓴다.
+// 새 메시지가 저장될 때마다 연결한 모두에게 온다. 내가 보낸 메시지도 온다
+export function openChatSocket(): WebSocket {
+  return new WebSocket(toSocketUrl('/api/public/chat/ws'))
+}
+
+// 받은 글자를 메시지로 바꾼다. 모양은 조회 API의 메시지와 같다
+export function toChatMessage(data: string): ChatMessage {
+  return JSON.parse(data) as ChatMessage
+}

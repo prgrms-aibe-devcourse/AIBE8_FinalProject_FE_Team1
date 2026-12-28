@@ -18,3 +18,17 @@
   min-width: 0;
   padding: 0 4px 4px 0;
 }
+
+/* VSCode 알림(notifications-toasts)처럼 오른쪽 아래, 상태바 바로 위. 알림이 여럿이면 위로 쌓인다 */
+.notifications {
+  position: fixed;
+  right: 7px;
+  bottom: 29px;
+  /* 게임 창(50)보다 위, 메뉴(100)보다 아래 */
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 450px;
+  max-width: calc(100vw - 14px);
+}

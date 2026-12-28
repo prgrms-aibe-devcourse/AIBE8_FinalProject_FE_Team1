@@ -1,0 +1,103 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import type { ChatMessage } from '../../api/chat'
+import type { CursorResponse } from '../../api/cursorResponse'
+import {
+  addChatMessage,
+  addOlderMessages,
+  addUnreadMessages,
+  applyLatestMessages,
+} from './chatMessageList.ts'
+
+function messagesOf(...ids: number[]): ChatMessage[] {
+  return ids.map((id) => ({
+    id,
+    nickname: '졸린 자바',
+    content: '안녕하세요',
+    createdAt: '2026-12-26T09:00:00',
+  }))
+}
+
+// 백엔드처럼 첫 메시지의 id를 nextCursor로 준다
+function pageOf(ids: number[], hasNext: boolean): CursorResponse<ChatMessage> {
+  return { items: messagesOf(...ids), nextCursor: String(ids[0]), hasNext }
+}
+
+function idsOf(messages: ChatMessage[]): number[] {
+  return messages.map((message) => message.id)
+}
+
+test('같은 메시지가 두 번 와도 한 번만 넣는다', () => {
+  // given
+  const current = messagesOf(1, 2)
+  // when
+  const result = addChatMessage(current, messagesOf(2)[0])
+  // then
+  assert.deepEqual(idsOf(result), [1, 2])
+})
+
+test('늦게 도착한 앞 메시지는 제자리에 넣는다', () => {
+  // given
+  const current = messagesOf(1, 3)
+  // when
+  const result = addChatMessage(current, messagesOf(2)[0])
+  // then
+  assert.deepEqual(idsOf(result), [1, 2, 3])
+})
+
+test('다시 받은 최신 메시지로 끊긴 동안의 빈 곳을 채운다', () => {
+  // given: 2번까지 보다가 끊겼고, 다시 연결되자마자 5번이 먼저 왔다
+  const history = { messages: messagesOf(1, 2, 5), olderCursor: undefined }
+  // when
+  const result = applyLatestMessages(history, pageOf([1, 2, 3, 4], false))
+  // then
+  assert.deepEqual(idsOf(result.messages), [1, 2, 3, 4, 5])
+})
+
+test('다시 연결되어도 최신 메시지와 이어지면 불러온 이전 메시지를 남긴다', () => {
+  // given: 이전 메시지까지 불러와 3번부터 보고 있다
+  const history = { messages: messagesOf(3, 4, 5, 6), olderCursor: '3' }
+  // when
+  const result = applyLatestMessages(history, pageOf([5, 6, 7], true))
+  // then: 이전 메시지는 5번이 아니라 3번 앞부터 이어 받는다
+  assert.deepEqual(idsOf(result.messages), [3, 4, 5, 6, 7])
+  assert.equal(result.olderCursor, '3')
+})
+
+test('최신 메시지와 이어지지 않는 옛 메시지는 버린다', () => {
+  // given: 끊긴 동안 많이 쌓여서 3~9번은 받을 수 없다
+  const history = { messages: messagesOf(1, 2), olderCursor: undefined }
+  // when
+  const result = applyLatestMessages(history, pageOf([10, 11], true))
+  // then: 버린 메시지는 10번 앞부터 다시 받을 수 있다
+  assert.deepEqual(idsOf(result.messages), [10, 11])
+  assert.equal(result.olderCursor, '10')
+})
+
+test('이전 메시지를 앞에 붙이고 더 없으면 그만 받는다', () => {
+  // given
+  const history = { messages: messagesOf(3, 4), olderCursor: '3' }
+  // when
+  const result = addOlderMessages(history, '3', pageOf([1, 2], false))
+  // then
+  assert.deepEqual(idsOf(result.messages), [1, 2, 3, 4])
+  assert.equal(result.olderCursor, undefined)
+})
+
+test('기다리는 동안 목록이 바뀌었으면 늦게 온 이전 메시지를 붙이지 않는다', () => {
+  // given: 3번 앞을 요청한 뒤 다시 연결되어 목록이 10번부터로 바뀌었다
+  const history = { messages: messagesOf(10, 11), olderCursor: '10' }
+  // when
+  const result = addOlderMessages(history, '3', pageOf([1, 2], false))
+  // then
+  assert.deepEqual(result, history)
+})
+
+test('다시 연결하면서 또 받은 메시지는 읽지 않은 메시지로 한 번만 센다', () => {
+  // given: 5번까지 봤고 실시간으로 6번이 왔다
+  const unread = addUnreadMessages({ seenId: 5, messages: [] }, messagesOf(6))
+  // when: 다시 연결되어 이미 본 4~5번과 6번과 놓친 7번을 함께 받았다
+  const result = addUnreadMessages(unread, messagesOf(4, 5, 6, 7))
+  // then
+  assert.deepEqual(idsOf(result.messages), [6, 7])
+})

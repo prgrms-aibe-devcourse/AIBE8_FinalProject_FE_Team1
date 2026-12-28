@@ -1,4 +1,9 @@
-import type { DuelResult, EnhanceResult, ForgeWeapon } from '../api/forge'
+import type {
+  DuelResult,
+  EnhanceResult,
+  ForgeDuel,
+  ForgeWeapon,
+} from '../api/forge'
 import { formatGold, type ForgeLog } from '../domains/game/forge/useForge'
 
 // 천년의 대장간을 학습 노트북처럼 보이게 하는 말 (#212).
@@ -64,6 +69,13 @@ const DUEL_TONE: Record<DuelResult, LogTone> = {
   LOSE: 'bad',
 }
 
+// 결투 상대의 이름. 탈퇴한 친구는 닉네임이 없다
+export function toOpponentName(
+  duel: Pick<ForgeDuel, 'dummy' | 'opponentNickname'>,
+) {
+  return duel.dummy ? 'AI' : (duel.opponentNickname ?? '탈퇴한 회원')
+}
+
 // 결투 결과를 평가 결과 말로. 예) better (148.20 vs 141.03)
 export function toEvaluateWord(result: DuelResult) {
   return DUEL_WORD[result]
@@ -123,7 +135,7 @@ export function toLogLine(log: ForgeLog): LogLine {
     case 'duel':
       return {
         text: `evaluate: ${toEvaluateWord(log.duel.result)} (${log.duel.myScore} vs ${log.duel.opponentScore}) · +${formatGold(log.duel.rewardGold)} cr`,
-        note: '결투',
+        note: `결투 (${toOpponentName(log.duel)})`,
         tone: toEvaluateTone(log.duel.result),
       }
     case 'error':

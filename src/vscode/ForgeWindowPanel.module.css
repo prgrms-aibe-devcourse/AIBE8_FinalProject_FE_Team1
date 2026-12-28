@@ -1,0 +1,116 @@
+/* 작은 창의 대장간 (#252). 창 높이에 딱 맞추고, 무기 목록만 남는 자리를 차지하며 스크롤한다 */
+.panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  padding: 8px;
+  color: var(--vscode-foreground);
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 12px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* 탭 화면에서는 위 줄과 떨어지게 둔 여백을 없앤다 */
+.header button {
+  margin-top: 0;
+}
+
+.weapons {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--vscode-panel-border);
+  list-style: none;
+}
+
+.weapon {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px 2px 0;
+}
+
+.weapon:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+
+.selected,
+.selected:hover {
+  background: var(--vscode-list-activeSelectionBackground);
+  color: var(--vscode-list-activeSelectionForeground);
+}
+
+.select {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px 0 2px 6px;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.level {
+  width: 2ch;
+  text-align: right;
+}
+
+.train {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.art {
+  flex: none;
+  width: 64px;
+}
+
+.trainControls {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* 최근 로그 3줄. 로그가 없어도 자리를 비워 두어 버튼이 움직이지 않는다 */
+.log {
+  height: 66px;
+}
+
+/* 목록 자체가 스크롤해야 새 로그가 쌓일 때 맨 아래 줄이 보인다 (ForgeLogList) */
+.log ol {
+  height: 100%;
+  margin: 0;
+  line-height: 22px;
+}
+
+/* 한 결과가 한 줄만 차지하게 해서 여러 번의 결과를 함께 본다 */
+.log li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

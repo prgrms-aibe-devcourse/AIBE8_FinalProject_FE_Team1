@@ -1,0 +1,122 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.fieldHeader {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.fieldLabel {
+  font-weight: 600;
+}
+
+.fieldHint {
+  color: var(--vscode-descriptionForeground);
+  font-size: 12px;
+}
+
+.overLimit {
+  color: var(--vscode-errorForeground);
+}
+
+.input,
+.textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0 10px;
+  border: 1px solid var(--vscode-input-border);
+  border-radius: 2px;
+  outline: none;
+  background: var(--vscode-input-background);
+  color: var(--vscode-foreground);
+  font: inherit;
+}
+
+.input {
+  height: 30px;
+}
+
+.textarea {
+  min-height: 260px;
+  padding: 8px 10px;
+  line-height: 1.7;
+  resize: vertical;
+}
+
+.input::placeholder,
+.textarea::placeholder {
+  color: var(--vscode-input-placeholderForeground);
+}
+
+.input:focus,
+.textarea:focus {
+  border-color: var(--vscode-focusBorder);
+}
+
+.invalidField .input,
+.invalidField .textarea {
+  border-color: var(--vscode-inputValidation-errorBorder);
+}
+
+/* VSCode 입력칸 오류처럼 입력칸 바로 아래에 붙는다 */
+.fieldError {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 5px 10px;
+  border: 1px solid var(--vscode-inputValidation-errorBorder);
+  border-top: none;
+  background: var(--vscode-inputValidation-errorBackground);
+  font-size: 12px;
+}
+
+.commonError {
+  margin: 0;
+  color: var(--vscode-errorForeground);
+}
+
+.buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.button,
+.primaryButton {
+  height: 28px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 2px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.button {
+  background: var(--vscode-button-secondaryBackground);
+  color: var(--vscode-foreground);
+}
+
+.button:hover {
+  background: var(--vscode-button-secondaryHoverBackground);
+}
+
+.primaryButton {
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+}
+
+.primaryButton:hover {
+  background: var(--vscode-button-hoverBackground);
+}
+
+.primaryButton:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

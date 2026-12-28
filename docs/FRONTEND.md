@@ -57,8 +57,9 @@ src/
 | `domains/techfeed/` | 테크 피드 (GeekNews·Hacker News) | 탐색기 `src/techfeed/ko·en/` | 지웅 |
 | `domains/job/` | 채용공고 | 탐색기 `src/jobs/` | 지웅 |
 | `domains/member/` | 로그인·회원가입, 마이페이지, 설정 저장 | 화면 위쪽 선택창(Quick Pick), 왼쪽 아래 계정 메뉴 | 영서 |
-| `domains/chat/` | 전체 채팅, 1:1 채팅, 친구 | 오른쪽 AI agent 창 (Codex = 전체 채팅, Claude = 1:1) | 영서 |
-| `domains/community/` | 자유게시판, 신고 | GitHub Pull Requests 확장처럼: Extensions 패널에서 설치 → 사이드바 PR 목록(글 목록), 에디터 탭 PR 페이지(본문·댓글) | 영서 |
+| `domains/friend/` | 친구, 차단 | 마이페이지 모달의 Friends 목차 | 영서 |
+| `domains/chat/` | 전체 채팅, 1:1 채팅 | 오른쪽 AI agent 창 (Codex = 전체 채팅, Claude = 1:1) | 영서 |
+| `domains/community/` | 자유게시판, 신고 | 활동 막대의 Containers → 에디터 탭 `localhost:5173/community` (이슈 트래커 모양) | 영서 |
 | `domains/game/` | 미니게임 | Extensions 패널에서 설치 → 에디터 탭 | 영서 |
 | `domains/admin/` | 게시글·회원 관리 | 미정 | 영서 |
 | `domains/policy/` | 이용약관, 개인정보처리방침 | 메뉴 Help | 영서 |
@@ -101,6 +102,8 @@ vscode/Workbench.tsx     받은 뉴스를 탐색기·에디터·시작 화면·C
 | `terminalCommand.ts` | 터미널 명령어 하나의 모양(`TerminalCommand`)과 결과 함수 `success`·`failure` |
 | `terminalCommandRegistry.ts` | 등록된 명령어 목록, 입력을 알맞은 명령으로 보내는 실행기, `help`·`clear` |
 | `SecondarySideBar.tsx` | 오른쪽 AI agent 창 (채팅 자리) |
+| `CodexChat.tsx` | AI agent 창의 Codex 탭 내용 (익명 전체 채팅 조회와 이전 메시지 더 보기와 보내기와 다시 보내기와 실시간 받기와 연결 끊김 표시) |
+| `CountBadge.tsx` | 새로 온 것의 개수를 적는 배지 (Codex 탭과 AI agent 창을 여는 버튼) |
 | `CommandPalette.tsx` | ⌘P 검색창 (cmdk) |
 | `StatusBar.tsx` | 맨 아래 상태바 |
 | `PlaceholderView.tsx` | 아직 기능이 없는 사이드바 화면의 VSCode 모양 |
@@ -123,7 +126,7 @@ vscode/Workbench.tsx     받은 뉴스를 탐색기·에디터·시작 화면·C
 
 | 화면 | 붙일 도메인 (예상) |
 | --- | --- |
-| AI agent 창 채팅 (지금은 화면에만 쌓임) | chat |
+| AI agent 창의 Claude Code 탭 채팅 (지금은 화면에만 쌓임) | chat |
 | 터미널 `news bookmark` (지금은 "로그인한 뒤 쓸 수 있습니다") | news + member |
 | Accounts, Manage(톱니바퀴) 아이콘 | member |
 | 사이드바 Search, Extensions | news(검색), 모양만 유지(Extensions) |

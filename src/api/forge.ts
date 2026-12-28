@@ -135,8 +135,11 @@ export type ForgeDuel = {
   myScore: number
   opponentScore: number
   myWeapon: ForgeDuelWeapon
-  // 더미(친구가 없을 때의 상대)와 겨뤘는지
+  // AI(서버 이름은 더미)와 겨뤘는지. AI는 내 대표 무기와 같은 무기로 싸워서 opponentWeapon이 null이다
   dummy: boolean
+  // 친구가 나에게 걸어서 내가 방어한 판인지
+  defended: boolean
+  // 상대가 탈퇴했으면 null
   opponentNickname: string | null
   opponentWeapon: ForgeDuelWeapon | null
   opponentPower: number
@@ -145,8 +148,16 @@ export type ForgeDuel = {
   duelAt: string
 }
 
+// 한 합(서로 한 번씩 치기)의 타격값 (백엔드 DuelRound)
+export type ForgeDuelRound = {
+  myHit: number
+  opponentHit: number
+}
+
+// 결투 직후에만 받는 결과. rounds는 치고받은 순서대로이고, 저장되지 않아 지난 기록에는 없다
 export type ForgeDuelResult = {
   duel: ForgeDuel
+  rounds: ForgeDuelRound[]
   gold: number
   remainingDuels: number
 }
@@ -255,13 +266,24 @@ export async function updateForgeRepresentative(
   await apiClient.put(`/api/forge/weapons/${weaponId}/representative`)
 }
 
-// POST /api/forge/duels: 더미와 결투 (하루 횟수를 넘으면 409 FORGE_DUEL_LIMIT_EXCEPTION)
+// POST /api/forge/duels: AI(더미)와 결투 (하루 횟수를 넘으면 409 FORGE_DUEL_LIMIT_EXCEPTION)
 export async function createForgeDuel(): Promise<ForgeDuelResult> {
   const response = await apiClient.post<ForgeDuelResult>('/api/forge/duels')
   return response.data
 }
 
-// GET /api/forge/duels: 최근 결투 20판
+// POST /api/forge/duels/friends/{memberId}: 친구와 결투. 상대가 접속해 있지 않아도 바로 결과가 나온다.
+// 친구가 아니면 403, 친구에게 대표 무기가 없으면 409. 하루 횟수는 AI 결투와 합쳐서 센다
+export async function createForgeFriendDuel(
+  memberId: number,
+): Promise<ForgeDuelResult> {
+  const response = await apiClient.post<ForgeDuelResult>(
+    `/api/forge/duels/friends/${memberId}`,
+  )
+  return response.data
+}
+
+// GET /api/forge/duels: 최근 결투 20판 (내가 방어한 판도 내 입장으로 온다)
 export async function getForgeDuels(): Promise<ForgeDuel[]> {
   const response = await apiClient.get<ForgeDuel[]>('/api/forge/duels')
   return response.data

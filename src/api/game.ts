@@ -130,3 +130,20 @@ export async function getOmokRanking(
   )
   return response.data
 }
+
+// 친구 한 명과 둔 친구 대국의 상대 전적 (백엔드 FriendOmokRecordResponse). 승·패는 나를 기준으로 센다
+export type FriendOmokRecord = {
+  friendId: number
+  winCount: number
+  loseCount: number
+  drawCount: number
+}
+
+// GET /api/games/records/friends (BE #373). 로그인해야 한다 (비로그인이면 401).
+// 친구 대국을 한 번이라도 둔 상대만 온다. 지금은 친구가 아닌 회원도 들어 있어 친구 목록과 맞춰 쓴다
+export async function getFriendOmokRecords(): Promise<FriendOmokRecord[]> {
+  const response = await apiClient.get<FriendOmokRecord[]>(
+    '/api/games/records/friends',
+  )
+  return response.data
+}

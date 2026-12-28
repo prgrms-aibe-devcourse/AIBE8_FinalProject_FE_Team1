@@ -1,15 +1,17 @@
 import { useState } from 'react'
 import { toErrorMessage, toErrorResponse } from '../api/client'
 import { SIGN_IN_METHOD_LABELS, type Member } from '../api/member'
+import { FriendsSection } from './FriendsSection'
 import { WithdrawDialog } from './WithdrawDialog'
 import styles from './SettingsPage.module.css'
 
-// 마이페이지 목차 (와이어프레임 P-13). 구독 키워드(#78)·친구(#81)는 그 기능이 생기면 추가한다
+// 마이페이지 목차 (와이어프레임 P-13). 구독 키워드(#78)는 그 기능이 생기면 추가한다
 // - Profile: 내 정보 (이메일, 닉네임)
+// - Friends: 친구·차단 (#243)
 // - Account: 계정 (회원 탈퇴)
-type MyPageSection = 'Profile' | 'Account'
+export type MyPageSection = 'Profile' | 'Friends' | 'Account'
 
-const SECTIONS: MyPageSection[] = ['Profile', 'Account']
+const SECTIONS: MyPageSection[] = ['Profile', 'Friends', 'Account']
 
 // 닉네임 길이 규칙 (백엔드 NicknameChangeRequest와 같다)
 const MIN_NICKNAME_LENGTH = 2
@@ -19,6 +21,8 @@ const MAX_NICKNAME_LENGTH = 10
 type MyPageProps = {
   // 로그인한 내 정보. 비로그인이면 undefined (마이페이지를 열어 둔 채 로그인이 풀린 경우)
   member: Member | undefined
+  // 처음 보여 줄 목차 (톱니바퀴 메뉴 Friends → Friends)
+  initialSection: MyPageSection
   // 닉네임 바꾸기. 실패하면 에러를 던진다 (예: 일주일 안에 또 바꿈, 중복)
   onNicknameChange: (nickname: string) => Promise<void>
   // 회원 탈퇴. 실패하면 에러를 던진다 (예: 비밀번호가 틀림). 구글 회원은 password 없이 부른다
@@ -27,10 +31,14 @@ type MyPageProps = {
 
 // 마이페이지 (와이어프레임 P-13a). 설정과 같이 모달(ModalEditor) 안에 뜬다 (#134). 왼쪽 목차, 오른쪽 항목 목록
 // 설정과 같은 CSS(SettingsPage.module.css)를 써서 두 화면이 똑같이 보인다
-export function MyPage({ member, onNicknameChange, onWithdraw }: MyPageProps) {
+export function MyPage({
+  member,
+  initialSection,
+  onNicknameChange,
+  onWithdraw,
+}: MyPageProps) {
   // [React] useState: 고른 목차. 목차를 누를 때마다 바뀌고 오른쪽 항목이 그 목차 것으로 바뀐다
-  const [selectedSection, setSelectedSection] =
-    useState<MyPageSection>('Profile')
+  const [selectedSection, setSelectedSection] = useState(initialSection)
   // 회원 탈퇴 확인 창이 열려 있는지 (Delete Account를 누르면 true)
   const [isWithdrawDialogOpen, setIsWithdrawDialogOpen] = useState(false)
 
@@ -105,6 +113,10 @@ export function MyPage({ member, onNicknameChange, onWithdraw }: MyPageProps) {
                 />
               </div>
             </>
+          )}
+          {/* 고른 목차가 Friends일 때만 친구 항목을 그린다. 그려질 때마다 친구 목록을 새로 받는다 */}
+          {selectedSection === 'Friends' && (
+            <FriendsSection myFriendCode={member.friendCode} />
           )}
           {/* 고른 목차가 Account일 때만 회원 탈퇴 항목을 그린다 */}
           {selectedSection === 'Account' && (
