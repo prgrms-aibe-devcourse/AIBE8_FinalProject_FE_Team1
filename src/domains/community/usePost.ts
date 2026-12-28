@@ -16,7 +16,7 @@ export function usePost(
   postId: number,
   reloadCount: number,
   memberId: number | undefined,
-): PostState {
+) {
   const [state, setState] = useState<PostState>({
     post: undefined,
     errorMessage: undefined,
@@ -47,5 +47,12 @@ export function usePost(
     }
   }, [postId, reloadCount, memberId])
 
-  return state
+  // 서버에 다시 묻지 않고 받은 글만 고친다 (좋아요 수, 댓글 수). 다시 받으면 조회수가 늘어나기 때문이다
+  const changePost = (change: (post: Post) => Post) =>
+    setState((current) => ({
+      ...current,
+      post: current.post && change(current.post),
+    }))
+
+  return { ...state, changePost }
 }

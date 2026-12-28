@@ -113,13 +113,18 @@ function Field({ label, hint, errorMessage, children }: FieldProps) {
         </span>
         {children}
       </label>
-      {errorMessage && (
-        <p className={styles.fieldError} role="alert">
-          <i className="codicon codicon-error" />
-          {errorMessage}
-        </p>
-      )}
+      {errorMessage && <FieldError message={errorMessage} />}
     </div>
+  )
+}
+
+// 입력칸 바로 아래에 붙는 빨간 안내. 댓글 칸(PostComments)도 쓴다
+export function FieldError({ message }: { message: string }) {
+  return (
+    <p className={styles.fieldError} role="alert">
+      <i className="codicon codicon-error" />
+      {message}
+    </p>
   )
 }
 
@@ -128,7 +133,7 @@ type CounterProps = {
   max: number
 }
 
-// 지금 글자 수 / 최대 글자 수. 넘으면 빨갛게 보인다
+// 지금 글자 수 / 최대 글자 수. 넘으면 빨갛게 보인다. 댓글 칸(PostComments)도 쓴다
 export function Counter({ text, max }: CounterProps) {
   const length = countCharacters(text)
   return (

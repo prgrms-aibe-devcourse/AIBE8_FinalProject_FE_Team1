@@ -80,3 +80,75 @@ export async function updatePost(
 export async function deletePost(postId: number): Promise<void> {
   await apiClient.delete(`/api/posts/${postId}`)
 }
+
+// 댓글 하나 (BE CommentResponse)
+export type Comment = {
+  commentId: number
+  content: string
+  author: PostAuthor
+  // 내가 쓴 댓글인지. 로그인하지 않았으면 false
+  isMine: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+// GET /api/public/posts/{postId}/comments?cursor=. 오래된 댓글부터 20개
+export async function getComments(
+  postId: number,
+  cursor?: string,
+): Promise<CursorResponse<Comment>> {
+  const { data } = await apiClient.get<CursorResponse<Comment>>(
+    `/api/public/posts/${postId}/comments`,
+    { params: { cursor } },
+  )
+  return data
+}
+
+// POST /api/posts/{postId}/comments. 500자까지, 욕설이 있으면 400 PROFANITY_EXCEPTION
+export async function createComment(
+  postId: number,
+  content: string,
+): Promise<Comment> {
+  const { data } = await apiClient.post<Comment>(
+    `/api/posts/${postId}/comments`,
+    { content },
+  )
+  return data
+}
+
+// PATCH /api/comments/{commentId}. 내가 쓴 댓글만 고칠 수 있다
+export async function updateComment(
+  commentId: number,
+  content: string,
+): Promise<Comment> {
+  const { data } = await apiClient.patch<Comment>(
+    `/api/comments/${commentId}`,
+    { content },
+  )
+  return data
+}
+
+// DELETE /api/comments/{commentId}. 내가 쓴 댓글만 지울 수 있다
+export async function deleteComment(commentId: number): Promise<void> {
+  await apiClient.delete(`/api/comments/${commentId}`)
+}
+
+// 좋아요를 누르거나 취소한 뒤의 상태 (BE PostLikeResponse)
+export type PostLike = {
+  likeCount: number
+  isLiked: boolean
+}
+
+// POST /api/posts/{postId}/likes. 이미 눌렀어도 실패하지 않는다
+export async function createLike(postId: number): Promise<PostLike> {
+  const { data } = await apiClient.post<PostLike>(`/api/posts/${postId}/likes`)
+  return data
+}
+
+// DELETE /api/posts/{postId}/likes. 누르지 않았어도 실패하지 않는다
+export async function deleteLike(postId: number): Promise<PostLike> {
+  const { data } = await apiClient.delete<PostLike>(
+    `/api/posts/${postId}/likes`,
+  )
+  return data
+}

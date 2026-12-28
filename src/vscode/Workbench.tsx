@@ -605,6 +605,7 @@ export function Workbench() {
                     <CommunityView
                       memberId={memberId}
                       onSignInRequired={() => signInFlow.open()}
+                      onError={notification.show}
                     />
                   }
                 />

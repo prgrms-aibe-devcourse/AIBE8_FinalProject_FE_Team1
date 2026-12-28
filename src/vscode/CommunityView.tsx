@@ -1,11 +1,19 @@
-import { useState, type FormEvent } from 'react'
-import { deletePost, type Post, type PostSummary } from '../api/community'
+import { useEffect, useState, type FormEvent } from 'react'
+import { toErrorMessage, toErrorResponse } from '../api/client'
+import {
+  createLike,
+  deleteLike,
+  deletePost,
+  type Post,
+  type PostSummary,
+} from '../api/community'
 import { formatPostTime } from '../domains/community/postTime'
 import { usePost } from '../domains/community/usePost'
 import { usePosts } from '../domains/community/usePosts'
 import { AddressBar } from './AddressBar'
 import { ConfirmDialog } from './ConfirmDialog'
 import { IconButton } from './IconButton'
+import { PostComments } from './PostComments'
 import { PostForm } from './PostForm'
 import styles from './CommunityView.module.css'
 
@@ -22,23 +30,31 @@ type CommunityViewProps = {
   memberId: number | undefined
   // 로그인해야 하는 버튼을 누르면 로그인 선택창을 연다
   onSignInRequired: () => void
+  // 실패한 이유를 오른쪽 아래 알림 창에 띄운다
+  onError: (message: string) => void
 }
 
-// 자유게시판 탭 (#278, #279). 컨테이너로 띄운 이슈 트래커를 에디터 안에서 연 것처럼 보인다:
+// 자유게시판 탭 (#278, #279, #280). 컨테이너로 띄운 이슈 트래커를 에디터 안에서 연 것처럼 보인다:
 // 위쪽 주소 줄 | 아래 글 목록(이슈 목록), 글(이슈), 글쓰기(New Issue) 중 하나
 export function CommunityView({
   memberId,
   onSignInRequired,
+  onError,
 }: CommunityViewProps) {
   // [React] useState: 지금 보이는 화면. 처음에는 글 목록이다
   const [page, setPage] = useState<Page>({ kind: 'list' })
   // 새로고침을 누른 횟수. 늘어나면 목록이나 글을 다시 받는다
   const [listReloadCount, setListReloadCount] = useState(0)
   const [postReloadCount, setPostReloadCount] = useState(0)
+  // 열어 본 글의 최신 내용 (글 번호 → 글). 목록으로 돌아왔을 때 목록을 다시 받지 않고도 바뀐 제목과 숫자를 보여 준다
+  const [viewedPosts, setViewedPosts] = useState<Record<number, Post>>({})
 
   const openList = () => setPage({ kind: 'list' })
   const openPost = (postId: number) => setPage({ kind: 'post', postId })
-  const reloadList = () => setListReloadCount((count) => count + 1)
+  const reloadList = () => {
+    setViewedPosts({})
+    setListReloadCount((count) => count + 1)
+  }
 
   // 고치던 중이면 그 글로, 아니면 목록으로 돌아간다
   const goBack = () => {
@@ -66,9 +82,11 @@ export function CommunityView({
     setPage({ kind: 'new' })
   }
 
-  // 저장한 글을 바로 보여 준다. 목록에도 새 제목이 보이게 다시 받는다
+  // 저장한 글을 바로 보여 준다. 새 글이면 목록에도 보이게 목록을 다시 받는다
   const showSavedPost = (post: Post) => {
-    reloadList()
+    if (page.kind === 'new') {
+      reloadList()
+    }
     openPost(post.postId)
   }
 
@@ -90,6 +108,7 @@ export function CommunityView({
           memberId={memberId}
           onSelectPost={openPost}
           onWritePost={writePost}
+          viewedPosts={viewedPosts}
         />
       </div>
       {/* [React] 글을 골랐을 때만 그린다. key가 바뀌면 화면을 새로 만들어서 앞에 본 글이 잠깐 보이지 않는다 */}
@@ -100,6 +119,9 @@ export function CommunityView({
             reloadCount={postReloadCount}
             memberId={memberId}
             onBack={openList}
+            onSignInRequired={onSignInRequired}
+            onError={onError}
+            onPostChange={setViewedPosts}
             onEdit={(post) => setPage({ kind: 'edit', post })}
             onDeleted={() => {
               reloadList()
@@ -166,6 +188,7 @@ function Breadcrumb({ current, onBack }: BreadcrumbProps) {
 type PostListProps = {
   reloadCount: number
   memberId: number | undefined
+  viewedPosts: Record<number, Post>
   onSelectPost: (postId: number) => void
   onWritePost: () => void
 }
@@ -174,14 +197,21 @@ type PostListProps = {
 function PostList({
   reloadCount,
   memberId,
+  viewedPosts,
   onSelectPost,
   onWritePost,
 }: PostListProps) {
   // 입력 중인 글자(input)와 실제로 검색한 말(keyword). Enter를 눌러야 검색한다
   const [input, setInput] = useState('')
   const [keyword, setKeyword] = useState('')
-  const { posts, hasNext, errorMessage, receivedAt, isLoadingMore, loadMore } =
-    usePosts(keyword, reloadCount, memberId)
+  const {
+    items: posts,
+    hasNext,
+    errorMessage,
+    receivedAt,
+    isLoadingMore,
+    loadMore,
+  } = usePosts(keyword, reloadCount, memberId)
 
   const search = (event: FormEvent) => {
     // 폼을 보내면 브라우저가 페이지를 새로 여는데, 그것을 막는다
@@ -221,7 +251,7 @@ function PostList({
           {posts.map((post) => (
             <li key={post.postId} className={styles.listItem}>
               <PostRow
-                post={post}
+                post={viewedPosts[post.postId] ?? post}
                 now={receivedAt}
                 onSelect={() => onSelectPost(post.postId)}
               />
@@ -304,26 +334,67 @@ type PostDetailProps = {
   reloadCount: number
   memberId: number | undefined
   onBack: () => void
+  onSignInRequired: () => void
+  onError: (message: string) => void
+  onPostChange: (
+    change: (posts: Record<number, Post>) => Record<number, Post>,
+  ) => void
   onEdit: (post: Post) => void
   onDeleted: () => void
 }
 
-// 글 하나: 목록으로 가는 줄 | 제목 | 글쓴이와 숫자, 내 글이면 Edit·Delete | 본문 | 출처 링크
+// 글 하나: 목록으로 가는 줄 | 제목 | 글쓴이와 숫자, 내 글이면 Edit·Delete | 본문 | 출처 링크 | 좋아요 | 댓글
 function PostDetail({
   postId,
   reloadCount,
   memberId,
   onBack,
+  onSignInRequired,
+  onError,
+  onPostChange,
   onEdit,
   onDeleted,
 }: PostDetailProps) {
-  const { post, errorMessage, receivedAt } = usePost(
+  const { post, errorMessage, receivedAt, changePost } = usePost(
     postId,
     reloadCount,
     memberId,
   )
   // 지우기 전에 한 번 더 묻는 창이 열려 있는지
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
+  // 좋아요 요청을 보내는 중인지. 빨리 두 번 눌러 응답이 뒤바뀌는 것을 막는다
+  const [isLiking, setIsLiking] = useState(false)
+
+  // [React] useEffect + [post]: 글을 받거나 좋아요·댓글 수가 바뀔 때마다 목록 쪽에도 알린다
+  useEffect(() => {
+    if (post) {
+      onPostChange((posts) => ({ ...posts, [post.postId]: post }))
+    }
+  }, [post, onPostChange])
+
+  // 좋아요를 누르거나 취소한다. 화면의 수는 서버가 돌려준 값으로 바꾼다
+  const toggleLike = async (isLiked: boolean) => {
+    if (memberId === undefined) {
+      onSignInRequired()
+      return
+    }
+    if (isLiking) {
+      return
+    }
+    setIsLiking(true)
+    try {
+      const like = await (isLiked ? deleteLike(postId) : createLike(postId))
+      changePost((current) => ({ ...current, ...like }))
+    } catch (error) {
+      if (toErrorResponse(error)?.code === 'UNAUTHORIZED_EXCEPTION') {
+        onSignInRequired()
+      } else {
+        onError(toErrorMessage(error))
+      }
+    } finally {
+      setIsLiking(false)
+    }
+  }
 
   return (
     <div className={styles.content}>
@@ -350,8 +421,6 @@ function PostDetail({
               {formatPostTime(post.createdAt, receivedAt)}
             </span>
             <span className={styles.stats}>
-              <Stat icon="thumbsup" label="Likes" count={post.likeCount} />
-              <Stat icon="comment" label="Comments" count={post.commentCount} />
               <Stat icon="eye" label="Views" count={post.viewCount} />
             </span>
             {post.isMine && (
@@ -384,6 +453,31 @@ function PostDetail({
               {post.sourceUrl}
             </a>
           )}
+          <button
+            type="button"
+            className={post.isLiked ? styles.likedButton : styles.likeButton}
+            aria-label={`Like ${post.likeCount}`}
+            aria-pressed={post.isLiked}
+            onClick={() => void toggleLike(post.isLiked)}
+          >
+            <i
+              className={`codicon codicon-${post.isLiked ? 'thumbsup-filled' : 'thumbsup'}`}
+            />
+            {post.likeCount}
+          </button>
+          <PostComments
+            postId={postId}
+            commentCount={post.commentCount}
+            reloadCount={reloadCount}
+            memberId={memberId}
+            onCountChange={(difference) =>
+              changePost((current) => ({
+                ...current,
+                commentCount: current.commentCount + difference,
+              }))
+            }
+            onSignInRequired={onSignInRequired}
+          />
         </article>
       )}
       {isDeleteDialogOpen && (

@@ -268,3 +268,29 @@
   color: var(--vscode-textLink-foreground);
   overflow-wrap: anywhere;
 }
+
+.likeButton,
+.likedButton {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  margin-top: 18px;
+  padding: 0 11px;
+  border: 1px solid var(--vscode-widget-border);
+  border-radius: 13px;
+  background: none;
+  color: var(--vscode-foreground);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.likeButton:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+
+.likedButton {
+  border-color: var(--vscode-focusBorder);
+  color: var(--vscode-textLink-foreground);
+}
