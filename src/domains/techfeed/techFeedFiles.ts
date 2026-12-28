@@ -62,23 +62,30 @@ export function toGeekNewsFileContent(
 }
 
 // Hacker News 글을 에디터에 열 파일 내용으로 바꾼다. 인기글·최신글 두 블록이다 (서비스 정책 POL-FEED-11).
-//   // Hacker News — 인기글 10개 · 인기 순위순
+//   // Hacker News — 인기글 30개 · 인기 순위순
 //   const 인기글 = [ { title, link, discussion, source, date }, ... ]
-//   // Hacker News — 최신글 30개 · 최신순
+//   // Hacker News — 최신글 50개 · 최신순
 //   const 최신글 = [ ... ]
+// 받은 글을 모두 보여 준다. 주석의 개수도 받은 글 수라서 서버가 개수를 바꿔도 맞는다
 export function toHackerNewsFileContent(
   hackerNews: HackerNewsItems,
   style: NewsCodeStyle,
 ): string {
   const lines = [
-    toComment(style, 'Hacker News — 인기글 10개 · 인기 순위순'),
+    toComment(
+      style,
+      `Hacker News — 인기글 ${hackerNews.top.length}개 · 인기 순위순`,
+    ),
     ...toArrayLines(
       HACKER_NEWS_TOP_VARIABLE_NAME,
       hackerNews.top.map(toHackerNewsItemFields),
       style,
     ),
     '',
-    toComment(style, 'Hacker News — 최신글 30개 · 최신순'),
+    toComment(
+      style,
+      `Hacker News — 최신글 ${hackerNews.latest.length}개 · 최신순`,
+    ),
     ...toArrayLines(
       HACKER_NEWS_LATEST_VARIABLE_NAME,
       hackerNews.latest.map(toHackerNewsItemFields),

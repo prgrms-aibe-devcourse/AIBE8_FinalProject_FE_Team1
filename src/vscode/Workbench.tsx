@@ -173,8 +173,11 @@ export function Workbench() {
     onSubscriptionChanged: () => void subscription.reload(),
     onError: notification.show,
   })
-  // 테크 피드 키워드 구독 (techfeed/subscription 폴더). 뉴스 키워드 구독과 따로 센다. 실패하면 같은 알림 창에 띄운다
+  // 테크 피드 키워드 구독 (techfeed/subscription 폴더). 뉴스 키워드 구독과 따로 센다.
+  // 뉴스처럼 비로그인으로 누르면 로그인 선택창을 열고, 실패하면 같은 알림 창에 띄운다
   const techFeedSubscription = useTechFeedSubscription({
+    isSignedIn: auth.authState.status === 'signedIn',
+    onSignInRequired: () => signInFlow.open(),
     onError: notification.show,
   })
   // 에디터와 터미널이 테크 피드 구독 폴더 파일 내용을 만들 재료
