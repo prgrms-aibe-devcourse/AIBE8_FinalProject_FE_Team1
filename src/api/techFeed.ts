@@ -6,7 +6,6 @@ import {
   type KeywordGroup,
   type NewsArticle,
 } from './news'
-import { getSampleGeekNewsPage } from '../domains/techfeed/sampleTechFeed'
 
 // GeekNews 글 하나. 뉴스 기사와 같은 모양(NewsResponse)을 쓴다 (API 명세서 FEED-02, 서비스 정책 POL-FEED-12)
 // - content: 요약, link: 원문 주소, source: 'GeekNews'
@@ -45,12 +44,16 @@ type HackerNewsItemResponse = {
   topRank: number | null
 }
 
-// GET /api/public/tech-feeds/geeknews/articles?cursor= (FEED-02). 최근 7일, 최신순으로 20개씩
-// 이 API만 아직 샘플이 답한다. 백엔드 #329가 병합되면 이 함수 안만 apiClient 호출로 바꾼다
+// GET /api/public/tech-feeds/geeknews/articles?cursor= (FEED-02). 로그인 없이 부를 수 있다. 최근 7일, 최신순으로 20개씩
+// cursor: 첫 페이지는 비우고, 다음 페이지는 앞 응답의 nextCursor를 그대로 넣는다
 export async function getGeekNewsArticles(
   cursor?: string,
 ): Promise<CursorResponse<GeekNewsArticle>> {
-  return getSampleGeekNewsPage(cursor)
+  const response = await apiClient.get<CursorResponse<GeekNewsArticle>>(
+    '/api/public/tech-feeds/geeknews/articles',
+    { params: { cursor } },
+  )
+  return response.data
 }
 
 // HN은 개수가 정해져 있어 커서 없이 한 번에 받는다
