@@ -269,9 +269,6 @@ export function Workbench() {
 
   // 작은 창 정보 (#143). 열린 탭 목록 밖에 따로 둔다. undefined면 창이 닫혀 있다
   const [gameWindow, setGameWindow] = useState<GameWindowState>()
-  // 자유게시판에서 보고 있는 글 번호 (#278). 목록을 보고 있으면 undefined
-  const [communityPostId, setCommunityPostId] = useState<number>()
-
   const openCommunity = () => editorTabs.openTab(toWebTabId('community'))
 
   // Containers 아이콘은 사이드바를 열면서 자유게시판 탭도 연다. 다시 눌러 사이드바를 닫을 때는 탭을 건드리지 않는다
@@ -606,10 +603,8 @@ export function Workbench() {
                   onOpenWindow={(page) => setGameWindow({ content: page })}
                   community={
                     <CommunityView
-                      // [React] key: 로그인한 회원이 바뀌면 게시판을 새로 만들어, 차단한 회원의 글이 빠진 목록을 다시 받는다
-                      key={memberId}
-                      postId={communityPostId}
-                      onSelectPost={setCommunityPostId}
+                      memberId={memberId}
+                      onSignInRequired={() => signInFlow.open()}
                     />
                   }
                 />

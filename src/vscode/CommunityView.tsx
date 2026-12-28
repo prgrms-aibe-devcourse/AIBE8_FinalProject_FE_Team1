@@ -1,83 +1,187 @@
 import { useState, type FormEvent } from 'react'
-import type { PostSummary } from '../api/community'
+import { deletePost, type Post, type PostSummary } from '../api/community'
 import { formatPostTime } from '../domains/community/postTime'
 import { usePost } from '../domains/community/usePost'
 import { usePosts } from '../domains/community/usePosts'
 import { AddressBar } from './AddressBar'
+import { ConfirmDialog } from './ConfirmDialog'
 import { IconButton } from './IconButton'
+import { PostForm } from './PostForm'
 import styles from './CommunityView.module.css'
+
+// 게시판 탭에 지금 보이는 화면: 글 목록 | 글 | 새 글 쓰기 | 글 고치기
+type Page =
+  | { kind: 'list' }
+  | { kind: 'post'; postId: number }
+  | { kind: 'new' }
+  | { kind: 'edit'; post: Post }
 
 // [React] props: 부모(Workbench)가 넘겨주는 값
 type CommunityViewProps = {
-  // 보고 있는 글 번호. undefined면 글 목록을 보여 준다.
-  // 다른 탭에 다녀와도 보던 글이 그대로 열리게 Workbench가 들고 있다
-  postId: number | undefined
-  // 글을 열거나(번호) 목록으로 돌아간다(undefined)
-  onSelectPost: (postId: number | undefined) => void
+  // 로그인한 회원 번호. 로그인하지 않았으면 undefined
+  memberId: number | undefined
+  // 로그인해야 하는 버튼을 누르면 로그인 선택창을 연다
+  onSignInRequired: () => void
 }
 
-// 자유게시판 탭 (#278). 컨테이너로 띄운 이슈 트래커를 에디터 안에서 연 것처럼 보인다:
-// 위쪽 주소 줄 | 아래 글 목록(이슈 목록) 또는 글(이슈)
-export function CommunityView({ postId, onSelectPost }: CommunityViewProps) {
-  // [React] useState: 새로고침을 누른 횟수. 늘어나면 목록이나 글을 다시 받는다
+// 자유게시판 탭 (#278, #279). 컨테이너로 띄운 이슈 트래커를 에디터 안에서 연 것처럼 보인다:
+// 위쪽 주소 줄 | 아래 글 목록(이슈 목록), 글(이슈), 글쓰기(New Issue) 중 하나
+export function CommunityView({
+  memberId,
+  onSignInRequired,
+}: CommunityViewProps) {
+  // [React] useState: 지금 보이는 화면. 처음에는 글 목록이다
+  const [page, setPage] = useState<Page>({ kind: 'list' })
+  // 새로고침을 누른 횟수. 늘어나면 목록이나 글을 다시 받는다
   const [listReloadCount, setListReloadCount] = useState(0)
   const [postReloadCount, setPostReloadCount] = useState(0)
-  const isPostOpen = postId !== undefined
 
-  // 지금 보이는 것(글 또는 목록)만 다시 받는다
-  const reload = () => {
-    if (isPostOpen) {
-      setPostReloadCount((count) => count + 1)
+  const openList = () => setPage({ kind: 'list' })
+  const openPost = (postId: number) => setPage({ kind: 'post', postId })
+  const reloadList = () => setListReloadCount((count) => count + 1)
+
+  // 고치던 중이면 그 글로, 아니면 목록으로 돌아간다
+  const goBack = () => {
+    if (page.kind === 'edit') {
+      openPost(page.post.postId)
     } else {
-      setListReloadCount((count) => count + 1)
+      openList()
     }
+  }
+
+  // 지금 보이는 것(글 또는 목록)만 다시 받는다. 글을 쓰는 중에는 쓰던 글이 지워지지 않게 아무것도 하지 않는다
+  const reload = () => {
+    if (page.kind === 'post') {
+      setPostReloadCount((count) => count + 1)
+    } else if (page.kind === 'list') {
+      reloadList()
+    }
+  }
+
+  const writePost = () => {
+    if (memberId === undefined) {
+      onSignInRequired()
+      return
+    }
+    setPage({ kind: 'new' })
+  }
+
+  // 저장한 글을 바로 보여 준다. 목록에도 새 제목이 보이게 다시 받는다
+  const showSavedPost = (post: Post) => {
+    reloadList()
+    openPost(post.postId)
   }
 
   return (
     <div className={styles.communityView}>
       <AddressBar
-        path={isPostOpen ? `community/${postId}` : 'community'}
+        path={toPath(page)}
         leftButtons={
           <>
-            <IconButton
-              icon="arrow-left"
-              label="Back"
-              onClick={() => onSelectPost(undefined)}
-            />
+            <IconButton icon="arrow-left" label="Back" onClick={goBack} />
             <IconButton icon="refresh" label="Reload" onClick={reload} />
           </>
         }
       />
-      {/* 글을 보는 동안에도 목록을 지우지 않고 숨긴다(hidden). 돌아왔을 때 검색어와 더 불러온 글, 스크롤이 남는다 */}
-      <div className={styles.page} hidden={isPostOpen}>
-        <PostList reloadCount={listReloadCount} onSelectPost={onSelectPost} />
+      {/* 다른 화면을 보는 동안에도 목록을 지우지 않고 숨긴다(hidden). 돌아왔을 때 검색어와 더 불러온 글, 스크롤이 남는다 */}
+      <div className={styles.page} hidden={page.kind !== 'list'}>
+        <PostList
+          reloadCount={listReloadCount}
+          memberId={memberId}
+          onSelectPost={openPost}
+          onWritePost={writePost}
+        />
       </div>
       {/* [React] 글을 골랐을 때만 그린다. key가 바뀌면 화면을 새로 만들어서 앞에 본 글이 잠깐 보이지 않는다 */}
-      {isPostOpen && (
-        <div className={styles.page} key={postId}>
+      {page.kind === 'post' && (
+        <div className={styles.page} key={page.postId}>
           <PostDetail
-            postId={postId}
+            postId={page.postId}
             reloadCount={postReloadCount}
-            onBack={() => onSelectPost(undefined)}
+            memberId={memberId}
+            onBack={openList}
+            onEdit={(post) => setPage({ kind: 'edit', post })}
+            onDeleted={() => {
+              reloadList()
+              openList()
+            }}
           />
+        </div>
+      )}
+      {(page.kind === 'new' || page.kind === 'edit') && (
+        <div className={styles.page}>
+          <div className={styles.formContent}>
+            <Breadcrumb
+              current={page.kind === 'new' ? 'New' : `#${page.post.postId}`}
+              onBack={openList}
+            />
+            <h1 className={styles.formTitle}>
+              {page.kind === 'new' ? 'New Issue' : 'Edit Issue'}
+            </h1>
+            <PostForm
+              post={page.kind === 'edit' ? page.post : undefined}
+              onSaved={showSavedPost}
+              onCancel={goBack}
+              onSignInRequired={onSignInRequired}
+            />
+          </div>
         </div>
       )}
     </div>
   )
 }
 
-type PostListProps = {
-  reloadCount: number
-  onSelectPost: (postId: number) => void
+// 주소 줄에 보일 주소. 실제 브라우저 주소는 바뀌지 않는다
+function toPath(page: Page): string {
+  switch (page.kind) {
+    case 'list':
+      return 'community'
+    case 'post':
+      return `community/${page.postId}`
+    case 'new':
+      return 'community/new'
+    case 'edit':
+      return `community/${page.post.postId}/edit`
+  }
 }
 
-// 글 목록: 제목 | 검색창 | 글 줄들 | Load more
-function PostList({ reloadCount, onSelectPost }: PostListProps) {
+type BreadcrumbProps = {
+  // 지금 화면 이름 (#213, New)
+  current: string
+  onBack: () => void
+}
+
+// 제목 위의 'Issues / #213' 줄. Issues를 누르면 목록으로 간다
+function Breadcrumb({ current, onBack }: BreadcrumbProps) {
+  return (
+    <div className={styles.breadcrumb}>
+      <button type="button" className={styles.linkButton} onClick={onBack}>
+        Issues
+      </button>
+      <span>/ {current}</span>
+    </div>
+  )
+}
+
+type PostListProps = {
+  reloadCount: number
+  memberId: number | undefined
+  onSelectPost: (postId: number) => void
+  onWritePost: () => void
+}
+
+// 글 목록: 제목과 New Issue 버튼 | 검색창 | 글 줄들 | Load more
+function PostList({
+  reloadCount,
+  memberId,
+  onSelectPost,
+  onWritePost,
+}: PostListProps) {
   // 입력 중인 글자(input)와 실제로 검색한 말(keyword). Enter를 눌러야 검색한다
   const [input, setInput] = useState('')
   const [keyword, setKeyword] = useState('')
   const { posts, hasNext, errorMessage, receivedAt, isLoadingMore, loadMore } =
-    usePosts(keyword, reloadCount)
+    usePosts(keyword, reloadCount, memberId)
 
   const search = (event: FormEvent) => {
     // 폼을 보내면 브라우저가 페이지를 새로 여는데, 그것을 막는다
@@ -87,7 +191,16 @@ function PostList({ reloadCount, onSelectPost }: PostListProps) {
 
   return (
     <div className={styles.content}>
-      <h1 className={styles.listTitle}>Issues</h1>
+      <div className={styles.listHeader}>
+        <h1 className={styles.listTitle}>Issues</h1>
+        <button
+          type="button"
+          className={styles.primaryButton}
+          onClick={onWritePost}
+        >
+          New Issue
+        </button>
+      </div>
       <form className={styles.searchBox} onSubmit={search}>
         <i className="codicon codicon-search" />
         <input
@@ -122,14 +235,16 @@ function PostList({ reloadCount, onSelectPost }: PostListProps) {
         </p>
       )}
       {hasNext && (
-        <button
-          type="button"
-          className={styles.loadMoreButton}
-          disabled={isLoadingMore}
-          onClick={() => void loadMore()}
-        >
-          {isLoadingMore ? 'Loading...' : 'Load more'}
-        </button>
+        <div className={styles.loadMore}>
+          <button
+            type="button"
+            className={styles.button}
+            disabled={isLoadingMore}
+            onClick={() => void loadMore()}
+          >
+            {isLoadingMore ? 'Loading...' : 'Load more'}
+          </button>
+        </div>
       )}
     </div>
   )
@@ -187,21 +302,32 @@ function Stat({ icon, label, count }: StatProps) {
 type PostDetailProps = {
   postId: number
   reloadCount: number
+  memberId: number | undefined
   onBack: () => void
+  onEdit: (post: Post) => void
+  onDeleted: () => void
 }
 
-// 글 하나: 목록으로 가는 줄 | 제목 | 글쓴이와 숫자 | 본문 | 출처 링크
-function PostDetail({ postId, reloadCount, onBack }: PostDetailProps) {
-  const { post, errorMessage, receivedAt } = usePost(postId, reloadCount)
+// 글 하나: 목록으로 가는 줄 | 제목 | 글쓴이와 숫자, 내 글이면 Edit·Delete | 본문 | 출처 링크
+function PostDetail({
+  postId,
+  reloadCount,
+  memberId,
+  onBack,
+  onEdit,
+  onDeleted,
+}: PostDetailProps) {
+  const { post, errorMessage, receivedAt } = usePost(
+    postId,
+    reloadCount,
+    memberId,
+  )
+  // 지우기 전에 한 번 더 묻는 창이 열려 있는지
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
 
   return (
     <div className={styles.content}>
-      <div className={styles.breadcrumb}>
-        <button type="button" className={styles.linkButton} onClick={onBack}>
-          Issues
-        </button>
-        <span>/ #{postId}</span>
-      </div>
+      <Breadcrumb current={`#${postId}`} onBack={onBack} />
       {errorMessage && (
         <p className={styles.message} role="alert">
           {errorMessage}
@@ -228,6 +354,24 @@ function PostDetail({ postId, reloadCount, onBack }: PostDetailProps) {
               <Stat icon="comment" label="Comments" count={post.commentCount} />
               <Stat icon="eye" label="Views" count={post.viewCount} />
             </span>
+            {post.isMine && (
+              <span className={styles.postButtons}>
+                <button
+                  type="button"
+                  className={styles.button}
+                  onClick={() => onEdit(post)}
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  className={styles.button}
+                  onClick={() => setIsDeleteDialogOpen(true)}
+                >
+                  Delete
+                </button>
+              </span>
+            )}
           </div>
           <p className={styles.postContent}>{post.content}</p>
           {post.sourceUrl && (
@@ -241,6 +385,19 @@ function PostDetail({ postId, reloadCount, onBack }: PostDetailProps) {
             </a>
           )}
         </article>
+      )}
+      {isDeleteDialogOpen && (
+        <ConfirmDialog
+          title="이 이슈를 삭제할까요?"
+          confirmLabel="삭제"
+          onConfirm={async () => {
+            await deletePost(postId)
+            onDeleted()
+          }}
+          onClose={() => setIsDeleteDialogOpen(false)}
+        >
+          <p>댓글도 함께 삭제되고, 되돌릴 수 없습니다.</p>
+        </ConfirmDialog>
       )}
     </div>
   )

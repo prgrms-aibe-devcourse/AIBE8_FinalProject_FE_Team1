@@ -59,7 +59,7 @@ import { useKeywordPopover } from './useKeywordPopover'
 import type { AgentTab } from './SecondarySideBar'
 import { EditorTabs } from './EditorTabs'
 import type { ColorTheme } from './colorThemes'
-import { isFileTab, toWebTab } from './useEditorTabs'
+import { isFileTab, toWebTab, toWebTabId } from './useEditorTabs'
 import type { GamePage } from '../domains/game/games'
 import { WebPageView } from './WebPageView'
 import { useShortcutFormatter } from './usePlatform'
@@ -183,7 +183,12 @@ export function EditorArea({
           onOpenFile={onOpenFile}
         />
       )}
-      {webTab?.page === 'community' && community}
+      {/* 다른 탭을 보는 동안에도 지우지 않고 숨긴다(hidden). 급히 탭을 바꿔도 쓰던 글이 남고, 탭을 닫으면 사라진다 */}
+      {openTabIds.includes(toWebTabId('community')) && (
+        <div className={styles.community} hidden={webTab?.page !== 'community'}>
+          {community}
+        </div>
+      )}
       {/* [React] webTab이 있을 때만(웹 페이지 탭) 게임 화면을 그린다 */}
       {webTab && webTab.page !== 'community' && (
         <WebPageView
