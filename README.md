@@ -142,7 +142,7 @@ Mac의 ⌘(Command)는 Windows의 Ctrl, Mac의 ⌥(Option)는 Windows의 Alt입�
 
 - **비상업 서비스**입니다. 광고와 유료 기능이 없습니다.
 - **기사 본문과 사진은 저장하지도 보여 주지도 않습니다.** 제목, 요약, 언론사, 원문 링크만 씁니다.
-- 출처를 표시합니다: 언론사 이름과 원문 링크, "Powered by NewsData.io API", "Powered by 취업 사람인".
+- 출처를 표시합니다: 언론사 이름과 원문 링크, "Powered by NewsData.io API".
 - 소리·알림은 기본으로 꺼져 있습니다.
 - VSCode는 마이크로소프트의 상표입니다. 로고를 쓰지 않으며, **VSCode 공식 서비스가 아닙니다.**
 
