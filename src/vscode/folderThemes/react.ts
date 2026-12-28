@@ -134,7 +134,7 @@ export const REACT_THEME: FolderStructureThemeDefinition = {
   newsFolderPath: 'src/news',
   toNewsFileName: (baseName) => `${baseName}.tsx`,
   techBlogFolderPath: 'src/tech-blog',
-  // 채용공고 폴더 (#229). 안에 직군 폴더와 신입(junior.md)·경력(senior.md) 파일이 있다
+  // 채용공고 폴더 (#229). 안에 dev·etc 폴더와 직무 파일이 있다
   jobsFolderPath: 'src/jobs',
   hackerNewsFilePath: 'src/techfeed/hackernews/hackernews.tsx',
   geekNewsFilePath: 'src/techfeed/geeknews/geeknews.tsx',

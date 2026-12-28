@@ -134,7 +134,7 @@ Mac의 ⌘(Command)는 Windows의 Ctrl, Mac의 ⌥(Option)는 Windows의 Alt입�
 | `src/news/` | 뉴스 카테고리 6개: AI(`ai.tsx`), 개발/기술(`dev.tsx`), 보안(`security.tsx`), 빅테크/산업(`bigtech.tsx`), 스타트업/투자(`startup.tsx`), 기타(`etc.tsx`) |
 | `src/tech-blog/` | 기술 블로그. 회사마다 파일 하나(`toss.tsx` 등), 최신순, 원문은 새 탭으로 |
 | `src/techfeed/` | 테크 피드: `geeknews/geeknews.tsx`(GeekNews, 최근 7일), `hackernews/hackernews.tsx`(Hacker News 인기글 10 · 최신글 30) |
-| `src/jobs/` | 직군별 채용공고 폴더 (신입/경력 파일) |
+| `src/jobs/` | 직무별 채용공고 파일 (`dev/`, `etc/`) |
 
 같은 사건을 다룬 기사는 대표 기사 하나만 보이고, 기사마다 언론사와 원문 링크를 표시합니다.
 

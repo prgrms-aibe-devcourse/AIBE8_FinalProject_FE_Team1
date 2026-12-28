@@ -136,10 +136,10 @@ function createWorkspaceLayout(
         [definition.geekNewsFilePath, 'geekNews'],
         [definition.techFeedKeywordsFilePath, 'techFeedKeywords'],
         [definition.techFeedSubscribedFilePath, 'techFeedSubscribed'],
-        // 채용공고 파일 (#229). 예: 'job:BACKEND:NEW'
-        ...JOB_FILES.map((file): [string, string] => [
-          toJobFilePath(definition.jobsFolderPath, file),
-          `job:${file.category}:${file.career}`,
+        // 채용공고 파일 (#229). 예: 'job:BACKEND'
+        ...JOB_FILES.map(({ category }): [string, string] => [
+          toJobFilePath(definition.jobsFolderPath, category),
+          `job:${category}`,
         ]),
       ]),
   }
