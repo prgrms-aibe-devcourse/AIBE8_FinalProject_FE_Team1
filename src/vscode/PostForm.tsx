@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react'
-import type { Post } from '../api/community'
+import { useRef, type ChangeEvent, type ReactNode } from 'react'
+import type { Post, PostImage } from '../api/community'
 import { countCharacters } from '../domains/community/textLength'
-import { usePostForm } from '../domains/community/usePostForm'
+import { MAX_IMAGE_COUNT, usePostForm } from '../domains/community/usePostForm'
+import { PostImages } from './PostImages'
 import styles from './PostForm.module.css'
 
 // 서버(BE PostRequest)가 받는 글자 수. 검사는 서버가 하고, 화면은 몇 자인지 보여 주기만 한다
@@ -16,18 +17,24 @@ type PostFormProps = {
   onSignInRequired: () => void
 }
 
-// 글쓰기·고치기 화면 (#279). 이슈 트래커의 New Issue처럼 보인다: 제목 | 내용 | 출처 링크 | 버튼
+// 글쓰기·고치기 화면 (#279). 이슈 트래커의 New Issue처럼 보인다: 제목 | 내용 | 출처 링크 | 사진 | 버튼
 export function PostForm({
   post,
   onSaved,
   onCancel,
   onSignInRequired,
 }: PostFormProps) {
-  const { values, errors, isSaving, changeValue, save } = usePostForm(
-    post,
-    onSaved,
-    onSignInRequired,
-  )
+  const {
+    values,
+    images,
+    errors,
+    isSaving,
+    isUploading,
+    changeValue,
+    addImages,
+    removeImage,
+    save,
+  } = usePostForm(post, onSaved, onSignInRequired)
 
   return (
     <form
@@ -72,6 +79,13 @@ export function PostForm({
           onChange={(event) => changeValue('sourceUrl', event.target.value)}
         />
       </Field>
+      <Attachments
+        images={images}
+        isUploading={isUploading}
+        errorMessage={errors.images}
+        onAdd={(files) => void addImages(files)}
+        onRemove={removeImage}
+      />
       {errors.common && (
         <p className={styles.commonError} role="alert">
           {errors.common}
@@ -84,12 +98,71 @@ export function PostForm({
         <button
           type="submit"
           className={styles.primaryButton}
-          disabled={isSaving}
+          disabled={isSaving || isUploading}
         >
           {post ? 'Save Changes' : 'Create Issue'}
         </button>
       </div>
     </form>
+  )
+}
+
+type AttachmentsProps = {
+  images: PostImage[]
+  isUploading: boolean
+  errorMessage: string | undefined
+  onAdd: (files: File[]) => void
+  onRemove: (imageId: number) => void
+}
+
+// 사진 붙이는 칸: 이름과 장수 | 붙인 사진 | Attach files 버튼 | 안내
+function Attachments({
+  images,
+  isUploading,
+  errorMessage,
+  onAdd,
+  onRemove,
+}: AttachmentsProps) {
+  // [React] useRef: 숨겨 둔 파일 고르기 칸을 가리킨다. 브라우저 기본 모양 대신 우리 버튼으로 연다
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  const selectFiles = (event: ChangeEvent<HTMLInputElement>) => {
+    const files = [...(event.target.files ?? [])]
+    // 비워 두지 않으면 같은 사진을 다시 골랐을 때 브라우저가 알려 주지 않는다
+    event.target.value = ''
+    if (files.length > 0) {
+      onAdd(files)
+    }
+  }
+
+  return (
+    <div className={errorMessage ? styles.invalidField : undefined}>
+      <span className={styles.fieldHeader}>
+        <span className={styles.fieldLabel}>Attachments</span>
+        <span className={styles.fieldHint}>
+          {images.length} / {MAX_IMAGE_COUNT}
+        </span>
+      </span>
+      {images.length > 0 && <PostImages images={images} onRemove={onRemove} />}
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        hidden
+        onChange={selectFiles}
+      />
+      <button
+        type="button"
+        className={styles.attachButton}
+        disabled={isUploading || images.length >= MAX_IMAGE_COUNT}
+        onClick={() => inputRef.current?.click()}
+      >
+        <i className="codicon codicon-attach" />
+        {isUploading ? 'Uploading...' : 'Attach files'}
+      </button>
+      {errorMessage && <FieldError message={errorMessage} />}
+    </div>
   )
 }
 
