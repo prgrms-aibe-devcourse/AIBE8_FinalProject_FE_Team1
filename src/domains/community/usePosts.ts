@@ -14,8 +14,13 @@ type PostsState = {
   receivedAt: Date | undefined
 }
 
-// 자유게시판 글 목록을 받는다. 검색어(keyword)가 바뀌거나 새로고침(reloadCount 증가)하면 첫 페이지부터 다시 받는다
-export function usePosts(keyword: string, reloadCount: number) {
+// 자유게시판 글 목록을 받는다. 검색어(keyword)가 바뀌거나 새로고침(reloadCount 증가)하면 첫 페이지부터 다시 받는다.
+// 차단한 회원의 글이 빠지므로 로그인한 회원(memberId)이 바뀌어도 다시 받는다
+export function usePosts(
+  keyword: string,
+  reloadCount: number,
+  memberId: number | undefined,
+) {
   const [state, setState] = useState<PostsState>({
     keyword,
     posts: undefined,
@@ -26,7 +31,7 @@ export function usePosts(keyword: string, reloadCount: number) {
   // 다음 페이지를 받는 중이면 true. 버튼을 두 번 눌러 같은 글이 두 번 붙는 것을 막는다
   const [isLoadingMore, setIsLoadingMore] = useState(false)
 
-  // [React] useEffect + [keyword, reloadCount]: 둘 중 하나가 바뀔 때마다 첫 페이지를 받는다.
+  // [React] useEffect + [keyword, reloadCount, memberId]: 셋 중 하나가 바뀔 때마다 첫 페이지를 받는다.
   // 늦게 온 앞 검색어의 응답이 지금 목록을 덮지 않게 isCurrent로 막는다
   useEffect(() => {
     let isCurrent = true
@@ -56,7 +61,7 @@ export function usePosts(keyword: string, reloadCount: number) {
     return () => {
       isCurrent = false
     }
-  }, [keyword, reloadCount])
+  }, [keyword, reloadCount, memberId])
 
   // 다음 20개를 받아 목록 뒤에 붙인다. 실패하면 받은 글은 두고 안내 문장만 보여 준다
   const loadMore = async () => {

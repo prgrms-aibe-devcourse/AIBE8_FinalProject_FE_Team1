@@ -10,15 +10,20 @@ type PostState = {
   receivedAt: Date | undefined
 }
 
-// 글 하나를 받는다. 다른 글을 열거나 새로고침(reloadCount 증가)하면 다시 받는다
-export function usePost(postId: number, reloadCount: number): PostState {
+// 글 하나를 받는다. 다른 글을 열거나 새로고침(reloadCount 증가)하면 다시 받는다.
+// 내 글인지(isMine)가 달라지므로 로그인한 회원(memberId)이 바뀌어도 다시 받는다
+export function usePost(
+  postId: number,
+  reloadCount: number,
+  memberId: number | undefined,
+): PostState {
   const [state, setState] = useState<PostState>({
     post: undefined,
     errorMessage: undefined,
     receivedAt: undefined,
   })
 
-  // [React] useEffect + [postId, reloadCount]: 둘 중 하나가 바뀔 때마다 글을 받는다.
+  // [React] useEffect + [postId, reloadCount, memberId]: 셋 중 하나가 바뀔 때마다 글을 받는다.
   // 늦게 온 앞 글의 응답이 지금 글을 덮지 않게 isCurrent로 막는다
   useEffect(() => {
     let isCurrent = true
@@ -40,7 +45,7 @@ export function usePost(postId: number, reloadCount: number): PostState {
     return () => {
       isCurrent = false
     }
-  }, [postId, reloadCount])
+  }, [postId, reloadCount, memberId])
 
   return state
 }

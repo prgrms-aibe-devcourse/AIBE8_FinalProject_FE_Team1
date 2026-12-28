@@ -2,6 +2,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
+  min-width: 0;
   min-height: 0;
   background: var(--vscode-editor-background);
 }
@@ -21,6 +22,24 @@
 .content {
   max-width: 920px;
   margin: 0 auto;
+}
+
+/* 글쓰기 화면은 입력칸이 너무 길어지지 않게 목록보다 좁게 둔다 */
+.formContent {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.formTitle {
+  margin: 8px 0 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.listHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .listTitle {
@@ -149,21 +168,42 @@
   min-width: 44px;
 }
 
-.loadMoreButton {
-  display: block;
+.button,
+.primaryButton {
   height: 28px;
-  margin: 12px auto 0;
-  padding: 0 14px;
+  padding: 0 12px;
   border: none;
   border-radius: 2px;
-  background: var(--vscode-button-secondaryBackground);
-  color: var(--vscode-foreground);
   font: inherit;
   cursor: pointer;
 }
 
-.loadMoreButton:hover {
+.button {
+  background: var(--vscode-button-secondaryBackground);
+  color: var(--vscode-foreground);
+}
+
+.button:hover {
   background: var(--vscode-button-secondaryHoverBackground);
+}
+
+.primaryButton {
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+}
+
+.primaryButton:hover {
+  background: var(--vscode-button-hoverBackground);
+}
+
+.loadMore {
+  margin-top: 12px;
+  text-align: center;
+}
+
+.postButtons {
+  display: flex;
+  gap: 8px;
 }
 
 .breadcrumb {

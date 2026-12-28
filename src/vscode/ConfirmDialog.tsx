@@ -3,11 +3,11 @@ import { toErrorMessage } from '../api/client'
 import { Dialog } from './Dialog'
 import styles from './SettingsPage.module.css'
 
-type FriendConfirmDialogProps = {
+type ConfirmDialogProps = {
   title: string
   // [React] children: 태그 사이에 넣은 내용. 무엇이 일어나는지 설명하는 문장들
   children: ReactNode
-  // 실행 버튼 글자 (삭제, 차단)
+  // 실행 버튼 글자 (삭제, 차단, Delete)
   confirmLabel: string
   // 실행한다. 성공하면 부모가 이 창을 닫고, 실패하면 에러를 던진다
   onConfirm: () => Promise<void>
@@ -15,14 +15,14 @@ type FriendConfirmDialogProps = {
   onClose: () => void
 }
 
-// 친구 삭제·차단 확인 창 (#243). 되돌리려면 친구 코드를 다시 받아야 해서 한 번 더 묻는다
-export function FriendConfirmDialog({
+// 되돌리기 어려운 일을 하기 전에 한 번 더 묻는 창. 친구 삭제·차단(#243)과 자유게시판 글 지우기(#279)가 같이 쓴다
+export function ConfirmDialog({
   title,
   children,
   confirmLabel,
   onConfirm,
   onClose,
-}: FriendConfirmDialogProps) {
+}: ConfirmDialogProps) {
   // [React] useState: 요청 중인지, 실패 문구
   const [isRequesting, setIsRequesting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string>()
