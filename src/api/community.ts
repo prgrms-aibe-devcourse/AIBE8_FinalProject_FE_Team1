@@ -21,6 +21,12 @@ export type PostSummary = {
   createdAt: string
 }
 
+// 글에 붙은 사진 (BE PostImageResponse). url은 1시간만 열리고, 글을 다시 받으면 새 url이 온다
+export type PostImage = {
+  imageId: number
+  url: string
+}
+
 // 글 상세 (BE PostResponse)
 export type Post = PostSummary & {
   content: string
@@ -29,6 +35,8 @@ export type Post = PostSummary & {
   // 내가 좋아요를 눌렀는지, 내가 쓴 글인지. 로그인하지 않았으면 false
   isLiked: boolean
   isMine: boolean
+  // 붙은 사진. 보일 순서대로 5장까지
+  images: PostImage[]
   updatedAt: string
 }
 
@@ -59,6 +67,17 @@ export type PostRequest = {
   content: string
   // http(s) 주소. 없으면 null (빈 문자열은 서버가 받지 않는다)
   sourceUrl: string | null
+  // 붙일 사진 번호를 보일 순서대로 5개까지. 뺀 사진은 글에서 지워진다
+  imageIds: number[]
+}
+
+// POST /api/posts/images. JPG·PNG 한 장을 올린다. 하루 안에 글에 붙이지 않으면 서버가 지운다.
+// 음란 사진이면 400, 하루 30장을 넘으면 429, 서버가 검사하지 못하면 503
+export async function uploadPostImage(image: Blob): Promise<PostImage> {
+  const form = new FormData()
+  form.append('file', image, 'image.jpg')
+  const { data } = await apiClient.post<PostImage>('/api/posts/images', form)
+  return data
 }
 
 // POST /api/posts. 새로 만든 글을 돌려준다

@@ -64,6 +64,35 @@
   border-color: var(--vscode-inputValidation-errorBorder);
 }
 
+.attachButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 30px;
+  border: 1px dashed var(--vscode-input-border);
+  border-radius: 2px;
+  background: none;
+  color: var(--vscode-descriptionForeground);
+  font: inherit;
+  cursor: pointer;
+}
+
+.attachButton:hover:enabled {
+  background: var(--vscode-list-hoverBackground);
+}
+
+.attachButton:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.invalidField .attachButton {
+  border-color: var(--vscode-inputValidation-errorBorder);
+}
+
 /* VSCode 입력칸 오류처럼 입력칸 바로 아래에 붙는다 */
 .fieldError {
   display: flex;

@@ -15,6 +15,7 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { IconButton } from './IconButton'
 import { PostComments } from './PostComments'
 import { PostForm } from './PostForm'
+import { PostImages } from './PostImages'
 import styles from './CommunityView.module.css'
 
 // 게시판 탭에 지금 보이는 화면: 글 목록 | 글 | 새 글 쓰기 | 글 고치기
@@ -343,7 +344,7 @@ type PostDetailProps = {
   onDeleted: () => void
 }
 
-// 글 하나: 목록으로 가는 줄 | 제목 | 글쓴이와 숫자, 내 글이면 Edit·Delete | 본문 | 출처 링크 | 좋아요 | 댓글
+// 글 하나: 목록으로 가는 줄 | 제목 | 글쓴이와 숫자, 내 글이면 Edit·Delete | 본문 | 출처 링크 | 사진 | 좋아요 | 댓글
 function PostDetail({
   postId,
   reloadCount,
@@ -452,6 +453,11 @@ function PostDetail({
             >
               {post.sourceUrl}
             </a>
+          )}
+          {post.images.length > 0 && (
+            <div className={styles.attachments}>
+              <PostImages images={post.images} />
+            </div>
           )}
           <button
             type="button"

@@ -269,6 +269,10 @@
   overflow-wrap: anywhere;
 }
 
+.attachments {
+  margin-top: 14px;
+}
+
 .likeButton,
 .likedButton {
   display: flex;
