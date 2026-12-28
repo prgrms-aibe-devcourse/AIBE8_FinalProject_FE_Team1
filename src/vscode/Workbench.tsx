@@ -402,6 +402,17 @@ export function Workbench() {
     layout.showSecondarySideBar()
   }
 
+  // 왼쪽 막대의 Claude Code 버튼을 누르면 부른다.
+  // Claude Code 탭이 이미 보이면 창을 닫고, 창이 닫혀 있거나 Codex 탭이 보이면 Claude Code 탭을 연다
+  // [React] 창이 보이는지는 layout의 state라서, 값이 바뀌면 화면을 다시 그리며 창이 나타나거나 사라진다
+  const toggleClaudeCode = () => {
+    if (layout.isSecondarySideBarVisible && agentTab === 'claude-code') {
+      layout.toggleSecondarySideBar()
+      return
+    }
+    openAgent('claude-code')
+  }
+
   const openFileFromPalette = (path: string) => {
     editorTabs.openTab(path)
     layout.closeCommandPalette()
@@ -492,7 +503,7 @@ export function Workbench() {
                 }
                 onSelectView={selectSideBarView}
                 dirtyFileCount={dirtyFiles.dirtyPaths.size}
-                onOpenClaudeCode={() => openAgent('claude-code')}
+                onToggleClaudeCode={toggleClaudeCode}
                 onOpenCommandPalette={layout.openCommandPalette}
                 onOpenSettings={openSettings}
                 onSignIn={signInFlow.open}

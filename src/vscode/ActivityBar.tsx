@@ -9,7 +9,7 @@ type ActivityBarProps = {
   activeView: SideBarView | undefined
   onSelectView: (view: SideBarView) => void
   dirtyFileCount: number
-  onOpenClaudeCode: () => void
+  onToggleClaudeCode: () => void
   onOpenCommandPalette: () => void
   // 설정 탭 열기. section을 주면 그 목차를 보여 준다 (Themes 하위 메뉴)
   onOpenSettings: (section?: 'Appearance') => void
@@ -80,7 +80,7 @@ export function ActivityBar({
   activeView,
   onSelectView,
   dirtyFileCount,
-  onOpenClaudeCode,
+  onToggleClaudeCode,
   onOpenCommandPalette,
   onOpenSettings,
   onSignIn,
@@ -143,7 +143,7 @@ export function ActivityBar({
         <ActivityItem
           label="Claude Code"
           isActive={false}
-          onClick={onOpenClaudeCode}
+          onClick={onToggleClaudeCode}
         >
           <span className={styles.claudeCodeIcon}>
             <ClaudeCodeIcon size={22} />
