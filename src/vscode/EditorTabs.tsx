@@ -98,8 +98,17 @@ function TabLabel({ tabId }: { tabId: string }) {
       </span>
     )
   }
-  // 웹 페이지 탭은 파일 아이콘 대신 게임 아이콘과 게임 이름을 보여 준다
   const webTab = toWebTab(tabId)
+  // 자유게시판 탭은 이슈 트래커 웹 페이지처럼 보이게 지구본과 Issues를 보여 준다 (#278)
+  if (webTab?.page === 'community') {
+    return (
+      <span className={styles.label}>
+        <i className="codicon codicon-globe" />
+        Issues
+      </span>
+    )
+  }
+  // 게임 탭은 파일 아이콘 대신 게임 아이콘과 게임 이름을 보여 준다
   if (webTab) {
     const game = GAMES[webTab.page]
     return (

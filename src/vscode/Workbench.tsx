@@ -18,6 +18,8 @@ import {
 import { MAX_FONT_SIZE, MIN_FONT_SIZE } from './SettingsPage'
 import { ExplorerView } from './ExplorerView'
 import { ExtensionsView } from './ExtensionsView'
+import { CommunityView } from './CommunityView'
+import { ContainersView } from './ContainersView'
 import { GameWindow, type GameWindowState } from './GameWindow'
 import { Panel } from './Panel'
 import { Sash } from './Sash'
@@ -64,7 +66,7 @@ import { useResizableSize, type SizeLimits } from './useResizableSize'
 import { REVEAL_MODES, useRevealKey, type RevealMode } from './useRevealKey'
 import { useDisguiseEdits } from './useDisguiseEdits'
 import { isNumber, isOneOf, useStoredState } from '../shared/useStoredState'
-import { useWorkbenchLayout } from './useWorkbenchLayout'
+import { useWorkbenchLayout, type SideBarView } from './useWorkbenchLayout'
 import type { CursorPosition, SearchReveal } from './NewsEditor'
 import { moveFileContents, restoreFileContent } from './editorModels'
 import type { TerminalFileSystem } from './fileCommands'
@@ -267,6 +269,19 @@ export function Workbench() {
 
   // 작은 창 정보 (#143). 열린 탭 목록 밖에 따로 둔다. undefined면 창이 닫혀 있다
   const [gameWindow, setGameWindow] = useState<GameWindowState>()
+  // 자유게시판에서 보고 있는 글 번호 (#278). 목록을 보고 있으면 undefined
+  const [communityPostId, setCommunityPostId] = useState<number>()
+
+  const openCommunity = () => editorTabs.openTab(toWebTabId('community'))
+
+  // Containers 아이콘은 사이드바를 열면서 자유게시판 탭도 연다. 다시 눌러 사이드바를 닫을 때는 탭을 건드리지 않는다
+  const selectSideBarView = (view: SideBarView) => {
+    const isClosing = layout.isSideBarVisible && layout.activeView === view
+    layout.selectView(view)
+    if (view === 'containers' && !isClosing) {
+      openCommunity()
+    }
+  }
 
   // ⌘,(윈도우는 Ctrl+,)로 설정 모달을 연다
   // [React] useEffect + []: 화면이 처음 그려질 때 한 번 키 이벤트를 등록하고, 사라질 때 지운다
@@ -478,7 +493,7 @@ export function Workbench() {
                 activeView={
                   layout.isSideBarVisible ? layout.activeView : undefined
                 }
-                onSelectView={layout.selectView}
+                onSelectView={selectSideBarView}
                 dirtyFileCount={dirtyFiles.dirtyPaths.size}
                 onOpenClaudeCode={() => openAgent('claude-code')}
                 onOpenCommandPalette={layout.openCommandPalette}
@@ -538,6 +553,9 @@ export function Workbench() {
                         }
                       />
                     }
+                    containers={
+                      <ContainersView onOpenCommunity={openCommunity} />
+                    }
                   />
                   {/* 사이드바 | 에디터 경계. 오른쪽으로 끌면 사이드바가 넓어진다 */}
                   <Sash
@@ -586,6 +604,14 @@ export function Workbench() {
                   colorTheme={colorTheme}
                   windowContent={gameWindow?.content}
                   onOpenWindow={(page) => setGameWindow({ content: page })}
+                  community={
+                    <CommunityView
+                      // [React] key: 로그인한 회원이 바뀌면 게시판을 새로 만들어, 차단한 회원의 글이 빠진 목록을 다시 받는다
+                      key={memberId}
+                      postId={communityPostId}
+                      onSelectPost={setCommunityPostId}
+                    />
+                  }
                 />
                 {layout.isPanelVisible && (
                   <>

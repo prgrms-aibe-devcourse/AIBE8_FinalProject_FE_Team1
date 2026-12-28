@@ -97,7 +97,7 @@ Mac의 ⌘(Command)는 Windows의 Ctrl, Mac의 ⌥(Option)는 Windows의 Alt입�
 | 에디터에 열린 코드 | 파일 확장자에 맞는 위장 코드. Alt+X를 누르는 동안만 기사 제목·요약이 코드·주석 모양으로 보임 |
 | Command Palette | 기사 키워드 검색 (`news/ai:엔비디아`처럼 경로와 키워드로) |
 | 터미널 | `cd` · `ls` · `cat`으로 폴더 이동, `news grep` 같은 명령어로 뉴스 검색. (예정) `news sub` · `news unsub`로 키워드 구독 |
-| GitHub Pull Requests 확장 | 커뮤니티 자유게시판. Extensions 패널에서 설치하면 사이드바에 글 목록이 PR 목록처럼, 글을 열면 에디터 탭에 PR 페이지처럼 본문과 댓글(리뷰 코멘트)이 보임 |
+| 활동 막대의 Containers | 커뮤니티 자유게시판. 누르면 에디터 탭에 `localhost:5173/community` 이슈 트래커처럼 글 목록이 보임. 사이드바에는 컨테이너 목록이 보임 |
 | 화면 위쪽 선택창 (Quick Pick) | 로그인, 회원가입 |
 | 왼쪽 아래 계정 메뉴 | 마이페이지 모달 (내 정보, 키워드 구독, 친구 관리, 회원 탈퇴) |
 | `keywords.ts` | 구독한 키워드의 기사만 모아 보기 |
