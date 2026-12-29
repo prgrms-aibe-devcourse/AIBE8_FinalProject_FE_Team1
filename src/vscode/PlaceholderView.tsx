@@ -1,3 +1,4 @@
+import { NOT_READY_LABEL } from './notReady'
 import styles from './PlaceholderView.module.css'
 
 export type PlaceholderViewContent = {
@@ -21,7 +22,12 @@ export function PlaceholderView({ content }: PlaceholderViewProps) {
       )}
       {content.message && <p className={styles.message}>{content.message}</p>}
       {content.buttonLabel && (
-        <button type="button" className={styles.button}>
+        <button
+          type="button"
+          className={styles.button}
+          title={NOT_READY_LABEL}
+          disabled
+        >
           {content.buttonLabel}
         </button>
       )}

@@ -10,6 +10,7 @@ import {
 } from './useExplorerTree'
 import { WORKSPACE_NAME } from './workspaceFiles'
 import { useWorkspaceLayout } from './workspaceLayout'
+import { NOT_READY_LABEL } from './notReady'
 import styles from './ExplorerView.module.css'
 
 type ExplorerViewProps = {
@@ -238,7 +239,13 @@ export function ExplorerView({
       </div>
 
       {COLLAPSED_SECTIONS.map((section) => (
-        <button key={section} type="button" className={styles.sectionHeader}>
+        <button
+          key={section}
+          type="button"
+          className={styles.sectionHeader}
+          title={NOT_READY_LABEL}
+          disabled
+        >
           <i className="codicon codicon-chevron-right" />
           {section}
         </button>

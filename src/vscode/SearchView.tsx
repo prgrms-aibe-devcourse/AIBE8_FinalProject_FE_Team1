@@ -8,6 +8,7 @@ import {
 } from '../domains/news/searchNews'
 import { FileIcon } from './FileIcon'
 import { useWorkspaceLayout } from './workspaceLayout'
+import { NOT_READY_LABEL } from './notReady'
 import styles from './SearchView.module.css'
 
 type SearchViewProps = {
@@ -82,7 +83,12 @@ export function SearchView({
           <i className="codicon codicon-regex" title="Use Regular Expression" />
         </div>
         <div className={styles.inputBox}>
-          <input className={styles.input} placeholder="Replace" readOnly />
+          <input
+            className={styles.input}
+            placeholder="Replace"
+            title={NOT_READY_LABEL}
+            disabled
+          />
           <i className="codicon codicon-replace-all" title="Replace All" />
         </div>
       </div>

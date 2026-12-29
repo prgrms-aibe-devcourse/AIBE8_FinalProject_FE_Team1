@@ -11,9 +11,9 @@ export function ServiceIntroDialog({ onClose }: ServiceIntroDialogProps) {
       icon="info"
       title="teum — 회사에서 몰래 보는 뉴스"
       buttons={[
-        // 후원 받을 곳(링크)이 아직 정해지지 않아 지금은 창만 닫는다
-        { label: '후원하기', isPrimary: true, onClick: onClose },
         { label: '닫기', onClick: onClose },
+        // 후원 받을 곳(링크)이 아직 정해지지 않아 누를 수 없게 둔다
+        { label: '후원하기', isPrimary: true },
       ]}
       onClose={onClose}
     >

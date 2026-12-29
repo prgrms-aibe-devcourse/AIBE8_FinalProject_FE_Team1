@@ -83,7 +83,13 @@
   color: var(--vscode-foreground);
 }
 
-.button:hover {
+.button:disabled,
+.primaryButton:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.button:hover:not(:disabled) {
   background: var(--vscode-button-secondaryHoverBackground);
 }
 
@@ -93,6 +99,6 @@
   color: var(--vscode-button-foreground);
 }
 
-.primaryButton:hover {
+.primaryButton:hover:not(:disabled) {
   background: var(--vscode-button-hoverBackground);
 }

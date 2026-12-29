@@ -38,6 +38,11 @@
   cursor: pointer;
 }
 
-.button:hover {
+.button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.button:hover:not(:disabled) {
   background: var(--vscode-button-hoverBackground);
 }

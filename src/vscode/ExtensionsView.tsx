@@ -6,6 +6,7 @@ import {
   ResponseLogoIcon,
   SocketLogoIcon,
 } from './icons/GameLogoIcons'
+import { NOT_READY_LABEL } from './notReady'
 import styles from './ExtensionsView.module.css'
 
 // 게임 정보의 logo 이름 → 그림
@@ -32,6 +33,8 @@ export function ExtensionsView({ onOpenGame }: ExtensionsViewProps) {
       <input
         className={styles.input}
         placeholder="Search Extensions in Marketplace"
+        title={NOT_READY_LABEL}
+        disabled
       />
       <div className={styles.sectionTitle}>
         <i className="codicon codicon-chevron-down" />

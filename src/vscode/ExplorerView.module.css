@@ -32,6 +32,11 @@
   font-weight: 600;
 }
 
+.sectionHeader:disabled {
+  color: var(--vscode-disabledForeground);
+  cursor: default;
+}
+
 .tree .sectionHeader {
   border-top: none;
 }

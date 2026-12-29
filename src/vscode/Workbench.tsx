@@ -288,6 +288,13 @@ export function Workbench() {
     }
   }
 
+  // 메뉴 View에서 고른 화면을 보여 준다. 활동 막대 아이콘과 달리 이미 보고 있으면 닫지 않고 그대로 둔다
+  const showSideBarView = (view: SideBarView) => {
+    if (!layout.isSideBarVisible || layout.activeView !== view) {
+      selectSideBarView(view)
+    }
+  }
+
   // ⌘,(윈도우는 Ctrl+,)로 설정 모달을 연다
   // [React] useEffect + []: 화면이 처음 그려질 때 한 번 키 이벤트를 등록하고, 사라질 때 지운다
   // (setOpenModal은 React가 늘 같은 함수로 주므로 다시 등록할 필요가 없다)
@@ -476,6 +483,13 @@ export function Workbench() {
     editorTabs.closeTab(tabId)
   }
 
+  // 메뉴 File → Close Editor. 열린 탭이 없으면 아무 일도 하지 않는다
+  const closeActiveTab = () => {
+    if (editorTabs.activeTabId !== undefined) {
+      closeEditorTab(editorTabs.activeTabId)
+    }
+  }
+
   return (
     // [React] Provider로 감싼 안쪽 컴포넌트는 모두 usePlatform()으로 platform 값을 꺼내 쓸 수 있다
     <PlatformContext.Provider value={platform}>
@@ -494,6 +508,8 @@ export function Workbench() {
               onToggleSecondarySideBar={layout.toggleSecondarySideBar}
               onOpenCommandPalette={layout.openCommandPalette}
               onNewTerminal={layout.showPanel}
+              onCloseEditor={closeActiveTab}
+              onShowView={showSideBarView}
               onOpenWelcome={() => editorTabs.openTab(WELCOME_TAB_ID)}
               onOpenEasyWelcome={() => editorTabs.openTab(EASY_WELCOME_TAB_ID)}
               onRun={() => setIsServiceIntroOpen(true)}

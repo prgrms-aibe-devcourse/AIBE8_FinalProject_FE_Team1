@@ -4,6 +4,7 @@ import { ContextMenu } from './ContextMenu'
 import { CountBadge } from './CountBadge'
 import { AppLogoIcon } from './icons/AppLogoIcon'
 import { IconButton } from './IconButton'
+import type { SideBarView } from './useWorkbenchLayout'
 import { usePlatform, useShortcutFormatter } from './usePlatform'
 import { WORKSPACE_NAME } from './workspaceFiles'
 import styles from './TitleBar.module.css'
@@ -20,6 +21,10 @@ type TitleBarProps = {
   onOpenCommandPalette: () => void
   // 메뉴 Terminal → New Terminal
   onNewTerminal: () => void
+  // 메뉴 File → Close Editor
+  onCloseEditor: () => void
+  // 메뉴 View → Explorer·Search·Extensions
+  onShowView: (view: SideBarView) => void
   // 메뉴 Help → Welcome (도움말) 탭 열기
   onOpenWelcome: () => void
   // 메뉴 Help → Welcome (비개발자용) 탭 열기
@@ -58,6 +63,8 @@ export function TitleBar({
   onToggleSecondarySideBar,
   onOpenCommandPalette,
   onNewTerminal,
+  onCloseEditor,
+  onShowView,
   onOpenWelcome,
   onOpenEasyWelcome,
   onRun,
@@ -77,6 +84,9 @@ export function TitleBar({
   const menus = createAppMenus(
     {
       onNewTerminal,
+      onCloseEditor,
+      onOpenCommandPalette,
+      onShowView,
       onOpenWelcome,
       onOpenEasyWelcome,
       onRun,

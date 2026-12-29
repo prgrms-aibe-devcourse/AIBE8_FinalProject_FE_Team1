@@ -1,3 +1,4 @@
+import type { SideBarView } from './useWorkbenchLayout'
 import type { ContextMenuItem } from './ContextMenu'
 
 // 타이틀바 메뉴 하나 (예: File과 그 안의 항목들)
@@ -9,6 +10,12 @@ export type AppMenu = {
 // 메뉴에서 실제로 동작하는 항목이 부를 함수들. Workbench가 만들어 TitleBar를 거쳐 넘겨준다
 export type AppMenuActions = {
   onNewTerminal: () => void
+  // File 메뉴 → 보고 있는 탭 닫기
+  onCloseEditor: () => void
+  // View → Command Palette, Go → Go to File
+  onOpenCommandPalette: () => void
+  // View 메뉴 → 사이드바에 그 화면 보여 주기
+  onShowView: (view: SideBarView) => void
   // Help 메뉴 → Welcome.md 도움말 탭 다시 열기 (#201)
   onOpenWelcome: () => void
   // Help 메뉴 → 비개발자용 도움말 탭 열기
@@ -24,8 +31,8 @@ export type AppMenuActions = {
 }
 
 // 타이틀바 메뉴(File~Help) 내용. VSCode 메뉴를 줄여서 따라 했다.
-// - 동작하는 항목: Run → 서비스 소개 창, Terminal → New Terminal, Help → About을 뺀 전부
-// - 나머지는 모양만 있다 (onSelect 없음)
+// - 동작하는 항목: File → Close Editor, View 전부, Go → Go to File, Run → 서비스 소개 창, Terminal → New Terminal, Help → About을 뺀 전부
+// - onSelect가 없는 항목은 아직 만들지 않은 것이라 누를 수 없다 (ContextMenu가 막는다)
 // shortcut은 단축키를 OS 모양으로 바꾸는 함수 (usePlatform.ts의 useShortcutFormatter)
 export function createAppMenus(
   actions: AppMenuActions,
@@ -45,7 +52,11 @@ export function createAppMenus(
         { label: 'Save', shortcut: shortcut('Cmd+S') },
         { label: 'Save As...', shortcut: shortcut('Cmd+Shift+S') },
         'separator',
-        { label: 'Close Editor', shortcut: shortcut('Cmd+W') },
+        {
+          label: 'Close Editor',
+          shortcut: shortcut('Cmd+W'),
+          onSelect: actions.onCloseEditor,
+        },
       ],
     },
     {
@@ -76,13 +87,33 @@ export function createAppMenus(
     {
       name: 'View',
       items: [
-        { label: 'Command Palette...', shortcut: shortcut('Cmd+Shift+P') },
+        {
+          label: 'Command Palette...',
+          shortcut: shortcut('Cmd+Shift+P'),
+          onSelect: actions.onOpenCommandPalette,
+        },
         'separator',
-        { label: 'Explorer', shortcut: shortcut('Cmd+Shift+E') },
-        { label: 'Search', shortcut: shortcut('Cmd+Shift+F') },
-        { label: 'Extensions', shortcut: shortcut('Cmd+Shift+X') },
+        {
+          label: 'Explorer',
+          shortcut: shortcut('Cmd+Shift+E'),
+          onSelect: () => actions.onShowView('explorer'),
+        },
+        {
+          label: 'Search',
+          shortcut: shortcut('Cmd+Shift+F'),
+          onSelect: () => actions.onShowView('search'),
+        },
+        {
+          label: 'Extensions',
+          shortcut: shortcut('Cmd+Shift+X'),
+          onSelect: () => actions.onShowView('extensions'),
+        },
         'separator',
-        { label: 'Terminal', shortcut: shortcut('Ctrl+`') },
+        {
+          label: 'Terminal',
+          shortcut: shortcut('Ctrl+`'),
+          onSelect: actions.onNewTerminal,
+        },
       ],
     },
     {
@@ -91,7 +122,11 @@ export function createAppMenus(
         { label: 'Back', shortcut: shortcut('Ctrl+-') },
         { label: 'Forward', shortcut: shortcut('Ctrl+Shift+-') },
         'separator',
-        { label: 'Go to File...', shortcut: shortcut('Cmd+P') },
+        {
+          label: 'Go to File...',
+          shortcut: shortcut('Cmd+P'),
+          onSelect: actions.onOpenCommandPalette,
+        },
         { label: 'Go to Line/Column...', shortcut: shortcut('Ctrl+G') },
       ],
     },

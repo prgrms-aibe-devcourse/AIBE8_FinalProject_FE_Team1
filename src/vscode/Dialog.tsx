@@ -1,11 +1,13 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { NOT_READY_LABEL } from './notReady'
 import styles from './Dialog.module.css'
 
-// 창 아래쪽 버튼 하나. isPrimary면 파란 버튼(가장 많이 누를 버튼)
+// 창 아래쪽 버튼 하나. isPrimary면 파란 버튼(가장 많이 누를 버튼).
+// onClick이 없으면 아직 만들지 않은 버튼이라 누를 수 없다. 첫 번째 버튼은 포커스를 받아야 하므로 onClick을 꼭 넣는다
 export type DialogButton = {
   label: string
   isPrimary?: boolean
-  onClick: () => void
+  onClick?: () => void
 }
 
 type DialogProps = {
@@ -74,6 +76,8 @@ export function Dialog({
                 className={
                   button.isPrimary ? styles.primaryButton : styles.button
                 }
+                title={button.onClick ? undefined : NOT_READY_LABEL}
+                disabled={!button.onClick}
                 onClick={button.onClick}
               >
                 {button.label}
