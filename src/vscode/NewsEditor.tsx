@@ -299,6 +299,12 @@ const EDITOR_OPTIONS: monaco.editor.IStandaloneEditorConstructionOptions = {
   // 크롬에서는 기본으로 새 입력 방식(EditContext)을 쓰는데, 이 방식은 아래 domReadOnly를 따르지 않는다.
   // 예전 입력 방식(textarea)으로 두어야 읽기 전용 파일에서 한글 조합이 막힌다 (#109)
   editContext: false,
+  // 뉴스 제목의 ‘ ’ 같은 글자에 노란 네모를 치지 않는다. 영어 코드에 섞인 비슷한 글자를 찾는 기능이라 한글 기사에는 맞지 않다
+  unicodeHighlight: {
+    ambiguousCharacters: false,
+    invisibleCharacters: false,
+    nonBasicASCII: false,
+  },
 }
 
 // Monaco Editor는 이 컴포넌트와 editorModels.ts에서만 쓴다 (CLEAN_CODE.md 6. 외부 코드와의 경계)
