@@ -17,6 +17,8 @@ export type PostSummary = {
   viewCount: number
   commentCount: number
   likeCount: number
+  // 게시판 맨 위에 고정한 공지인지
+  isNotice: boolean
   // 한국 시각 (예: 2026-12-28T22:08:29). 시간대 표시가 없다
   createdAt: string
 }
@@ -49,6 +51,14 @@ export async function getPosts(
   const { data } = await apiClient.get<CursorResponse<PostSummary>>(
     '/api/public/posts',
     { params: { keyword, cursor } },
+  )
+  return data
+}
+
+// GET /api/public/posts/notices. 고정한 공지. 하나뿐이고, 없으면 빈 배열이다
+export async function getNotices(): Promise<PostSummary[]> {
+  const { data } = await apiClient.get<PostSummary[]>(
+    '/api/public/posts/notices',
   )
   return data
 }
@@ -133,6 +143,28 @@ export async function createComment(
     { content },
   )
   return data
+}
+
+// 아래 네 함수는 관리자만 부를 수 있다 (다른 회원이면 403)
+
+// PUT /api/admin/posts/{postId}/notice. 앞서 고정한 공지는 일반 글이 된다
+export async function pinPost(postId: number): Promise<void> {
+  await apiClient.put(`/api/admin/posts/${postId}/notice`)
+}
+
+// DELETE /api/admin/posts/{postId}/notice
+export async function unpinPost(postId: number): Promise<void> {
+  await apiClient.delete(`/api/admin/posts/${postId}/notice`)
+}
+
+// DELETE /api/admin/posts/{postId}. 누가 쓴 글이든 지운다
+export async function deletePostByAdmin(postId: number): Promise<void> {
+  await apiClient.delete(`/api/admin/posts/${postId}`)
+}
+
+// DELETE /api/admin/comments/{commentId}. 누가 쓴 댓글이든 지운다
+export async function deleteCommentByAdmin(commentId: number): Promise<void> {
+  await apiClient.delete(`/api/admin/comments/${commentId}`)
 }
 
 // PATCH /api/comments/{commentId}. 내가 쓴 댓글만 고칠 수 있다

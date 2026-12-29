@@ -618,6 +618,7 @@ export function Workbench() {
                   community={
                     <CommunityView
                       memberId={memberId}
+                      isAdmin={member?.role === 'ADMIN'}
                       onSignInRequired={() => signInFlow.open()}
                       onError={notification.show}
                     />

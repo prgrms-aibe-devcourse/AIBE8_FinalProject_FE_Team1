@@ -95,6 +95,10 @@
   list-style: none;
 }
 
+.notices {
+  margin-bottom: 12px;
+}
+
 .listItem + .listItem {
   border-top: 1px solid var(--vscode-widget-border);
 }
