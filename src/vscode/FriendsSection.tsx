@@ -4,7 +4,7 @@ import { deleteFriend, type Friend } from '../api/friend'
 import { useFriends } from '../domains/friend/useFriends'
 import { BlockedMembers } from './BlockedMembers'
 import { FriendAddForm } from './FriendAddForm'
-import { FriendConfirmDialog } from './FriendConfirmDialog'
+import { ConfirmDialog } from './ConfirmDialog'
 import listStyles from './FriendsSection.module.css'
 import styles from './SettingsPage.module.css'
 
@@ -128,7 +128,7 @@ export function FriendsSection({ myFriendCode }: FriendsSectionProps) {
       </div>
 
       {pendingAction?.kind === 'remove' && (
-        <FriendConfirmDialog
+        <ConfirmDialog
           title={`${pendingAction.friend.nickname} 님을 친구에서 삭제할까요?`}
           confirmLabel="삭제"
           onConfirm={() => removeFriend(pendingAction.friend)}
@@ -136,10 +136,10 @@ export function FriendsSection({ myFriendCode }: FriendsSectionProps) {
         >
           <p>상대의 친구 목록에서도 사라집니다.</p>
           <p>다시 친구가 되려면 친구 코드를 넣어야 합니다.</p>
-        </FriendConfirmDialog>
+        </ConfirmDialog>
       )}
       {pendingAction?.kind === 'block' && (
-        <FriendConfirmDialog
+        <ConfirmDialog
           title={`${pendingAction.friend.nickname} 님을 차단할까요?`}
           confirmLabel="차단"
           onConfirm={() => blockFriend(pendingAction.friend)}
@@ -147,7 +147,7 @@ export function FriendsSection({ myFriendCode }: FriendsSectionProps) {
         >
           <p>친구가 끊기고, 서로 친구로 추가할 수 없습니다.</p>
           <p>차단을 풀어도 친구는 돌아오지 않습니다.</p>
-        </FriendConfirmDialog>
+        </ConfirmDialog>
       )}
     </>
   )

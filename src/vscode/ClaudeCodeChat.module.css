@@ -1,0 +1,348 @@
+.empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 24px;
+  color: var(--vscode-descriptionForeground);
+  text-align: center;
+  word-break: keep-all;
+}
+
+.empty p {
+  margin: 0;
+}
+
+.signInButton {
+  padding: 4px 12px;
+  border: none;
+  border-radius: 4px;
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+  font: inherit;
+  cursor: pointer;
+}
+
+.start {
+  flex: 1;
+  min-height: 0;
+  padding: 28px 18px 18px;
+  overflow-y: auto;
+  color: var(--vscode-descriptionForeground);
+}
+
+.start p {
+  margin: 0 0 12px;
+  text-align: center;
+  word-break: keep-all;
+}
+
+.start .logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 28px;
+  color: var(--vscode-foreground);
+  font-family: Georgia, serif;
+  font-size: 22px;
+}
+
+.friends {
+  overflow: hidden;
+  border: 1px solid var(--vscode-input-border);
+  border-radius: 6px;
+  background: var(--vscode-sideBar-background);
+  color: var(--vscode-foreground);
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--vscode-panel-border);
+  background: var(--vscode-input-background);
+}
+
+.friends ul {
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+}
+
+.friend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.friend:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+
+.selected,
+.selected:hover {
+  background: var(--vscode-list-activeSelectionBackground);
+}
+
+.friend :global(.codicon) {
+  color: var(--vscode-descriptionForeground);
+}
+
+.friendName {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  margin: 0;
+  padding: 12px;
+  color: var(--vscode-descriptionForeground);
+  text-align: center;
+  word-break: keep-all;
+}
+
+/* 제목 줄 바로 아래에 떠서 대화를 가린다. 친구가 많으면 이 안에서 스크롤한다 */
+.popover {
+  position: absolute;
+  z-index: 1;
+  top: 100%;
+  right: 8px;
+  left: 8px;
+  max-height: 320px;
+  overflow-y: auto;
+  border-radius: 6px;
+  background: var(--vscode-sideBar-background);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 35%);
+}
+
+.title {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 10px 0 14px;
+  border-bottom: 1px solid var(--vscode-panel-border);
+}
+
+.titleText {
+  flex: 1;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.titleIcons {
+  display: flex;
+  gap: 14px;
+  margin-right: 3px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.messages {
+  flex: 1;
+  min-height: 0;
+  padding: 12px 18px 20px;
+  overflow-y: auto;
+  line-height: 1.6;
+  user-select: text;
+}
+
+.messages p {
+  margin: 0;
+}
+
+.mine,
+.theirs {
+  position: relative;
+  padding-bottom: 22px;
+}
+
+/* 이어 보낸 메시지는 가깝게 붙인다 */
+.mine:has(+ .mine) {
+  padding-bottom: 8px;
+}
+
+.theirs:has(+ .theirs) {
+  padding-bottom: 12px;
+}
+
+.messages .time {
+  margin-bottom: 2px;
+  color: var(--vscode-descriptionForeground);
+  font-size: 11px;
+  text-align: right;
+}
+
+.content {
+  position: relative;
+  /* 메시지 안의 줄바꿈을 그대로 보여 준다 */
+  white-space: pre-wrap;
+  /* 한국어는 띄어쓰기에서 줄을 바꾸고, 창보다 긴 주소만 중간에서 끊는다 */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* 내 메시지는 글자 길이에 맞춘 말풍선으로 오른쪽에 붙인다 (Codex 창의 질문 모양) */
+.mine .content {
+  width: fit-content;
+  max-width: 75%;
+  margin-left: auto;
+  padding: 7px 14px;
+  border: 1px solid var(--vscode-input-border);
+  border-radius: 18px;
+  background: var(--vscode-input-background);
+}
+
+.theirs .content {
+  padding-left: 28px;
+}
+
+.theirs .content::before {
+  position: absolute;
+  top: calc(0.8em - 3px);
+  left: 9px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--vscode-descriptionForeground);
+  content: '';
+}
+
+/* 친구가 이어 보낸 메시지의 점을 잇는 세로줄. 이 메시지의 점에서 다음 메시지의 점까지 긋는다 */
+.theirs:has(+ .linked) .content::after {
+  position: absolute;
+  top: 0.8em;
+  bottom: calc(-12px - 0.8em);
+  left: 12px;
+  width: 1px;
+  background: var(--vscode-panel-border);
+  content: '';
+}
+
+/* 다음 메시지 위에 시각이 있으면 그 줄 높이만큼 더 긋는다 */
+.theirs:has(+ .linked .time) .content::after {
+  bottom: calc(-32px - 0.8em);
+}
+
+.screenReaderOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.composer {
+  flex-shrink: 0;
+  margin: 8px;
+  border: 1px solid var(--vscode-input-border);
+  border-radius: 8px;
+  background: var(--vscode-input-background);
+  color: var(--vscode-descriptionForeground);
+}
+
+.sendError {
+  margin: 0;
+  padding: 10px 12px 0;
+  color: var(--vscode-errorForeground);
+  font-size: 12px;
+}
+
+.inputRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+.input {
+  flex: 1;
+  outline: none;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--vscode-foreground);
+  font: inherit;
+  text-overflow: ellipsis;
+}
+
+.input::placeholder {
+  color: var(--vscode-input-placeholderForeground);
+}
+
+.composerActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 6px 12px;
+  border-top: 1px solid var(--vscode-panel-border);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.slash {
+  width: 14px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font-size: 10px;
+  line-height: 12px;
+  text-align: center;
+}
+
+.model {
+  min-width: 0;
+  padding: 2px 8px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--vscode-toolbar-hoverBackground);
+  color: var(--vscode-foreground);
+  text-overflow: ellipsis;
+}
+
+.effort {
+  color: var(--vscode-descriptionForeground);
+}
+
+.auto {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.send {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+}
+
+.send:disabled {
+  opacity: 0.5;
+}

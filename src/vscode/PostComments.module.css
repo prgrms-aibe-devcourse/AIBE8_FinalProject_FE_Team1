@@ -1,0 +1,84 @@
+.comments {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.comment {
+  border: 1px solid var(--vscode-widget-border);
+  border-radius: 4px;
+}
+
+.commentHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 6px 0 12px;
+  border-bottom: 1px solid var(--vscode-widget-border);
+  font-size: 12px;
+}
+
+.author {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.time {
+  flex-shrink: 0;
+  color: var(--vscode-descriptionForeground);
+}
+
+.commentButtons {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+/* 쓴 사람이 넣은 줄바꿈을 그대로 보여 주고, 띄어쓰기 없는 긴 글도 칸을 넘지 않게 자른다 */
+.commentContent {
+  margin: 0;
+  padding: 10px 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.message {
+  margin: 0;
+  color: var(--vscode-descriptionForeground);
+}
+
+.loadMore {
+  text-align: center;
+}
+
+.commentForm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* 댓글을 고치는 칸은 댓글 상자 안에 있어 테두리와 간격을 둔다 */
+.comment .commentForm {
+  padding: 10px 12px;
+}
+
+.commentInput {
+  min-height: 56px;
+}
+
+.counter {
+  align-self: center;
+  color: var(--vscode-descriptionForeground);
+  font-size: 12px;
+}

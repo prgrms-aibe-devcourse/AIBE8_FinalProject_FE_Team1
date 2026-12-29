@@ -44,7 +44,8 @@ function findLineEnds(line: Position[]) {
 
 // 오목 판 (#147 → #209 그래프 모양). 바둑판처럼 보이지 않게 x·y 그래프처럼 그린다:
 // 옅은 격자 → 왼쪽·아래 축과 눈금 숫자(x는 왼쪽부터, y는 아래부터 0) → 돌 → 마지막 수 → 이긴 줄 → 미리 보이는 돌 순서로 겹쳐 그린다.
-// 돌은 색이 아니라 테두리로 구분한다: 흑은 굵은 실선 원, 백은 얇은 점선 원 (그래프의 점 표시처럼)
+// 돌은 색이 아니라 테두리로 구분한다: 굵은 실선 원과 얇은 점선 원 (그래프의 점 표시처럼).
+// 어두운 테마는 백이, 밝은 테마는 흑이 굵다 (styles/theme.css, #251)
 export function OmokBoard({
   game,
   showsMoveNumbers,
@@ -164,7 +165,7 @@ export function OmokBoard({
       </text>
 
       {/* 돌: 둔 순서(moves)대로 그리면 수 번호(index + 1)도 같이 안다.
-          속은 판 배경색으로 칠해 뒤의 격자를 가리고, 테두리 모양(흑 실선 · 백 점선)으로 구분한다.
+          속은 판 배경색으로 칠해 뒤의 격자를 가리고, 테두리 모양(굵은 실선 · 얇은 점선)으로 구분한다.
           마지막 수만 떨어지는 움직임(placed 클래스)을 준다 */}
       {game.moves.map(({ row, col }, index) => {
         const stone = game.board[row][col]

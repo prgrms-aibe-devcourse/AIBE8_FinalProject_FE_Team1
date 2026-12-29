@@ -1,13 +1,5 @@
 .friendInvite {
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid var(--vscode-widget-border);
-}
-
-.title {
-  margin: 0 0 6px;
-  font-size: 13px;
-  font-weight: 600;
+  margin-top: 8px;
 }
 
 /* 친구가 많으면 카드가 길어지지 않게 목록 안에서 스크롤한다 */

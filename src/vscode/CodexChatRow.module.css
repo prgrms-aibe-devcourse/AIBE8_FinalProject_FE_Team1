@@ -1,0 +1,45 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 30px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--vscode-foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+
+.title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.time {
+  color: var(--vscode-descriptionForeground);
+  font-size: 12px;
+}
+
+/* 평소에는 시간만 보이고, 마우스를 올리면 시간이 사라지고 보관 아이콘이 나온다.
+   .row를 앞에 붙여야 codicon의 display보다 먼저 적용된다 */
+.row .archive {
+  display: none;
+}
+
+.row:hover .archive {
+  display: block;
+}
+
+.row:hover .time:has(+ .archive) {
+  display: none;
+}

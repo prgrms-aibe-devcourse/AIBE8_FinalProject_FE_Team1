@@ -1,0 +1,300 @@
+.communityView {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--vscode-editor-background);
+}
+
+/* 주소 줄 아래의 스크롤 영역 */
+.page {
+  flex: 1;
+  min-height: 0;
+  padding: 24px 32px;
+  overflow-y: auto;
+}
+
+.page[hidden] {
+  display: none;
+}
+
+.content {
+  max-width: 920px;
+  margin: 0 auto;
+}
+
+/* 글쓰기 화면은 입력칸이 너무 길어지지 않게 목록보다 좁게 둔다 */
+.formContent {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.formTitle {
+  margin: 8px 0 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.listHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.listTitle {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.searchBox {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  margin: 14px 0 12px;
+  padding: 0 8px;
+  border: 1px solid var(--vscode-input-border);
+  border-radius: 2px;
+  background: var(--vscode-input-background);
+  color: var(--vscode-descriptionForeground);
+}
+
+.searchBox:focus-within {
+  border-color: var(--vscode-focusBorder);
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: none;
+  color: var(--vscode-foreground);
+  font: inherit;
+}
+
+.searchInput::placeholder {
+  color: var(--vscode-input-placeholderForeground);
+}
+
+.message {
+  margin: 16px 0;
+  color: var(--vscode-descriptionForeground);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--vscode-widget-border);
+  border-radius: 4px;
+  list-style: none;
+}
+
+.listItem + .listItem {
+  border-top: 1px solid var(--vscode-widget-border);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 54px;
+  padding: 0 14px;
+  border: none;
+  background: none;
+  color: var(--vscode-foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+
+/* 목록 상자가 넘친 부분을 자르므로 초점 테두리를 줄 안쪽에 그린다 */
+.row:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+}
+
+.openIcon {
+  flex-shrink: 0;
+  color: var(--vscode-testing-iconPassed);
+}
+
+.rowText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rowTitle,
+.rowMeta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowTitle {
+  font-size: 14px;
+}
+
+.rowMeta {
+  color: var(--vscode-descriptionForeground);
+  font-size: 12px;
+}
+
+.stats {
+  display: flex;
+  flex-shrink: 0;
+  gap: 10px;
+  margin-left: auto;
+  color: var(--vscode-descriptionForeground);
+  font-size: 12px;
+}
+
+.stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 44px;
+}
+
+.button,
+.primaryButton {
+  height: 28px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 2px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.button {
+  background: var(--vscode-button-secondaryBackground);
+  color: var(--vscode-foreground);
+}
+
+.button:hover {
+  background: var(--vscode-button-secondaryHoverBackground);
+}
+
+.primaryButton {
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+}
+
+.primaryButton:hover {
+  background: var(--vscode-button-hoverBackground);
+}
+
+.loadMore {
+  margin-top: 12px;
+  text-align: center;
+}
+
+.postButtons {
+  display: flex;
+  gap: 8px;
+}
+
+.breadcrumb {
+  display: flex;
+  gap: 4px;
+  color: var(--vscode-descriptionForeground);
+  font-size: 12px;
+}
+
+.linkButton {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--vscode-textLink-foreground);
+  font: inherit;
+  cursor: pointer;
+}
+
+.linkButton:hover {
+  text-decoration: underline;
+}
+
+.postTitle {
+  margin: 8px 0 6px;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.postMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--vscode-widget-border);
+  color: var(--vscode-descriptionForeground);
+  font-size: 12px;
+}
+
+.openBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border: 1px solid var(--vscode-testing-iconPassed);
+  border-radius: 10px;
+  color: var(--vscode-testing-iconPassed);
+}
+
+/* 글쓴이가 넣은 줄바꿈을 그대로 보여 주고, 띄어쓰기 없는 긴 글도 칸을 넘지 않게 자른다 */
+.postContent {
+  margin: 16px 0;
+  font-size: 14px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.sourceLink {
+  color: var(--vscode-textLink-foreground);
+  overflow-wrap: anywhere;
+}
+
+.attachments {
+  margin-top: 14px;
+}
+
+.likeButton,
+.likedButton {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  margin-top: 18px;
+  padding: 0 11px;
+  border: 1px solid var(--vscode-widget-border);
+  border-radius: 13px;
+  background: none;
+  color: var(--vscode-foreground);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.likeButton:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+
+.likedButton {
+  border-color: var(--vscode-focusBorder);
+  color: var(--vscode-textLink-foreground);
+}

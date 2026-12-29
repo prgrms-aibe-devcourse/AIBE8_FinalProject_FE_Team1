@@ -9,6 +9,7 @@ import { ForgeCoverageCell } from './ForgeCoverageCell'
 import { ForgeEvaluateCell } from './ForgeEvaluateCell'
 import { ForgeLeaderboardCell } from './ForgeLeaderboardCell'
 import { ForgeTrainCell } from './ForgeTrainCell'
+import { ForgeWindowPanel } from './ForgeWindowPanel'
 import { Code, NotebookCell, NotebookMarkdown } from './NotebookCell'
 import styles from './ForgeNotebook.module.css'
 
@@ -35,11 +36,17 @@ function toHelpLines(catalog: ForgeCatalog) {
   ]
 }
 
+type ForgeScreenProps = {
+  // 작은 창 안이면 true, 웹 페이지 탭이면 false
+  isInWindow: boolean
+}
+
 // 천년의 대장간 화면 (#207 → #212 노트북 위장). 웹 페이지 탭과 작은 창에 들어간다 (GameScreen).
 // 오목을 그래프 판으로 가린 것처럼, 에디터 탭에 Jupyter 노트북이 열린 것처럼 보이게 한다.
 // 위: 노트북 도구 막대(크레딧·커널) / 아래: 셀을 위에서 아래로
 //   출석 → 무기고 표(만들기·팔기) → 고른 무기 그림 → 강화·각성 → 결투 → 랭킹 → 도감
-export function ForgeScreen() {
+// 작은 창에서는 셀 대신 한 화면에 담기는 간단한 화면을 보여 준다 (#252)
+export function ForgeScreen({ isInWindow }: ForgeScreenProps) {
   const forge = useForge()
 
   // [React] 조건에 따라 다른 화면을 돌려준다: 받는 중 / 비로그인 / 실패면 커널 상태 한 줄만
@@ -59,6 +66,10 @@ export function ForgeScreen() {
     forge.catalog === undefined
   ) {
     return <p className={styles.centerError}>{forge.errorMessage}</p>
+  }
+
+  if (isInWindow) {
+    return <ForgeWindowPanel forge={forge} />
   }
 
   const { profile, catalog } = forge

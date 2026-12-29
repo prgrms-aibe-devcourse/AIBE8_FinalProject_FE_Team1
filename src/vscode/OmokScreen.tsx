@@ -9,8 +9,6 @@ import { OmokStreakBadge, OmokTierBadge } from './OmokTierBadge'
 import styles from './OmokScreen.module.css'
 
 const STONE_LABEL: Record<Stone, string> = { BLACK: '흑', WHITE: '백' }
-// 기보에 쓰는 돌 표시. 판의 돌처럼 흑은 굵은 원, 백은 점선 원 (#209)
-const STONE_MARK: Record<Stone, string> = { BLACK: '◉', WHITE: '◌' }
 // 남은 시간이 이 초 이하면 시간 글자를 빨갛게 바꿔 곧 넘어간다고 알린다
 const URGENT_SECONDS = 10
 
@@ -318,7 +316,7 @@ export function OmokScreen() {
                     아직 둔 수가 없습니다.
                   </span>
                 ) : (
-                  // [React] map: 둔 순서대로 "1. ◉ (7, 7)". 돌 색은 판에서 읽는다 (시간 초과로 차례가 건너뛰어질 수 있다)
+                  // [React] map: 둔 순서대로 "1. ◌ (7, 7)". 돌 색은 판에서 읽는다 (시간 초과로 차례가 건너뛰어질 수 있다)
                   game.moves.map((move, index) => (
                     <span
                       key={`${move.row}-${move.col}`}
@@ -329,7 +327,13 @@ export function OmokScreen() {
                       }
                     >
                       {index + 1}.{' '}
-                      {STONE_MARK[game.board[move.row][move.col] ?? 'BLACK']}{' '}
+                      <span
+                        className={
+                          styles[
+                            `mark${game.board[move.row][move.col] ?? 'BLACK'}`
+                          ]
+                        }
+                      />{' '}
                       {toCoordName(game.size, move)}
                     </span>
                   ))

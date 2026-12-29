@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import type { JobCategory } from '../api/job'
 import {
+  isDevelopmentJob,
   JOB_REGIONS,
   toJobCategoryName,
-  type JobFile,
 } from '../domains/job/jobFiles'
 import {
   filterJobRegions,
@@ -16,20 +17,23 @@ import styles from './JobPostingView.module.css'
 
 // [React] props: 부모(EditorArea)가 넘겨주는 값
 type JobPostingViewProps = {
-  file: JobFile
+  category: JobCategory
   // 고른 필터. 부모가 들고 있어서 다른 채용공고 파일로 가도 그대로 남는다
   filter: JobFilter
   onFilterChange: (filter: JobFilter) => void
 }
 
-// 채용공고 파일(junior.md · senior.md)을 마크다운 미리보기처럼 그린다 (#229).
+// 채용공고 파일(직무마다 하나, 예: backend.md)을 마크다운 미리보기처럼 그린다 (#229).
 // 보스 키 없이 파일을 열면 바로 공고 목록이 보이고, 지역을 고르면 맨 위에 '## 서울 · 백엔드' 제목이 붙는다
 export function JobPostingView({
-  file,
+  category,
   filter,
   onFilterChange,
 }: JobPostingViewProps) {
-  const { regions, stacks, errorMessage } = useJobPostingFile(file)
+  const { regions, stacks, errorMessage } = useJobPostingFile(category)
+  // 디자인·영업 같은 직무의 공고에는 기술스택이 없다. 개발 파일에서 고른 기술스택이 남아 있어도 여기서는 거르지 않는다
+  const hasStacks = isDevelopmentJob(category)
+  const appliedFilter = hasStacks ? filter : { ...filter, stacks: [] }
   const [isFilterOpen, setIsFilterOpen] = useState(false)
   const filterAreaRef = useRef<HTMLDivElement>(null)
 
@@ -63,15 +67,15 @@ export function JobPostingView({
   // 도구줄에 보이는 고른 칩. 지역 먼저, 그다음 기술스택
   const selectedChips = [
     ...filter.regions.map((value) => ({ value, onRemove: toggleRegion })),
-    ...filter.stacks.map((value) => ({ value, onRemove: toggleStack })),
+    ...appliedFilter.stacks.map((value) => ({ value, onRemove: toggleStack })),
   ]
-  const visibleRegions = regions ? filterJobRegions(regions, filter) : []
+  const visibleRegions = regions ? filterJobRegions(regions, appliedFilter) : []
   // 지역을 고르기 전에는 제목 없이 한 목록, 고르면 지역마다 제목이 붙은 구역
   const sections =
     filter.regions.length === 0
       ? [{ title: undefined, postings: mergeJobRegions(visibleRegions) }]
       : visibleRegions.map(({ region, postings }) => ({
-          title: `${region} · ${toJobCategoryName(file.category)}`,
+          title: `${region} · ${toJobCategoryName(category)}`,
           postings,
         }))
 
@@ -123,13 +127,18 @@ export function JobPostingView({
             <i className="codicon codicon-add" />
             Filter
           </button>
-          {/* [React] 필터 창: 지역 칩이 먼저, 아래로 스크롤하면 기술스택 칩 */}
+          {/* [React] 필터 창: 지역 칩이 먼저, 아래로 스크롤하면 기술스택 칩 (개발 직무에서만) */}
           {isFilterOpen && (
             <div className={styles.filterPopover}>
               <div className={styles.groupTitle}>Region</div>
               {renderChoices(JOB_REGIONS, filter.regions, toggleRegion)}
-              <div className={styles.groupTitle}>Tech Stack</div>
-              {renderChoices(stacks, filter.stacks, toggleStack)}
+              {/* [React] <>…</>: 화면에 태그를 더하지 않고 두 개를 한 묶음으로 그린다 */}
+              {hasStacks && (
+                <>
+                  <div className={styles.groupTitle}>Tech Stack</div>
+                  {renderChoices(stacks, filter.stacks, toggleStack)}
+                </>
+              )}
             </div>
           )}
         </div>
@@ -157,7 +166,7 @@ export function JobPostingView({
                 {postings.map((posting) => (
                   <li key={posting.id} className={styles.posting}>
                     <div className={styles.postingTitle}>
-                      {/* 상세 화면 없이 사람인 원문을 새 탭으로 연다 */}
+                      {/* 상세 화면 없이 회사 채용 페이지의 원문을 새 탭으로 연다 */}
                       <a href={posting.link} target="_blank" rel="noreferrer">
                         {posting.company}
                       </a>

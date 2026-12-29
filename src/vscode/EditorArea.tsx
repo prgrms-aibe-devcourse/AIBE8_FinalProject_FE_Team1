@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { findJobFile } from '../domains/job/jobFiles'
+import { useEffect, useState, type ReactNode } from 'react'
+import { findJobCategory } from '../domains/job/jobFiles'
 import {
   EMPTY_JOB_FILTER,
   type JobFilter,
@@ -59,7 +59,8 @@ import { useKeywordPopover } from './useKeywordPopover'
 import type { AgentTab } from './SecondarySideBar'
 import { EditorTabs } from './EditorTabs'
 import type { ColorTheme } from './colorThemes'
-import { isFileTab, toWebTab, type WebPage } from './useEditorTabs'
+import { isFileTab, toWebTab, toWebTabId } from './useEditorTabs'
+import type { GamePage } from '../domains/game/games'
 import { WebPageView } from './WebPageView'
 import { useShortcutFormatter } from './usePlatform'
 import { WelcomePage } from './WelcomePage'
@@ -114,9 +115,11 @@ type EditorAreaProps = {
   fontSize: number
   colorTheme: ColorTheme
   // 작은 창으로 떠 있는 화면 (#143). 창이 없으면 undefined
-  windowContent: WebPage | undefined
+  windowContent: GamePage | undefined
   // 웹 페이지 탭의 창 모드 버튼을 누르면 그 화면을 작은 창으로 띄운다
-  onOpenWindow: (page: WebPage) => void
+  onOpenWindow: (page: GamePage) => void
+  // 자유게시판 탭에 그릴 화면 (#278)
+  community: ReactNode
 }
 
 export function EditorArea({
@@ -152,8 +155,9 @@ export function EditorArea({
   colorTheme,
   windowContent,
   onOpenWindow,
+  community,
 }: EditorAreaProps) {
-  // 채용공고 필터 (#229). 여기서 들고 있어서 다른 채용공고 파일(신입 ↔ 경력, 다른 직군)로 가도 고른 칩이 남는다
+  // 채용공고 필터 (#229). 여기서 들고 있어서 다른 채용공고 파일(다른 직무)로 가도 고른 칩이 남는다
   const [jobFilter, setJobFilter] = useState<JobFilter>(EMPTY_JOB_FILTER)
   // 보고 있는 탭이 웹 페이지 탭이면 { kind: 'web', page }, 아니면 undefined
   const webTab = toWebTab(activeTabId)
@@ -179,12 +183,18 @@ export function EditorArea({
           onOpenFile={onOpenFile}
         />
       )}
+      {/* 다른 탭을 보는 동안에도 지우지 않고 숨긴다(hidden). 급히 탭을 바꿔도 쓰던 글이 남고, 탭을 닫으면 사라진다 */}
+      {openTabIds.includes(toWebTabId('community')) && (
+        <div className={styles.community} hidden={webTab?.page !== 'community'}>
+          {community}
+        </div>
+      )}
       {/* [React] webTab이 있을 때만(웹 페이지 탭) 게임 화면을 그린다 */}
-      {webTab && (
+      {webTab && webTab.page !== 'community' && (
         <WebPageView
-          webTab={webTab}
+          page={webTab.page}
           isInWindow={windowContent === webTab.page}
-          onOpenWindow={() => onOpenWindow(webTab.page)}
+          onOpenWindow={onOpenWindow}
         />
       )}
       {isFileTab(activeTabId) && (
@@ -284,8 +294,8 @@ function FileEditor({
 }: FileEditorProps) {
   // 지금 폴더 구조 테마의 파일 배치. 이 경로가 어떤 파일인지(뉴스·기술 블로그·테크 피드·프로젝트 파일) 여기서 알아낸다
   const layout = useWorkspaceLayout()
-  // 채용공고 파일(jobs/backend/junior.md …)이면 그 파일, 아니면 undefined. 채용공고는 에디터 대신 미리보기 화면으로 바로 보인다 (#229)
-  const jobFile = findJobFile(layout.jobsFolderPath, path)
+  // 채용공고 파일(jobs/dev/backend.md …)이면 그 직무, 아니면 undefined. 채용공고는 에디터 대신 미리보기 화면으로 바로 보인다 (#229)
+  const jobCategory = findJobCategory(layout.jobsFolderPath, path)
   const newsCategory = layout.findNewsCategory(newsCategories, path)
   const techBlogCompany = layout.findTechBlogCompany(techBlogCompanies, path)
   const isSubscribedNewsFile = path === layout.subscribedNewsFilePath
@@ -537,9 +547,11 @@ function FileEditor({
           </>
         )}
       </div>
-      {jobFile ? (
+      {/* [React] key: 다른 직무 파일로 가면 화면을 새로 만든다. 앞 직무의 공고가 잠깐 남아 보이지 않는다 */}
+      {jobCategory ? (
         <JobPostingView
-          file={jobFile}
+          key={jobCategory}
+          category={jobCategory}
           filter={jobFilter}
           onFilterChange={onJobFilterChange}
         />

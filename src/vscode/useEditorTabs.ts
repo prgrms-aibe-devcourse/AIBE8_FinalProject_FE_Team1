@@ -20,8 +20,11 @@ const GUIDE_TAB_IDS = [
 // 'policy://'처럼 앞 표시로 탐색기 파일 경로와 겹치지 않게 한다
 const WEB_TAB_PREFIX = 'web://'
 
-// 웹 페이지 탭에 그릴 수 있는 화면. 지금은 미니게임만 있고, 커뮤니티·채용공고가 생기면 여기에 더한다
-export type WebPage = GamePage
+// 자유게시판 탭에 그릴 화면 이름표 (#278)
+const COMMUNITY_PAGE = 'community'
+
+// 웹 페이지 탭에 그릴 수 있는 화면: 미니게임과 자유게시판
+export type WebPage = GamePage | typeof COMMUNITY_PAGE
 
 // 웹 페이지 탭이 기억하는 것: 탭 종류(web)와 무엇을 그릴지(page)
 export type WebTab = { kind: 'web'; page: WebPage }
@@ -36,7 +39,9 @@ export function toWebTab(tabId: string | undefined): WebTab | undefined {
     return undefined
   }
   const page = tabId.slice(WEB_TAB_PREFIX.length)
-  return isGamePage(page) ? { kind: 'web', page } : undefined
+  return page === COMMUNITY_PAGE || isGamePage(page)
+    ? { kind: 'web', page }
+    : undefined
 }
 
 // 파일 내용을 에디터로 보여 주는 탭인지 (도움말 탭·웹 페이지 탭이 아니면 파일이다).

@@ -1,0 +1,20 @@
+.line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 20px;
+  color: var(--vscode-descriptionForeground);
+  font-size: 12px;
+}
+
+/* 날짜 양옆의 물결선. 물결 모양으로 오려 낸 자리에 글자색을 칠해서 테마가 바뀌면 색도 따라간다 */
+.line::before,
+.line::after {
+  flex: 1;
+  height: 5px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='5'%3E%3Cpath d='M0 2.5Q4 -1 8 2.5T16 2.5' fill='none' stroke='%23000'/%3E%3C/svg%3E")
+    repeat-x;
+  opacity: 0.6;
+  content: '';
+}

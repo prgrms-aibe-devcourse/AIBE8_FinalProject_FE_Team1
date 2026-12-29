@@ -1,0 +1,36 @@
+/* 제목 줄(position: relative) 바로 아래에 띄운다. 창이 넓어도 360px까지만 넓어진다 */
+.history {
+  position: absolute;
+  z-index: 100;
+  top: 100%;
+  right: 8px;
+  box-sizing: border-box;
+  width: min(360px, calc(100% - 16px));
+  padding: 6px;
+  border: 1px solid var(--vscode-menu-border);
+  border-radius: 14px;
+  background: var(--vscode-menu-background);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 36%);
+}
+
+.search {
+  box-sizing: border-box;
+  width: 100%;
+  height: 30px;
+  padding: 0 10px;
+  border: none;
+  outline: none;
+  background: none;
+  color: var(--vscode-foreground);
+  font: inherit;
+}
+
+.search::placeholder {
+  color: var(--vscode-input-placeholderForeground);
+}
+
+.noResults {
+  margin: 0;
+  padding: 6px 10px;
+  color: var(--vscode-descriptionForeground);
+}

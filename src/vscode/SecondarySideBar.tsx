@@ -1,6 +1,9 @@
-import { useState, type FormEvent, type ReactElement } from 'react'
+import type { ReactElement } from 'react'
 import { ClaudeCodeIcon } from './icons/ClaudeCodeIcon'
 import { CodexIcon } from './icons/CodexIcon'
+import { ClaudeCodeChat } from './ClaudeCodeChat'
+import { CodexChat } from './CodexChat'
+import { CountBadge } from './CountBadge'
 import { IconButton } from './IconButton'
 import { useShortcutFormatter } from './usePlatform'
 import styles from './SecondarySideBar.module.css'
@@ -12,26 +15,18 @@ const AGENT_TABS: {
   tab: AgentTab
   label: string
   icon: ReactElement
-  emptyMessage: string
 }[] = [
   {
     tab: 'codex',
     label: 'Codex',
     icon: <CodexIcon />,
-    emptyMessage: 'Chat anonymously with everyone online.',
   },
   {
     tab: 'claude-code',
     label: 'Claude Code',
     icon: <ClaudeCodeIcon />,
-    emptyMessage: 'Pick a friend to start a private chat.',
   },
 ]
-
-const EMPTY_MESSAGES: Record<AgentTab, string[]> = {
-  codex: [],
-  'claude-code': [],
-}
 
 type SecondarySideBarProps = {
   // AI agent 창 너비(px). Workbench가 경계선을 끈 만큼 바꿔서 넘겨준다
@@ -39,35 +34,34 @@ type SecondarySideBarProps = {
   activeTab: AgentTab
   onSelectTab: (tab: AgentTab) => void
   onClose: () => void
+  // 로그인했는지. 로그인해야 Codex 탭에서 메시지를 보낼 수 있다
+  isSignedIn: boolean
+  // 내 회원 번호. 로그인하지 않았으면 undefined. Claude Code 탭에서 내가 보낸 메시지를 구분한다
+  memberId: number | undefined
+  // 로그인 선택창을 연다. 로그인하지 않고 Codex 탭의 입력창이나 Claude Code 탭의 Sign In을 누르면 부른다
+  onSignIn: () => void
+  // Codex 탭의 톱니바퀴 메뉴가 부른다
+  onSignOut: () => void
+  onOpenSettings: () => void
+  // Codex 탭을 보고 있지 않을 때 온 메시지 개수. 보고 있으면 0이다
+  unreadChatCount: number
 }
 
-// AI agent 창 모양의 채팅. 서버 연결은 채팅 이슈에서 붙이고,
-// 지금은 입력한 메시지를 탭별로 화면에만 쌓는다
+// AI agent 창 모양의 채팅. Codex 탭은 CodexChat이, Claude Code 탭은 ClaudeCodeChat이 그린다
 export function SecondarySideBar({
   width,
   activeTab,
   onSelectTab,
   onClose,
+  isSignedIn,
+  memberId,
+  onSignIn,
+  onSignOut,
+  onOpenSettings,
+  unreadChatCount,
 }: SecondarySideBarProps) {
-  const [messagesByTab, setMessagesByTab] = useState(EMPTY_MESSAGES)
-  const [draft, setDraft] = useState('')
   // 단축키를 지금 OS 모양(⌥⌘B / Ctrl+Alt+B)으로 바꿔 주는 함수
   const shortcut = useShortcutFormatter()
-
-  const activeTabInfo = AGENT_TABS.find(
-    (agentTab) => agentTab.tab === activeTab,
-  )
-  const messages = messagesByTab[activeTab]
-
-  const handleSubmit = (event: FormEvent) => {
-    event.preventDefault()
-    const message = draft.trim()
-    if (message === '') {
-      return
-    }
-    setMessagesByTab({ ...messagesByTab, [activeTab]: [...messages, message] })
-    setDraft('')
-  }
 
   return (
     <aside className={styles.secondarySideBar} style={{ width }}>
@@ -84,6 +78,10 @@ export function SecondarySideBar({
             >
               {agentTab.icon}
               {agentTab.label}
+              {/* 0이면 CountBadge가 아무것도 그리지 않는다 */}
+              {agentTab.tab === 'codex' && (
+                <CountBadge count={unreadChatCount} />
+              )}
             </button>
           ))}
         </div>
@@ -100,29 +98,18 @@ export function SecondarySideBar({
         />
       </div>
 
-      <div className={styles.messages}>
-        {messages.length === 0 ? (
-          <p className={styles.emptyMessage}>{activeTabInfo?.emptyMessage}</p>
-        ) : (
-          messages.map((message, index) => (
-            <p key={index} className={styles.message}>
-              {message}
-            </p>
-          ))
-        )}
-      </div>
-
-      <form className={styles.inputBox} onSubmit={handleSubmit}>
-        <input
-          className={styles.input}
-          value={draft}
-          placeholder="Ask a question or type / for commands"
-          onChange={(event) => setDraft(event.target.value)}
+      {/* [React] 조건 ? A : B — Codex 탭이면 CodexChat을, 아니면 ClaudeCodeChat을 그린다.
+          탭을 바꾸면 보던 쪽이 화면에서 사라지고, 돌아오면 처음부터 다시 그려진다 */}
+      {activeTab === 'codex' ? (
+        <CodexChat
+          isSignedIn={isSignedIn}
+          onSignIn={onSignIn}
+          onSignOut={onSignOut}
+          onOpenSettings={onOpenSettings}
         />
-        <button type="submit" className={styles.sendButton} aria-label="Send">
-          <i className="codicon codicon-send" />
-        </button>
-      </form>
+      ) : (
+        <ClaudeCodeChat memberId={memberId} onSignIn={onSignIn} />
+      )}
     </aside>
   )
 }

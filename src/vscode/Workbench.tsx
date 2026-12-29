@@ -18,6 +18,8 @@ import {
 import { MAX_FONT_SIZE, MIN_FONT_SIZE } from './SettingsPage'
 import { ExplorerView } from './ExplorerView'
 import { ExtensionsView } from './ExtensionsView'
+import { CommunityView } from './CommunityView'
+import { ContainersView } from './ContainersView'
 import { GameWindow, type GameWindowState } from './GameWindow'
 import { Panel } from './Panel'
 import { Sash } from './Sash'
@@ -42,6 +44,7 @@ import { useKeywordFile } from '../domains/news/useKeywordFile'
 import { NotificationToast } from './NotificationToast'
 import { OmokInviteToasts } from './OmokInviteToasts'
 import { useNotification } from './useNotification'
+import { useUnreadChatCount } from '../domains/chat/useUnreadChatCount'
 import { useAuth } from '../domains/member/useAuth'
 import { useSignInFlow } from '../domains/member/useSignInFlow'
 import { SIGN_IN_METHOD_LABELS } from '../api/member'
@@ -63,7 +66,7 @@ import { useResizableSize, type SizeLimits } from './useResizableSize'
 import { REVEAL_MODES, useRevealKey, type RevealMode } from './useRevealKey'
 import { useDisguiseEdits } from './useDisguiseEdits'
 import { isNumber, isOneOf, useStoredState } from '../shared/useStoredState'
-import { useWorkbenchLayout } from './useWorkbenchLayout'
+import { useWorkbenchLayout, type SideBarView } from './useWorkbenchLayout'
 import type { CursorPosition, SearchReveal } from './NewsEditor'
 import { moveFileContents, restoreFileContent } from './editorModels'
 import type { TerminalFileSystem } from './fileCommands'
@@ -170,8 +173,11 @@ export function Workbench() {
     onSubscriptionChanged: () => void subscription.reload(),
     onError: notification.show,
   })
-  // 테크 피드 키워드 구독 (techfeed/subscription 폴더). 뉴스 키워드 구독과 따로 센다. 실패하면 같은 알림 창에 띄운다
+  // 테크 피드 키워드 구독 (techfeed/subscription 폴더). 뉴스 키워드 구독과 따로 센다.
+  // 뉴스처럼 비로그인으로 누르면 로그인 선택창을 열고, 실패하면 같은 알림 창에 띄운다
   const techFeedSubscription = useTechFeedSubscription({
+    isSignedIn: auth.authState.status === 'signedIn',
+    onSignInRequired: () => signInFlow.open(),
     onError: notification.show,
   })
   // 에디터와 터미널이 테크 피드 구독 폴더 파일 내용을 만들 재료
@@ -188,6 +194,10 @@ export function Workbench() {
   })
   const [cursorPosition, setCursorPosition] = useState(START_CURSOR_POSITION)
   const [agentTab, setAgentTab] = useState<AgentTab>('codex')
+  // Codex 탭을 보고 있지 않을 때 온 채팅 메시지 개수
+  const unreadChatCount = useUnreadChatCount(
+    layout.isSecondarySideBarVisible && agentTab === 'codex',
+  )
   const [searchReveal, setSearchReveal] = useState<SearchReveal>()
   // 사이드바 Search 검색어. 다른 사이드바 화면으로 바꿨다 돌아와도 남아 있다
   const [searchViewInput, setSearchViewInput] = useState('')
@@ -262,6 +272,16 @@ export function Workbench() {
 
   // 작은 창 정보 (#143). 열린 탭 목록 밖에 따로 둔다. undefined면 창이 닫혀 있다
   const [gameWindow, setGameWindow] = useState<GameWindowState>()
+  const openCommunity = () => editorTabs.openTab(toWebTabId('community'))
+
+  // Containers 아이콘은 사이드바를 열면서 자유게시판 탭도 연다. 다시 눌러 사이드바를 닫을 때는 탭을 건드리지 않는다
+  const selectSideBarView = (view: SideBarView) => {
+    const isClosing = layout.isSideBarVisible && layout.activeView === view
+    layout.selectView(view)
+    if (view === 'containers' && !isClosing) {
+      openCommunity()
+    }
+  }
 
   // ⌘,(윈도우는 Ctrl+,)로 설정 모달을 연다
   // [React] useEffect + []: 화면이 처음 그려질 때 한 번 키 이벤트를 등록하고, 사라질 때 지운다
@@ -385,6 +405,17 @@ export function Workbench() {
     layout.showSecondarySideBar()
   }
 
+  // 왼쪽 막대의 Claude Code 버튼을 누르면 부른다.
+  // Claude Code 탭이 이미 보이면 창을 닫고, 창이 닫혀 있거나 Codex 탭이 보이면 Claude Code 탭을 연다
+  // [React] 창이 보이는지는 layout의 state라서, 값이 바뀌면 화면을 다시 그리며 창이 나타나거나 사라진다
+  const toggleClaudeCode = () => {
+    if (layout.isSecondarySideBarVisible && agentTab === 'claude-code') {
+      layout.toggleSecondarySideBar()
+      return
+    }
+    openAgent('claude-code')
+  }
+
   const openFileFromPalette = (path: string) => {
     editorTabs.openTab(path)
     layout.closeCommandPalette()
@@ -452,6 +483,7 @@ export function Workbench() {
               isSideBarVisible={layout.isSideBarVisible}
               isPanelVisible={layout.isPanelVisible}
               isSecondarySideBarVisible={layout.isSecondarySideBarVisible}
+              unreadChatCount={unreadChatCount}
               onToggleSideBar={layout.toggleSideBar}
               onTogglePanel={layout.togglePanel}
               onToggleSecondarySideBar={layout.toggleSecondarySideBar}
@@ -472,9 +504,9 @@ export function Workbench() {
                 activeView={
                   layout.isSideBarVisible ? layout.activeView : undefined
                 }
-                onSelectView={layout.selectView}
+                onSelectView={selectSideBarView}
                 dirtyFileCount={dirtyFiles.dirtyPaths.size}
-                onOpenClaudeCode={() => openAgent('claude-code')}
+                onToggleClaudeCode={toggleClaudeCode}
                 onOpenCommandPalette={layout.openCommandPalette}
                 onOpenSettings={openSettings}
                 onSignIn={signInFlow.open}
@@ -532,6 +564,9 @@ export function Workbench() {
                         }
                       />
                     }
+                    containers={
+                      <ContainersView onOpenCommunity={openCommunity} />
+                    }
                   />
                   {/* 사이드바 | 에디터 경계. 오른쪽으로 끌면 사이드바가 넓어진다 */}
                   <Sash
@@ -580,6 +615,13 @@ export function Workbench() {
                   colorTheme={colorTheme}
                   windowContent={gameWindow?.content}
                   onOpenWindow={(page) => setGameWindow({ content: page })}
+                  community={
+                    <CommunityView
+                      memberId={memberId}
+                      onSignInRequired={() => signInFlow.open()}
+                      onError={notification.show}
+                    />
+                  }
                 />
                 {layout.isPanelVisible && (
                   <>
@@ -616,6 +658,12 @@ export function Workbench() {
                     activeTab={agentTab}
                     onSelectTab={setAgentTab}
                     onClose={layout.toggleSecondarySideBar}
+                    isSignedIn={auth.authState.status === 'signedIn'}
+                    memberId={memberId}
+                    onSignIn={() => signInFlow.open()}
+                    onSignOut={() => void auth.signOut()}
+                    onOpenSettings={() => openSettings()}
+                    unreadChatCount={unreadChatCount}
                   />
                 </>
               )}

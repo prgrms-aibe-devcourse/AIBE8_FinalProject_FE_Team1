@@ -120,6 +120,9 @@ const CONNECTED_ELSEWHERE_TEXT: Record<OmokConnectedElsewhere, string> = {
 
 // "대국" 카드 안. 다른 곳에서 쓰는 중이면 → 상대를 찾았으면 → 찾는 중이면 → 친구의 답을 기다리면 → 아니면 [대국 상대 찾기] 순서로 고른다
 function MatchPanel({ omok }: OmokLobbyProps) {
+  // [React] useState: 친구 목록을 펼쳤는지. 초대가 거절되면 이 화면으로 돌아오므로 펼친 채로 두어 바로 다시 초대할 수 있다
+  const [isFriendListOpen, setIsFriendListOpen] = useState(false)
+
   if (omok.connectedElsewhere !== undefined) {
     return (
       <p className={styles.caption} role="status">
@@ -237,7 +240,7 @@ function MatchPanel({ omok }: OmokLobbyProps) {
     )
   }
 
-  // 기본: 큰 파란 버튼 [대국 상대 찾기] / 그 아래 [AI 대전(연습)] / 로그인했으면 친구와 두기
+  // 기본: 큰 파란 버튼 [대국 상대 찾기] / 그 아래 [AI 대전(연습)] / 로그인했으면 [친구와 두기]
   return (
     <>
       <button
@@ -257,7 +260,7 @@ function MatchPanel({ omok }: OmokLobbyProps) {
       {/* [React] onClick: 누르면 서버에 AI 대전을 요청한다. 판이 오면 OmokScreen이 이 화면 대신 판을 그린다 */}
       <button
         type="button"
-        className={styles.aiButton}
+        className={styles.subButton}
         onClick={omok.startAiGame}
       >
         AI 대전(연습)
@@ -271,7 +274,24 @@ function MatchPanel({ omok }: OmokLobbyProps) {
       )}
       {/* [React] &&: 내 전적을 받았으면 로그인한 것이다. 비로그인이면 친구 목록을 요청하지 않는다 */}
       {omok.myRecord !== undefined && (
-        <OmokFriendInvite onInvite={omok.inviteFriend} />
+        <>
+          <button
+            type="button"
+            className={styles.subButton}
+            aria-expanded={isFriendListOpen}
+            onClick={() => setIsFriendListOpen(!isFriendListOpen)}
+          >
+            친구와 두기{' '}
+            {/* [React] 조건 ? A : B: 펼치면 위 화살표, 접으면 아래 화살표 */}
+            <i
+              className={`codicon ${isFriendListOpen ? 'codicon-chevron-up' : 'codicon-chevron-down'}`}
+            />
+          </button>
+          {/* 펼칠 때마다 새로 그려져서 친구 목록과 상대 전적을 새로 받는다 */}
+          {isFriendListOpen && (
+            <OmokFriendInvite onInvite={omok.inviteFriend} />
+          )}
+        </>
       )}
     </>
   )
