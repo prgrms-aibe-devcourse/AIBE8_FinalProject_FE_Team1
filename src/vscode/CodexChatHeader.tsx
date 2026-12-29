@@ -1,0 +1,117 @@
+import { useState, type MouseEvent } from 'react'
+import { ContextMenu, type ContextMenuItem } from './ContextMenu'
+import { IconButton } from './IconButton'
+import styles from './CodexChatHeader.module.css'
+
+// 열린 메뉴와 그 위치(px). x는 메뉴 오른쪽 끝, y는 메뉴 위쪽 끝이다
+type OpenMenu = {
+  name: 'more' | 'settings'
+  x: number
+  y: number
+}
+
+// 메뉴와 버튼 사이의 간격(px)
+const MENU_GAP = 4
+
+// 점 세 개 메뉴. 실제 Codex 창의 모양만 있어서 onSelect가 없다. 누르면 메뉴만 닫힌다
+const MORE_MENU_ITEMS: ContextMenuItem[] = [
+  { label: 'Rename' },
+  'separator',
+  { label: 'Share' },
+  {
+    label: 'Copy',
+    submenu: [{ label: 'Copy as Markdown' }, { label: 'Copy session ID' }],
+  },
+  'separator',
+  { label: 'Archive' },
+]
+
+type CodexChatHeaderProps = {
+  title: string
+  isSignedIn: boolean
+  onSignIn: () => void
+  onSignOut: () => void
+  onOpenSettings: () => void
+}
+
+// Codex 탭의 제목 줄 (#296). 왼쪽에 대화 제목이, 오른쪽에 메뉴를 여는 아이콘이 있다
+export function CodexChatHeader({
+  title,
+  isSignedIn,
+  onSignIn,
+  onSignOut,
+  onOpenSettings,
+}: CodexChatHeaderProps) {
+  // [React] useState: 열린 메뉴. 바뀌면 화면이 다시 그려진다. 닫혀 있으면 undefined
+  const [openMenu, setOpenMenu] = useState<OpenMenu>()
+
+  // 같은 아이콘을 다시 누르면 닫고, 아니면 그 아이콘 아래에 메뉴를 연다
+  const toggleMenu = (
+    name: OpenMenu['name'],
+    event: MouseEvent<HTMLButtonElement>,
+  ) => {
+    // 이 클릭이 메뉴의 '밖을 누르면 닫기'로 이어지지 않게 막는다
+    event.stopPropagation()
+    if (openMenu?.name === name) {
+      setOpenMenu(undefined)
+      return
+    }
+    const buttonRect = event.currentTarget.getBoundingClientRect()
+    setOpenMenu({ name, x: buttonRect.right, y: buttonRect.bottom + MENU_GAP })
+  }
+
+  return (
+    <div className={styles.header}>
+      <i className="codicon codicon-arrow-left" aria-hidden="true" />
+      <span className={styles.title}>{title}</span>
+      <IconButton
+        icon="ellipsis"
+        label="Chat actions"
+        onClick={(event) => toggleMenu('more', event)}
+      />
+      <IconButton
+        icon="settings-gear"
+        label="Codex settings"
+        onClick={(event) => toggleMenu('settings', event)}
+      />
+      {/* [React] 조건 && <태그>: 열린 메뉴가 있을 때만 그린다 */}
+      {openMenu && (
+        <ContextMenu
+          x={openMenu.x}
+          y={openMenu.y}
+          isCodexMenu
+          items={
+            openMenu.name === 'more'
+              ? MORE_MENU_ITEMS
+              : getSettingsMenuItems({
+                  isSignedIn,
+                  onSignIn,
+                  onSignOut,
+                  onOpenSettings,
+                })
+          }
+          onClose={() => setOpenMenu(undefined)}
+        />
+      )}
+    </div>
+  )
+}
+
+// 톱니바퀴 메뉴. 실제 Codex 창에는 맨 위에 이메일이 있지만 옆 사람이 볼 수 있어서 넣지 않는다.
+// Keyboard shortcuts는 모양만 있다. 로그인하지 않았으면 Log out 대신 Log in을 보여 준다
+function getSettingsMenuItems({
+  isSignedIn,
+  onSignIn,
+  onSignOut,
+  onOpenSettings,
+}: Omit<CodexChatHeaderProps, 'title'>): ContextMenuItem[] {
+  return [
+    { label: 'Personal account', isDisabled: true },
+    'separator',
+    { label: 'Codex settings', onSelect: onOpenSettings },
+    { label: 'Keyboard shortcuts' },
+    isSignedIn
+      ? { label: 'Log out', onSelect: onSignOut }
+      : { label: 'Log in', onSelect: onSignIn },
+  ]
+}

@@ -17,6 +17,7 @@ import type { FailedMessage } from '../domains/chat/failedMessages'
 import { toTimeLine } from '../domains/chat/friendChatLines'
 import { useChatMessages } from '../domains/chat/useChatMessages'
 import { ChatDateLine } from './ChatDateLine'
+import { CodexChatHeader } from './CodexChatHeader'
 import { CodexIcon } from './icons/CodexIcon'
 import styles from './CodexChat.module.css'
 
@@ -33,11 +34,18 @@ type CodexChatProps = {
   isSignedIn: boolean
   // 로그인 선택창을 연다
   onSignIn: () => void
+  onSignOut: () => void
+  onOpenSettings: () => void
 }
 
 // AI agent 창의 Codex 탭 내용 (#256). SecondarySideBar가 Codex 탭이 열려 있을 때만 그린다.
 // 익명 전체 채팅이지만 채팅방처럼 보이지 않게 실제 Codex 창의 배치를 따른다
-export function CodexChat({ isSignedIn, onSignIn }: CodexChatProps) {
+export function CodexChat({
+  isSignedIn,
+  onSignIn,
+  onSignOut,
+  onOpenSettings,
+}: CodexChatProps) {
   const {
     messages,
     errorMessage,
@@ -119,6 +127,13 @@ export function CodexChat({ isSignedIn, onSignIn }: CodexChatProps) {
 
   return (
     <>
+      <CodexChatHeader
+        title={QUESTION}
+        isSignedIn={isSignedIn}
+        onSignIn={onSignIn}
+        onSignOut={onSignOut}
+        onOpenSettings={onOpenSettings}
+      />
       {/* [React] ref: 이 div를 conversationRef에 담는다 */}
       <div
         ref={conversationRef}
@@ -129,10 +144,6 @@ export function CodexChat({ isSignedIn, onSignIn }: CodexChatProps) {
           <EmptyConversation />
         ) : (
           <>
-            <p className={styles.title}>
-              <i className="codicon codicon-arrow-left" aria-hidden="true" />
-              {QUESTION}
-            </p>
             <p className={styles.question}>{QUESTION}</p>
             {messages !== undefined && (
               <OlderStatus

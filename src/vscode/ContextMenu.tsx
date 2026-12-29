@@ -21,16 +21,20 @@ type ContextMenuProps = {
   y: number
   // 화면 아래쪽 버튼(톱니바퀴)의 메뉴처럼 위로 열 때 true. 하위 메뉴도 아래쪽 끝을 맞춘다
   opensUpward?: boolean
+  // Codex 탭의 메뉴일 때 true. 모서리가 크게 둥글고, x가 메뉴 오른쪽 끝 위치이며, 하위 메뉴가 왼쪽으로 열린다.
+  // Codex 탭은 화면 오른쪽 끝에 있어서 오른쪽으로 열면 메뉴가 화면 밖으로 나간다
+  isCodexMenu?: boolean
   items: ContextMenuItem[]
   onClose: () => void
 }
 
 // 브라우저 기본 우클릭 메뉴 대신 보여주는 VSCode 모양 메뉴.
-// 탐색기 우클릭 메뉴와 타이틀바 메뉴(File·Edit… / ☰)가 같이 쓴다
+// 탐색기 우클릭 메뉴와 타이틀바 메뉴(File·Edit… / ☰)와 Codex 탭의 제목 줄 메뉴가 같이 쓴다
 export function ContextMenu({
   x,
   y,
   opensUpward = false,
+  isCodexMenu = false,
   items,
   onClose,
 }: ContextMenuProps) {
@@ -57,16 +61,18 @@ export function ContextMenu({
   return (
     // [React] style={{ left, top }}: 메뉴를 x, y 위치에 띄운다
     <ul
-      className={
-        opensUpward
-          ? `${styles.contextMenu} ${styles.upward}`
-          : styles.contextMenu
-      }
-      style={
-        opensUpward
-          ? { left: x, bottom: window.innerHeight - y }
-          : { left: x, top: y }
-      }
+      // 해당하는 모양의 클래스만 골라 한 줄로 잇는다
+      className={[
+        styles.contextMenu,
+        opensUpward && styles.upward,
+        isCodexMenu && styles.codexMenu,
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      style={{
+        ...(isCodexMenu ? { right: window.innerWidth - x } : { left: x }),
+        ...(opensUpward ? { bottom: window.innerHeight - y } : { top: y }),
+      }}
       role="menu"
     >
       <MenuItems items={items} />

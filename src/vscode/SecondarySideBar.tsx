@@ -40,6 +40,9 @@ type SecondarySideBarProps = {
   memberId: number | undefined
   // 로그인 선택창을 연다. 로그인하지 않고 Codex 탭의 입력창이나 Claude Code 탭의 Sign In을 누르면 부른다
   onSignIn: () => void
+  // Codex 탭의 톱니바퀴 메뉴가 부른다
+  onSignOut: () => void
+  onOpenSettings: () => void
   // Codex 탭을 보고 있지 않을 때 온 메시지 개수. 보고 있으면 0이다
   unreadChatCount: number
 }
@@ -53,6 +56,8 @@ export function SecondarySideBar({
   isSignedIn,
   memberId,
   onSignIn,
+  onSignOut,
+  onOpenSettings,
   unreadChatCount,
 }: SecondarySideBarProps) {
   // 단축키를 지금 OS 모양(⌥⌘B / Ctrl+Alt+B)으로 바꿔 주는 함수
@@ -96,7 +101,12 @@ export function SecondarySideBar({
       {/* [React] 조건 ? A : B — Codex 탭이면 CodexChat을, 아니면 ClaudeCodeChat을 그린다.
           탭을 바꾸면 보던 쪽이 화면에서 사라지고, 돌아오면 처음부터 다시 그려진다 */}
       {activeTab === 'codex' ? (
-        <CodexChat isSignedIn={isSignedIn} onSignIn={onSignIn} />
+        <CodexChat
+          isSignedIn={isSignedIn}
+          onSignIn={onSignIn}
+          onSignOut={onSignOut}
+          onOpenSettings={onOpenSettings}
+        />
       ) : (
         <ClaudeCodeChat memberId={memberId} onSignIn={onSignIn} />
       )}
