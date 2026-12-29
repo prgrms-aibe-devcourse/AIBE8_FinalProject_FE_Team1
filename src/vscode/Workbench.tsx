@@ -25,6 +25,8 @@ import { Panel } from './Panel'
 import { Sash } from './Sash'
 import { QuickInput } from './QuickInput'
 import { ServiceIntroDialog } from './ServiceIntroDialog'
+import { ShortcutsDialog } from './ShortcutsDialog'
+import { ContactDialog } from './ContactDialog'
 import { SecondarySideBar, type AgentTab } from './SecondarySideBar'
 import { SideBar } from './SideBar'
 import { SearchView } from './SearchView'
@@ -233,6 +235,9 @@ export function Workbench() {
   )
   // 서비스 소개·후원 창(메뉴 Run)이 열려 있는지
   const [isServiceIntroOpen, setIsServiceIntroOpen] = useState(false)
+  // 단축키 안내 창과 문의하기 창이 열려 있는지 (Help 메뉴)
+  const [isShortcutsOpen, setIsShortcutsOpen] = useState(false)
+  const [isContactOpen, setIsContactOpen] = useState(false)
   // 지금 보고 있는 탭이 뉴스 파일(카테고리 파일·구독한 키워드 기사 파일·기술 블로그 파일·테크 피드 파일)인지. 이때만 Alt+X로 내용을 볼 수 있다
   const isNewsFileActive =
     editorTabs.activeTabId !== undefined &&
@@ -498,6 +503,8 @@ export function Workbench() {
               onOpenPrivacyPolicy={() =>
                 editorTabs.openTab(PRIVACY_POLICY_TAB_ID)
               }
+              onOpenShortcuts={() => setIsShortcutsOpen(true)}
+              onOpenContact={() => setIsContactOpen(true)}
             />
             <div className={styles.main}>
               <ActivityBar
@@ -664,6 +671,7 @@ export function Workbench() {
                     onSignIn={() => signInFlow.open()}
                     onSignOut={() => void auth.signOut()}
                     onOpenSettings={() => openSettings()}
+                    onOpenShortcuts={() => setIsShortcutsOpen(true)}
                     unreadChatCount={unreadChatCount}
                   />
                 </>
@@ -742,6 +750,12 @@ export function Workbench() {
               <ServiceIntroDialog
                 onClose={() => setIsServiceIntroOpen(false)}
               />
+            )}
+            {isShortcutsOpen && (
+              <ShortcutsDialog onClose={() => setIsShortcutsOpen(false)} />
+            )}
+            {isContactOpen && (
+              <ContactDialog onClose={() => setIsContactOpen(false)} />
             )}
             {/* 오른쪽 아래 알림들. 여러 개면 위로 쌓인다 */}
             <div className={styles.notifications}>

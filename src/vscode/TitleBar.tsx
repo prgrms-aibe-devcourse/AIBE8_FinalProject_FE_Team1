@@ -29,6 +29,9 @@ type TitleBarProps = {
   // 메뉴 Help → 이용약관 / 개인정보처리방침
   onOpenTermsOfService: () => void
   onOpenPrivacyPolicy: () => void
+  // 메뉴 Help → 단축키 안내 창 / 문의하기 창
+  onOpenShortcuts: () => void
+  onOpenContact: () => void
 }
 
 // 지금 열려 있는 메뉴. name은 메뉴 이름(Windows) 또는 MAC_MENU_BUTTON(Mac ☰), x·y는 메뉴를 띄울 위치
@@ -60,6 +63,8 @@ export function TitleBar({
   onRun,
   onOpenTermsOfService,
   onOpenPrivacyPolicy,
+  onOpenShortcuts,
+  onOpenContact,
 }: TitleBarProps) {
   // AI agent 창이 열려 있으면 Codex 탭에 배지가 보이므로 여는 버튼에는 닫혀 있을 때만 보인다
   const badgeCount = isSecondarySideBarVisible ? 0 : unreadChatCount
@@ -77,6 +82,8 @@ export function TitleBar({
       onRun,
       onOpenTermsOfService,
       onOpenPrivacyPolicy,
+      onOpenShortcuts,
+      onOpenContact,
     },
     shortcut,
   )

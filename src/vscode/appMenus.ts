@@ -18,10 +18,13 @@ export type AppMenuActions = {
   // Help 메뉴 → 이용약관 / 개인정보처리방침 탭 열기
   onOpenTermsOfService: () => void
   onOpenPrivacyPolicy: () => void
+  // Help 메뉴 → 단축키 안내 창 / 문의하기 창
+  onOpenShortcuts: () => void
+  onOpenContact: () => void
 }
 
 // 타이틀바 메뉴(File~Help) 내용. VSCode 메뉴를 줄여서 따라 했다.
-// - 동작하는 항목: Run → 서비스 소개 창, Terminal → New Terminal, Help → Welcome(도움말·비개발자용)·이용약관·개인정보처리방침
+// - 동작하는 항목: Run → 서비스 소개 창, Terminal → New Terminal, Help → About을 뺀 전부
 // - 나머지는 모양만 있다 (onSelect 없음)
 // shortcut은 단축키를 OS 모양으로 바꾸는 함수 (usePlatform.ts의 useShortcutFormatter)
 export function createAppMenus(
@@ -127,13 +130,13 @@ export function createAppMenus(
         'separator',
         {
           label: 'Keyboard Shortcuts Reference',
-          shortcut: shortcut('Cmd+K Cmd+R'),
+          onSelect: actions.onOpenShortcuts,
         },
         'separator',
         { label: '이용약관', onSelect: actions.onOpenTermsOfService },
         { label: '개인정보처리방침', onSelect: actions.onOpenPrivacyPolicy },
         'separator',
-        { label: '문의하기...' },
+        { label: '문의하기...', onSelect: actions.onOpenContact },
         'separator',
         { label: 'About' },
       ],
