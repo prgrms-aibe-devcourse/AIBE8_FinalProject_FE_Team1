@@ -10,6 +10,7 @@ import type { FriendChatMessage } from '../api/chat'
 import type { Friend } from '../api/friend'
 import { toDateLine, toTimeLine } from '../domains/chat/friendChatLines'
 import { useFriendChatMessages } from '../domains/chat/useFriendChatMessages'
+import { useFriendDrafts } from '../domains/chat/useFriendDrafts'
 import { useFriends } from '../domains/friend/useFriends'
 import { IconButton } from './IconButton'
 import { ClaudeCodeIcon } from './icons/ClaudeCodeIcon'
@@ -30,26 +31,39 @@ export function ClaudeCodeChat({ memberId, onSignIn }: ClaudeCodeChatProps) {
       {/* [React] 조건 ? A : B: 로그인하지 않았으면 로그인 안내를, 아니면 1:1 채팅을 그린다.
           key: 다른 계정으로 로그인하면 앞 계정이 고른 친구를 지우고 처음부터 다시 그린다 */}
       {memberId === undefined ? (
-        <SignInGuide onSignIn={onSignIn} />
+        <>
+          <SignInGuide onSignIn={onSignIn} />
+          <Composer isLocked />
+        </>
       ) : (
         <FriendChat key={memberId} memberId={memberId} />
       )}
-      <Composer />
     </>
   )
 }
 
-// 메시지 보내기는 아직 없어서 입력창을 잠가 둔다.
-// 아래 줄은 실제 Claude Code 창의 모양만 흉내 낸 것이라 화면 낭독기에서는 숨긴다
-function Composer() {
+type ComposerProps = {
+  // true면 글을 쓸 수 없다. 로그인하지 않았거나 친구를 고르지 않았을 때다
+  isLocked: boolean
+  // 입력창에 보이는 글
+  content?: string
+  // 글을 고칠 때마다 부른다
+  onChange?: (content: string) => void
+}
+
+// 메시지 입력창. 아래 줄은 실제 Claude Code 창의 모양만 흉내 낸 것이라 화면 낭독기에서는 숨긴다
+function Composer({ isLocked, content = '', onChange }: ComposerProps) {
   return (
     <div className={styles.composer}>
       <div className={styles.inputRow}>
+        {/* [React] value + onChange: 입력창의 글을 state에 두고, 글자를 칠 때마다 state를 바꿔 다시 그린다 */}
         <input
           className={styles.input}
+          value={content}
           placeholder="Ask a question or type / for commands"
           aria-label="Message"
-          disabled
+          disabled={isLocked}
+          onChange={(event) => onChange?.(event.target.value)}
         />
         <i className="codicon codicon-mic" aria-hidden="true" />
       </div>
@@ -92,12 +106,13 @@ type FriendChatProps = {
   memberId: number
 }
 
-// 제목 줄과 그 아래 내용. 친구를 고르기 전에는 처음 화면을, 고르면 그 친구와 나눈 대화를 그린다
+// 제목 줄과 내용과 입력창. 친구를 고르기 전에는 처음 화면을, 고르면 그 친구와 나눈 대화를 그린다
 function FriendChat({ memberId }: FriendChatProps) {
   // [React] useState: 고른 친구. 아직 고르지 않았으면 undefined
   const [friend, setFriend] = useState<Friend>()
   // 시계 아이콘을 눌러 여는 친구 목록이 열려 있으면 true
   const [isListOpen, setIsListOpen] = useState(false)
+  const { draft, changeContent } = useFriendDrafts(friend?.memberId)
 
   // [React] useEffect + [isListOpen]: 목록이 열리면 실행된다.
   // 목록 밖을 누르거나 Esc를 누르면 닫도록 브라우저 이벤트를 등록한다
@@ -174,6 +189,11 @@ function FriendChat({ memberId }: FriendChatProps) {
       ) : (
         <Conversation memberId={memberId} friend={friend} />
       )}
+      <Composer
+        isLocked={friend === undefined}
+        content={draft.content}
+        onChange={changeContent}
+      />
     </>
   )
 }
