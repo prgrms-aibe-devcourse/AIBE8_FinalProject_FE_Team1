@@ -102,7 +102,11 @@ vscode/Workbench.tsx     받은 뉴스를 탐색기·에디터·시작 화면·C
 | `terminalCommand.ts` | 터미널 명령어 하나의 모양(`TerminalCommand`)과 결과 함수 `success`·`failure` |
 | `terminalCommandRegistry.ts` | 등록된 명령어 목록, 입력을 알맞은 명령으로 보내는 실행기, `help`·`clear` |
 | `SecondarySideBar.tsx` | 오른쪽 AI agent 창 (채팅 자리) |
-| `CodexChat.tsx` | AI agent 창의 Codex 탭 내용 (익명 전체 채팅 조회와 이전 메시지 더 보기와 보내기와 다시 보내기와 실시간 받기와 연결 끊김 표시) |
+| `CodexChat.tsx` | AI agent 창의 Codex 탭 내용 (익명 전체 채팅 조회와 이전 메시지 더 보기와 보내기와 다시 보내기와 실시간 받기와 연결 끊김 표시와 Chats 처음 화면) |
+| `CodexChatHeader.tsx` | Codex 탭의 제목 줄 (메뉴 아이콘 네 개) |
+| `CodexChatHistory.tsx` | Codex 탭의 시계 아이콘이 여는 대화 목록과 검색창 |
+| `CodexChatRow.tsx` | Codex 탭의 대화 한 줄 (처음 화면과 대화 목록) |
+| `useCloseOnOutsideClick.ts` | 메뉴 밖을 누르거나 Esc를 누르면 닫는 훅 (ContextMenu와 CodexChatHistory) |
 | `ClaudeCodeChat.tsx` | AI agent 창의 Claude Code 탭 내용 (친구 목록과 1:1 대화 조회·보내기) |
 | `ChatDateLine.tsx` | 채팅에서 날짜가 바뀌는 자리의 물결 날짜 줄 (Codex 탭과 Claude Code 탭) |
 | `CountBadge.tsx` | 새로 온 것의 개수를 적는 배지 (Codex 탭과 AI agent 창을 여는 버튼) |
