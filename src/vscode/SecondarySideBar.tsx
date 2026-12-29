@@ -1,6 +1,7 @@
-import { useState, type FormEvent, type ReactElement } from 'react'
+import type { ReactElement } from 'react'
 import { ClaudeCodeIcon } from './icons/ClaudeCodeIcon'
 import { CodexIcon } from './icons/CodexIcon'
+import { ClaudeCodeChat } from './ClaudeCodeChat'
 import { CodexChat } from './CodexChat'
 import { CountBadge } from './CountBadge'
 import { IconButton } from './IconButton'
@@ -35,37 +36,27 @@ type SecondarySideBarProps = {
   onClose: () => void
   // 로그인했는지. 로그인해야 Codex 탭에서 메시지를 보낼 수 있다
   isSignedIn: boolean
-  // 로그인 선택창을 연다. 로그인하지 않고 Codex 탭의 입력창을 누르면 부른다
+  // 내 회원 번호. 로그인하지 않았으면 undefined. Claude Code 탭에서 내가 보낸 메시지를 구분한다
+  memberId: number | undefined
+  // 로그인 선택창을 연다. 로그인하지 않고 Codex 탭의 입력창이나 Claude Code 탭의 Sign In을 누르면 부른다
   onSignIn: () => void
   // Codex 탭을 보고 있지 않을 때 온 메시지 개수. 보고 있으면 0이다
   unreadChatCount: number
 }
 
-// AI agent 창 모양의 채팅. Codex 탭은 CodexChat이 그린다.
-// Claude Code 탭은 아직 서버에 연결하지 않아서 입력한 메시지를 화면에만 쌓는다
+// AI agent 창 모양의 채팅. Codex 탭은 CodexChat이, Claude Code 탭은 ClaudeCodeChat이 그린다
 export function SecondarySideBar({
   width,
   activeTab,
   onSelectTab,
   onClose,
   isSignedIn,
+  memberId,
   onSignIn,
   unreadChatCount,
 }: SecondarySideBarProps) {
-  const [messages, setMessages] = useState<string[]>([])
-  const [draft, setDraft] = useState('')
   // 단축키를 지금 OS 모양(⌥⌘B / Ctrl+Alt+B)으로 바꿔 주는 함수
   const shortcut = useShortcutFormatter()
-
-  const handleSubmit = (event: FormEvent) => {
-    event.preventDefault()
-    const message = draft.trim()
-    if (message === '') {
-      return
-    }
-    setMessages([...messages, message])
-    setDraft('')
-  }
 
   return (
     <aside className={styles.secondarySideBar} style={{ width }}>
@@ -102,42 +93,12 @@ export function SecondarySideBar({
         />
       </div>
 
-      {/* [React] 조건 ? A : B — Codex 탭이면 CodexChat을, 아니면 Claude Code 탭 내용을 그린다.
-          탭을 바꾸면 CodexChat이 화면에서 사라지고, 돌아오면 처음부터 다시 그려진다 */}
+      {/* [React] 조건 ? A : B — Codex 탭이면 CodexChat을, 아니면 ClaudeCodeChat을 그린다.
+          탭을 바꾸면 보던 쪽이 화면에서 사라지고, 돌아오면 처음부터 다시 그려진다 */}
       {activeTab === 'codex' ? (
         <CodexChat isSignedIn={isSignedIn} onSignIn={onSignIn} />
       ) : (
-        <>
-          <div className={styles.messages}>
-            {messages.length === 0 ? (
-              <p className={styles.emptyMessage}>
-                Pick a friend to start a private chat.
-              </p>
-            ) : (
-              messages.map((message, index) => (
-                <p key={index} className={styles.message}>
-                  {message}
-                </p>
-              ))
-            )}
-          </div>
-
-          <form className={styles.inputBox} onSubmit={handleSubmit}>
-            <input
-              className={styles.input}
-              value={draft}
-              placeholder="Ask a question or type / for commands"
-              onChange={(event) => setDraft(event.target.value)}
-            />
-            <button
-              type="submit"
-              className={styles.sendButton}
-              aria-label="Send"
-            >
-              <i className="codicon codicon-send" />
-            </button>
-          </form>
-        </>
+        <ClaudeCodeChat memberId={memberId} onSignIn={onSignIn} />
       )}
     </aside>
   )
