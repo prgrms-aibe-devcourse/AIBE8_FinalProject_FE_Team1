@@ -77,3 +77,16 @@ export async function getFriendChatMessages(
   )
   return response.data.items
 }
+
+// POST /api/chat/friends/{memberId}/messages (BE #393). 로그인해야 부를 수 있다. 저장한 메시지를 돌려받는다.
+// 나눈 대화가 없던 친구에게도 보낼 수 있다. 친구가 아니거나 300자를 넘으면 실패한다
+export async function sendFriendChatMessage(
+  friendId: number,
+  content: string,
+): Promise<FriendChatMessage> {
+  const response = await apiClient.post<FriendChatMessage>(
+    `/api/chat/friends/${friendId}/messages`,
+    { content },
+  )
+  return response.data
+}

@@ -4,10 +4,16 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type FormEvent,
   type MouseEvent,
 } from 'react'
 import type { FriendChatMessage } from '../api/chat'
 import type { Friend } from '../api/friend'
+import {
+  canSend,
+  getDraft,
+  type FriendDraft,
+} from '../domains/chat/friendDrafts'
 import { toDateLine, toTimeLine } from '../domains/chat/friendChatLines'
 import { useFriendChatMessages } from '../domains/chat/useFriendChatMessages'
 import { useFriendDrafts } from '../domains/chat/useFriendDrafts'
@@ -43,46 +49,75 @@ export function ClaudeCodeChat({ memberId, onSignIn }: ClaudeCodeChatProps) {
 }
 
 type ComposerProps = {
-  // true면 글을 쓸 수 없다. 로그인하지 않았거나 친구를 고르지 않았을 때다
+  // true면 쓰거나 보낼 수 없다. 로그인하지 않았거나 친구를 고르지 않았거나 대화를 아직 못 받았을 때다
   isLocked: boolean
-  // 입력창에 보이는 글
-  content?: string
+  // 쓰던 글과 보내는 상태. 넘기지 않으면 빈 입력창이다
+  draft?: FriendDraft
   // 글을 고칠 때마다 부른다
   onChange?: (content: string) => void
+  // 쓴 글을 보낸다. 실패하면 이유가 draft에 담겨 온다
+  onSend?: () => Promise<void>
 }
 
-// 메시지 입력창. 아래 줄은 실제 Claude Code 창의 모양만 흉내 낸 것이라 화면 낭독기에서는 숨긴다
-function Composer({ isLocked, content = '', onChange }: ComposerProps) {
+// 메시지 입력창. Enter나 화살표 버튼으로 보낸다.
+// 아래 줄의 나머지 아이콘은 실제 Claude Code 창의 모양만 흉내 낸 것이라 화면 낭독기에서는 숨긴다
+function Composer({
+  isLocked,
+  draft = getDraft({}, undefined),
+  onChange,
+  onSend,
+}: ComposerProps) {
+  const handleSubmit = (event: FormEvent) => {
+    // 폼을 보낼 때 브라우저가 페이지를 새로 여는 기본 동작을 막는다
+    event.preventDefault()
+    void onSend?.()
+  }
+
   return (
-    <div className={styles.composer}>
+    // [React] onSubmit: 입력창에서 Enter를 누르거나 type="submit" 버튼을 누르면 실행된다
+    <form className={styles.composer} onSubmit={handleSubmit}>
+      {draft.errorMessage !== undefined && (
+        <p role="alert" className={styles.sendError}>
+          {draft.errorMessage}
+        </p>
+      )}
       <div className={styles.inputRow}>
-        {/* [React] value + onChange: 입력창의 글을 state에 두고, 글자를 칠 때마다 state를 바꿔 다시 그린다 */}
+        {/* [React] value + onChange: 입력창의 글을 state에 두고, 글자를 칠 때마다 state를 바꿔 다시 그린다.
+            readOnly: 보내는 동안 글을 못 고치게 한다. disabled와 달리 커서가 남아 이어서 쓸 수 있다 */}
         <input
           className={styles.input}
-          value={content}
+          value={draft.content}
           placeholder="Ask a question or type / for commands"
           aria-label="Message"
           disabled={isLocked}
+          readOnly={draft.isSending}
           onChange={(event) => onChange?.(event.target.value)}
         />
         <i className="codicon codicon-mic" aria-hidden="true" />
       </div>
-      <div className={styles.composerActions} aria-hidden="true">
-        <i className="codicon codicon-add" />
-        <span className={styles.slash}>/</span>
-        <i className="codicon codicon-pulse" />
-        <span className={styles.model}>
+      <div className={styles.composerActions}>
+        <i className="codicon codicon-add" aria-hidden="true" />
+        <span className={styles.slash} aria-hidden="true">
+          /
+        </span>
+        <i className="codicon codicon-pulse" aria-hidden="true" />
+        <span className={styles.model} aria-hidden="true">
           Opus 5.6 <span className={styles.effort}>Medium</span>
         </span>
-        <span className={styles.auto}>
+        <span className={styles.auto} aria-hidden="true">
           <i className="codicon codicon-zap" />
           Auto
         </span>
-        <span className={styles.send}>
+        <button
+          type="submit"
+          className={styles.send}
+          aria-label="Send"
+          disabled={isLocked || !canSend(draft)}
+        >
           <i className="codicon codicon-arrow-up" />
-        </span>
+        </button>
       </div>
-    </div>
+    </form>
   )
 }
 
@@ -112,7 +147,13 @@ function FriendChat({ memberId }: FriendChatProps) {
   const [friend, setFriend] = useState<Friend>()
   // 시계 아이콘을 눌러 여는 친구 목록이 열려 있으면 true
   const [isListOpen, setIsListOpen] = useState(false)
-  const { draft, changeContent } = useFriendDrafts(friend?.memberId)
+  const { messages, errorMessage, sendMessage } = useFriendChatMessages(
+    friend?.memberId,
+  )
+  const { draft, changeContent, send } = useFriendDrafts(
+    friend?.memberId,
+    sendMessage,
+  )
 
   // [React] useEffect + [isListOpen]: 목록이 열리면 실행된다.
   // 목록 밖을 누르거나 Esc를 누르면 닫도록 브라우저 이벤트를 등록한다
@@ -187,12 +228,18 @@ function FriendChat({ memberId }: FriendChatProps) {
           <FriendList onSelect={handleSelect} />
         </div>
       ) : (
-        <Conversation memberId={memberId} friend={friend} />
+        <Conversation
+          memberId={memberId}
+          messages={messages}
+          errorMessage={errorMessage}
+        />
       )}
       <Composer
-        isLocked={friend === undefined}
-        content={draft.content}
+        // 친구를 고르지 않았거나 대화를 아직 못 받았으면 undefined다
+        isLocked={messages === undefined}
+        draft={draft}
         onChange={changeContent}
+        onSend={send}
       />
     </>
   )
@@ -275,12 +322,13 @@ function FriendList({ selectedId, onSelect }: FriendListProps) {
 
 type ConversationProps = {
   memberId: number
-  friend: Friend
+  // useFriendChatMessages가 준 값. 받는 중이면 undefined
+  messages: FriendChatMessage[] | undefined
+  errorMessage: string | undefined
 }
 
 // 고른 친구와 나눈 대화. 메시지를 오래된 순으로 보여 준다
-function Conversation({ memberId, friend }: ConversationProps) {
-  const { messages, errorMessage } = useFriendChatMessages(friend.memberId)
+function Conversation({ memberId, messages, errorMessage }: ConversationProps) {
   // [React] useRef: 화면의 요소를 직접 가리킨다. 여기서는 스크롤되는 메시지 영역이다
   const messagesRef = useRef<HTMLDivElement>(null)
 
@@ -303,15 +351,8 @@ function Conversation({ memberId, friend }: ConversationProps) {
   )
 }
 
-type MessageListProps = {
-  memberId: number
-  // useFriendChatMessages가 준 값. 받는 중이면 undefined
-  messages: FriendChatMessage[] | undefined
-  errorMessage: string | undefined
-}
-
 // 실패 문구, 받는 중 표시, 빈 대화 안내, 메시지 가운데 하나를 그린다
-function MessageList({ memberId, messages, errorMessage }: MessageListProps) {
+function MessageList({ memberId, messages, errorMessage }: ConversationProps) {
   if (errorMessage !== undefined) {
     return (
       <div className={styles.empty}>
