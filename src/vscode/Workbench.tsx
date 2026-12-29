@@ -269,6 +269,17 @@ export function Workbench() {
     setOpenModal({ kind: 'settings', section })
   }
   const closeModal = () => setOpenModal(undefined)
+  // 마이페이지에서 비밀번호 바꾸기. 성공하면 마이페이지를 닫고 새 비밀번호로 로그인하는 선택창을 연다.
+  // 실패하면 에러가 그대로 던져져 비밀번호 변경 창에 메시지가 보인다
+  const changePassword = async (
+    email: string,
+    currentPassword: string,
+    newPassword: string,
+  ) => {
+    await auth.changePassword(currentPassword, newPassword)
+    closeModal()
+    signInFlow.openAfterPasswordChange(email)
+  }
 
   // 작은 창 정보 (#143). 열린 탭 목록 밖에 따로 둔다. undefined면 창이 닫혀 있다
   const [gameWindow, setGameWindow] = useState<GameWindowState>()
@@ -727,6 +738,7 @@ export function Workbench() {
                   member={member}
                   initialSection={openModal.section}
                   onNicknameChange={auth.changeNickname}
+                  onPasswordChange={changePassword}
                   onWithdraw={auth.withdraw}
                 />
               </ModalEditor>
