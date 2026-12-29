@@ -14,7 +14,9 @@ import {
   toWorkedForText,
 } from '../domains/chat/chatMessageGroups'
 import type { FailedMessage } from '../domains/chat/failedMessages'
+import { toTimeLine } from '../domains/chat/friendChatLines'
 import { useChatMessages } from '../domains/chat/useChatMessages'
+import { ChatDateLine } from './ChatDateLine'
 import { CodexIcon } from './icons/CodexIcon'
 import styles from './CodexChat.module.css'
 
@@ -212,7 +214,7 @@ function OlderStatus({ hasOlder, errorMessage }: OlderStatusProps) {
   return hasOlder ? (
     <p className={styles.status}>Thinking</p>
   ) : (
-    <p className={styles.dateLine}>이전 메시지가 없습니다</p>
+    <p className={styles.olderEnd}>이전 메시지가 없습니다</p>
   )
 }
 
@@ -241,21 +243,19 @@ function Answer({ messages, errorMessage }: AnswerProps) {
       {groups.map((group, index) => (
         // [React] Fragment: 화면에 태그를 더하지 않고 날짜 줄과 답변을 하나로 묶는다. key를 달아야 해서 <> 대신 쓴다
         <Fragment key={group[0].id}>
-          <DateLine text={dateLines[index]} />
+          <ChatDateLine text={dateLines[index]} />
           <section className={styles.answer}>
             <p className={styles.status}>
               {toWorkedForText(group)}
               <i className="codicon codicon-chevron-right" aria-hidden="true" />
             </p>
             <ol className={styles.messages}>
-              {group.map((message) => (
-                // [React] {message.content}는 글자로만 그려진다. 메시지 안의 주소나 HTML이 링크나 태그가 되지 않는다
-                <li key={message.id}>
-                  {message.content}{' '}
-                  <span className={styles.sender}>
-                    {message.nickname} {message.createdAt.slice(11, 16)}
-                  </span>
-                </li>
+              {group.map((message, messageIndex) => (
+                <MessageLine
+                  key={message.id}
+                  message={message}
+                  previous={group[messageIndex - 1]}
+                />
               ))}
             </ol>
             {/* 실제 Codex 답변 아래의 아이콘. 모양만 있어서 버튼으로 만들지 않는다 */}
@@ -266,8 +266,30 @@ function Answer({ messages, errorMessage }: AnswerProps) {
           </section>
         </Fragment>
       ))}
-      <DateLine text={dateLines[groups.length]} />
+      <ChatDateLine text={dateLines[groups.length]} />
     </>
+  )
+}
+
+type MessageLineProps = {
+  message: ChatMessage
+  // 같은 묶음의 바로 앞 메시지. 묶음의 첫 메시지면 undefined
+  previous: ChatMessage | undefined
+}
+
+// 메시지 한 줄. 오른쪽 위에 시각을, 끝에 익명 이름을 적는다
+function MessageLine({ message, previous }: MessageLineProps) {
+  const timeLine = toTimeLine(message, previous)
+  return (
+    <li>
+      {/* [React] 조건 && <태그>: 시각이 있을 때만 그린다 */}
+      {timeLine !== undefined && (
+        <span className={styles.time}>{timeLine}</span>
+      )}
+      {/* [React] {message.content}는 글자로만 그려진다. 메시지 안의 주소나 HTML이 링크나 태그가 되지 않는다 */}
+      {message.content}{' '}
+      <span className={styles.sender}>{message.nickname}</span>
+    </li>
   )
 }
 
@@ -305,12 +327,6 @@ function FailedMessageLine({ message, onResend }: FailedMessageLineProps) {
       </button>
     </li>
   )
-}
-
-// 날짜가 바뀌는 자리의 한 줄. 실제 Codex 창에서 설정을 바꿨을 때 가운데에 뜨는 줄의 모양을 따른다
-function DateLine({ text }: { text: string | undefined }) {
-  // [React] null을 돌려주면 아무것도 그리지 않는다
-  return text === undefined ? null : <p className={styles.dateLine}>{text}</p>
 }
 
 // 한국의 오늘 날짜 (예: 2026-12-26). 서버 시각이 한국 시각이라 접속한 곳의 날짜를 쓰지 않는다.
