@@ -4,10 +4,14 @@ import {
   createLike,
   deleteLike,
   deletePost,
+  deletePostByAdmin,
+  pinPost,
+  unpinPost,
   type Post,
   type PostSummary,
 } from '../api/community'
 import { formatPostTime } from '../domains/community/postTime'
+import { useNotices } from '../domains/community/useNotices'
 import { usePost } from '../domains/community/usePost'
 import { usePosts } from '../domains/community/usePosts'
 import { AddressBar } from './AddressBar'
@@ -29,6 +33,8 @@ type Page =
 type CommunityViewProps = {
   // 로그인한 회원 번호. 로그인하지 않았으면 undefined
   memberId: number | undefined
+  // 관리자면 공지 고정과 다른 회원의 글·댓글 지우기 버튼이 보인다
+  isAdmin: boolean
   // 로그인해야 하는 버튼을 누르면 로그인 선택창을 연다
   onSignInRequired: () => void
   // 실패한 이유를 오른쪽 아래 알림 창에 띄운다
@@ -39,6 +45,7 @@ type CommunityViewProps = {
 // 위쪽 주소 줄 | 아래 글 목록(이슈 목록), 글(이슈), 글쓰기(New Issue) 중 하나
 export function CommunityView({
   memberId,
+  isAdmin,
   onSignInRequired,
   onError,
 }: CommunityViewProps) {
@@ -119,11 +126,13 @@ export function CommunityView({
             postId={page.postId}
             reloadCount={postReloadCount}
             memberId={memberId}
+            isAdmin={isAdmin}
             onBack={openList}
             onSignInRequired={onSignInRequired}
             onError={onError}
             onPostChange={setViewedPosts}
             onEdit={(post) => setPage({ kind: 'edit', post })}
+            onNoticeChange={reloadList}
             onDeleted={() => {
               reloadList()
               openList()
@@ -194,7 +203,7 @@ type PostListProps = {
   onWritePost: () => void
 }
 
-// 글 목록: 제목과 New Issue 버튼 | 검색창 | 글 줄들 | Load more
+// 글 목록: 제목과 New Issue 버튼 | 검색창 | 고정한 공지 | 글 줄들 | Load more
 function PostList({
   reloadCount,
   memberId,
@@ -213,6 +222,13 @@ function PostList({
     isLoadingMore,
     loadMore,
   } = usePosts(keyword, reloadCount, memberId)
+  const allNotices = useNotices(reloadCount)
+  // 검색 중에는 찾은 글만 보이게 공지를 숨긴다
+  const notices = keyword === '' ? allNotices : []
+  // 위에 고정한 공지는 아래 목록에서 뺀다
+  const unpinnedPosts = posts?.filter(
+    (post) => !notices.some((notice) => notice.postId === post.postId),
+  )
 
   const search = (event: FormEvent) => {
     // 폼을 보내면 브라우저가 페이지를 새로 여는데, 그것을 막는다
@@ -242,24 +258,40 @@ function PostList({
           onChange={(event) => setInput(event.target.value)}
         />
       </form>
-      {posts === undefined && <p className={styles.message}>Loading...</p>}
-      {posts?.length === 0 && errorMessage === undefined && (
-        <p className={styles.message}>표시할 이슈가 없습니다.</p>
-      )}
-      {posts !== undefined && posts.length > 0 && receivedAt && (
-        <ul className={styles.list}>
-          {/* [React] map: 글마다 한 줄씩 그린다 */}
-          {posts.map((post) => (
-            <li key={post.postId} className={styles.listItem}>
+      {receivedAt && notices.length > 0 && (
+        <ul className={`${styles.list} ${styles.notices}`}>
+          {notices.map((notice) => (
+            <li key={notice.postId} className={styles.listItem}>
               <PostRow
-                post={viewedPosts[post.postId] ?? post}
+                post={viewedPosts[notice.postId] ?? notice}
                 now={receivedAt}
-                onSelect={() => onSelectPost(post.postId)}
+                isPinned
+                onSelect={() => onSelectPost(notice.postId)}
               />
             </li>
           ))}
         </ul>
       )}
+      {posts === undefined && <p className={styles.message}>Loading...</p>}
+      {unpinnedPosts?.length === 0 && errorMessage === undefined && (
+        <p className={styles.message}>표시할 이슈가 없습니다.</p>
+      )}
+      {unpinnedPosts !== undefined &&
+        unpinnedPosts.length > 0 &&
+        receivedAt && (
+          <ul className={styles.list}>
+            {/* [React] map: 글마다 한 줄씩 그린다 */}
+            {unpinnedPosts.map((post) => (
+              <li key={post.postId} className={styles.listItem}>
+                <PostRow
+                  post={viewedPosts[post.postId] ?? post}
+                  now={receivedAt}
+                  onSelect={() => onSelectPost(post.postId)}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
       {errorMessage && (
         <p className={styles.message} role="alert">
           {errorMessage}
@@ -285,14 +317,19 @@ type PostRowProps = {
   post: PostSummary
   // 'opened 12m ago'를 계산하는 기준 시각
   now: Date
+  // 맨 위에 고정한 줄이면 이슈 아이콘 대신 핀을 보여 준다
+  isPinned?: boolean
   onSelect: () => void
 }
 
 // 글 한 줄: 이슈 아이콘 | 제목과 글쓴이 | 좋아요 · 댓글 · 조회수
-function PostRow({ post, now, onSelect }: PostRowProps) {
+function PostRow({ post, now, isPinned = false, onSelect }: PostRowProps) {
   return (
     <button type="button" className={styles.row} onClick={onSelect}>
-      <i className={`codicon codicon-issues ${styles.openIcon}`} />
+      <i
+        className={`codicon codicon-${isPinned ? 'pinned' : 'issues'} ${styles.openIcon}`}
+        aria-label={isPinned ? 'Pinned' : undefined}
+      />
       <span className={styles.rowText}>
         <span className={styles.rowTitle}>{post.title}</span>
         <span className={styles.rowMeta}>
@@ -334,6 +371,7 @@ type PostDetailProps = {
   postId: number
   reloadCount: number
   memberId: number | undefined
+  isAdmin: boolean
   onBack: () => void
   onSignInRequired: () => void
   onError: (message: string) => void
@@ -341,19 +379,23 @@ type PostDetailProps = {
     change: (posts: Record<number, Post>) => Record<number, Post>,
   ) => void
   onEdit: (post: Post) => void
+  // 공지를 고정하거나 풀었을 때. 목록의 공지를 다시 받는다
+  onNoticeChange: () => void
   onDeleted: () => void
 }
 
-// 글 하나: 목록으로 가는 줄 | 제목 | 글쓴이와 숫자, 내 글이면 Edit·Delete | 본문 | 출처 링크 | 사진 | 좋아요 | 댓글
+// 글 하나: 목록으로 가는 줄 | 제목 | 글쓴이와 숫자, 내 글이면 Edit·Delete, 관리자면 Pin·Delete | 본문 | 출처 링크 | 사진 | 좋아요 | 댓글
 function PostDetail({
   postId,
   reloadCount,
   memberId,
+  isAdmin,
   onBack,
   onSignInRequired,
   onError,
   onPostChange,
   onEdit,
+  onNoticeChange,
   onDeleted,
 }: PostDetailProps) {
   const { post, errorMessage, receivedAt, changePost } = usePost(
@@ -372,6 +414,17 @@ function PostDetail({
       onPostChange((posts) => ({ ...posts, [post.postId]: post }))
     }
   }, [post, onPostChange])
+
+  // 공지로 고정하거나 푼다. 여러 번 눌러도 결과가 같아서 누르는 중인지 따로 막지 않는다
+  const toggleNotice = async (isNotice: boolean) => {
+    try {
+      await (isNotice ? unpinPost(postId) : pinPost(postId))
+      changePost((current) => ({ ...current, isNotice: !isNotice }))
+      onNoticeChange()
+    } catch (error) {
+      onError(toErrorMessage(error))
+    }
+  }
 
   // 좋아요를 누르거나 취소한다. 화면의 수는 서버가 돌려준 값으로 바꾼다
   const toggleLike = async (isLiked: boolean) => {
@@ -424,15 +477,26 @@ function PostDetail({
             <span className={styles.stats}>
               <Stat icon="eye" label="Views" count={post.viewCount} />
             </span>
-            {post.isMine && (
+            {(post.isMine || isAdmin) && (
               <span className={styles.postButtons}>
-                <button
-                  type="button"
-                  className={styles.button}
-                  onClick={() => onEdit(post)}
-                >
-                  Edit
-                </button>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    className={styles.button}
+                    onClick={() => void toggleNotice(post.isNotice)}
+                  >
+                    {post.isNotice ? 'Unpin' : 'Pin'}
+                  </button>
+                )}
+                {post.isMine && (
+                  <button
+                    type="button"
+                    className={styles.button}
+                    onClick={() => onEdit(post)}
+                  >
+                    Edit
+                  </button>
+                )}
                 <button
                   type="button"
                   className={styles.button}
@@ -476,6 +540,7 @@ function PostDetail({
             commentCount={post.commentCount}
             reloadCount={reloadCount}
             memberId={memberId}
+            isAdmin={isAdmin}
             onCountChange={(difference) =>
               changePost((current) => ({
                 ...current,
@@ -491,7 +556,9 @@ function PostDetail({
           title="이 이슈를 삭제할까요?"
           confirmLabel="삭제"
           onConfirm={async () => {
-            await deletePost(postId)
+            await (post?.isMine
+              ? deletePost(postId)
+              : deletePostByAdmin(postId))
             onDeleted()
           }}
           onClose={() => setIsDeleteDialogOpen(false)}

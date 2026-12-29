@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import {
   createComment,
   deleteComment,
+  deleteCommentByAdmin,
   getComments,
   updateComment,
   type Comment,
@@ -61,8 +62,9 @@ export function useComments(
     )
   }
 
-  const removeComment = async (commentId: number) => {
-    await deleteComment(commentId)
+  // 관리자는 다른 회원의 댓글도 지운다
+  const removeComment = async ({ commentId, isMine }: Comment) => {
+    await (isMine ? deleteComment(commentId) : deleteCommentByAdmin(commentId))
     changeComments((comments) =>
       comments.filter((comment) => comment.commentId !== commentId),
     )
