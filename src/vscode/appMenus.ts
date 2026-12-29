@@ -1,4 +1,10 @@
+import {
+  PRIVACY_POLICY_TAB_ID,
+  TERMS_OF_SERVICE_TAB_ID,
+} from '../domains/policy/policyDocuments'
 import type { ContextMenuItem } from './ContextMenu'
+import { EASY_WELCOME_TAB_ID, WELCOME_TAB_ID } from './useEditorTabs'
+import type { WorkbenchState } from './useWorkbench'
 
 // 타이틀바 메뉴 하나 (예: File과 그 안의 항목들)
 export type AppMenu = {
@@ -18,6 +24,21 @@ export type AppMenuActions = {
   // Help 메뉴 → 이용약관 / 개인정보처리방침 탭 열기
   onOpenTermsOfService: () => void
   onOpenPrivacyPolicy: () => void
+}
+
+// 메뉴 항목을 눌렀을 때 할 일. 타이틀바가 쓴다
+export function createAppMenuActions(
+  workbench: WorkbenchState,
+): AppMenuActions {
+  const { layout, editorTabs } = workbench
+  return {
+    onNewTerminal: layout.showPanel,
+    onOpenWelcome: () => editorTabs.openTab(WELCOME_TAB_ID),
+    onOpenEasyWelcome: () => editorTabs.openTab(EASY_WELCOME_TAB_ID),
+    onRun: () => workbench.setIsServiceIntroOpen(true),
+    onOpenTermsOfService: () => editorTabs.openTab(TERMS_OF_SERVICE_TAB_ID),
+    onOpenPrivacyPolicy: () => editorTabs.openTab(PRIVACY_POLICY_TAB_ID),
+  }
 }
 
 // 타이틀바 메뉴(File~Help) 내용. VSCode 메뉴를 줄여서 따라 했다.
