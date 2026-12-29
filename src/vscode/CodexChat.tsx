@@ -15,6 +15,7 @@ import {
 } from '../domains/chat/chatMessageGroups'
 import type { FailedMessage } from '../domains/chat/failedMessages'
 import { useChatMessages } from '../domains/chat/useChatMessages'
+import { ChatDateLine } from './ChatDateLine'
 import { CodexIcon } from './icons/CodexIcon'
 import styles from './CodexChat.module.css'
 
@@ -212,7 +213,7 @@ function OlderStatus({ hasOlder, errorMessage }: OlderStatusProps) {
   return hasOlder ? (
     <p className={styles.status}>Thinking</p>
   ) : (
-    <p className={styles.dateLine}>이전 메시지가 없습니다</p>
+    <p className={styles.olderEnd}>이전 메시지가 없습니다</p>
   )
 }
 
@@ -241,7 +242,7 @@ function Answer({ messages, errorMessage }: AnswerProps) {
       {groups.map((group, index) => (
         // [React] Fragment: 화면에 태그를 더하지 않고 날짜 줄과 답변을 하나로 묶는다. key를 달아야 해서 <> 대신 쓴다
         <Fragment key={group[0].id}>
-          <DateLine text={dateLines[index]} />
+          <ChatDateLine text={dateLines[index]} />
           <section className={styles.answer}>
             <p className={styles.status}>
               {toWorkedForText(group)}
@@ -266,7 +267,7 @@ function Answer({ messages, errorMessage }: AnswerProps) {
           </section>
         </Fragment>
       ))}
-      <DateLine text={dateLines[groups.length]} />
+      <ChatDateLine text={dateLines[groups.length]} />
     </>
   )
 }
@@ -305,12 +306,6 @@ function FailedMessageLine({ message, onResend }: FailedMessageLineProps) {
       </button>
     </li>
   )
-}
-
-// 날짜가 바뀌는 자리의 한 줄. 실제 Codex 창에서 설정을 바꿨을 때 가운데에 뜨는 줄의 모양을 따른다
-function DateLine({ text }: { text: string | undefined }) {
-  // [React] null을 돌려주면 아무것도 그리지 않는다
-  return text === undefined ? null : <p className={styles.dateLine}>{text}</p>
 }
 
 // 한국의 오늘 날짜 (예: 2026-12-26). 서버 시각이 한국 시각이라 접속한 곳의 날짜를 쓰지 않는다.
