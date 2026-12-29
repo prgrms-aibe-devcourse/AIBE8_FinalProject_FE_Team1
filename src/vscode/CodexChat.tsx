@@ -18,6 +18,7 @@ import { toTimeLine } from '../domains/chat/friendChatLines'
 import { useChatMessages } from '../domains/chat/useChatMessages'
 import { ChatDateLine } from './ChatDateLine'
 import { CodexChatHeader } from './CodexChatHeader'
+import { CodexChatRow } from './CodexChatRow'
 import { CodexIcon } from './icons/CodexIcon'
 import styles from './CodexChat.module.css'
 
@@ -59,6 +60,10 @@ export function CodexChat({
     sendMessage,
     resendMessage,
   } = useChatMessages(isSignedIn)
+  // [React] useState: Chats 처음 화면을 보고 있으면 true. 바뀌면 아래에서 처음 화면과 대화 중 하나를 골라 다시 그린다.
+  // 처음 화면에서도 이 컴포넌트는 그대로 있어서 새 메시지를 계속 받는다
+  const [isHome, setIsHome] = useState(false)
+
   // [React] useRef: 화면의 요소를 직접 가리킨다. 스크롤 위치는 화면에 그리는 값이 아니라서 state로 두지 않는다
   const conversationRef = useRef<HTMLDivElement>(null)
 
@@ -92,10 +97,12 @@ export function CodexChat({
     firstIdRef.current = firstId
     scrollHeightRef.current = conversation.scrollHeight
     // isConnectionLost: 연결 끊김 줄이 생기면 목록이 짧아지므로 그때도 맨 아래를 맞춘다
-  }, [messages, failedMessages, isConnectionLost])
+    // isHome: 처음 화면에서 돌아오면 대화를 새로 그리므로 그때도 맨 아래를 맞춘다
+  }, [messages, failedMessages, isConnectionLost, isHome])
 
   // [React] useEffect + [loadOlderMessages]: 메시지를 받아 다음에 받을 위치가 바뀔 때마다 실행된다.
-  // 창이 길어서 50개로 다 차지 않으면 스크롤할 수 없으므로 찰 때까지 여기서 불러온다
+  // 창이 길어서 50개로 다 차지 않으면 스크롤할 수 없으므로 찰 때까지 여기서 불러온다.
+  // 처음 화면에서는 대화가 없어 건너뛰므로, 대화로 돌아올 때(isHome) 다시 확인한다
   useEffect(() => {
     if (
       conversationRef.current !== null &&
@@ -103,7 +110,7 @@ export function CodexChat({
     ) {
       void loadOlderMessages()
     }
-  }, [loadOlderMessages])
+  }, [loadOlderMessages, isHome])
 
   const handleScroll = () => {
     const conversation = conversationRef.current
@@ -119,58 +126,77 @@ export function CodexChat({
     }
   }
 
-  const handleSend = (content: string) => {
+  // 대화를 열면 늘 맨 아래의 최신 메시지부터 보여 준다
+  const openConversation = () => {
+    isAtBottomRef.current = true
+    setIsHome(false)
+  }
+
+  const handleSend = async (content: string) => {
     // 위로 올려 둔 채 보내도 내가 보낸 메시지가 보이게 맨 아래로 내린다
     isAtBottomRef.current = true
-    return sendMessage(content)
+    await sendMessage(content)
+    // 처음 화면에서 보냈으면 보낸 메시지가 있는 대화를 연다. 서버가 거절하면 에러가 나서 여기까지 오지 않는다
+    setIsHome(false)
   }
 
   return (
     <>
       <CodexChatHeader
-        title={QUESTION}
+        title={isHome ? 'Chats' : QUESTION}
+        isHome={isHome}
+        onOpenHome={() => setIsHome(true)}
         isSignedIn={isSignedIn}
         onSignIn={onSignIn}
         onSignOut={onSignOut}
         onOpenSettings={onOpenSettings}
       />
-      {/* [React] ref: 이 div를 conversationRef에 담는다 */}
-      <div
-        ref={conversationRef}
-        className={styles.conversation}
-        onScroll={handleScroll}
-      >
-        {messages?.length === 0 && failedMessages.length === 0 ? (
-          <EmptyConversation />
-        ) : (
-          <>
-            <p className={styles.question}>{QUESTION}</p>
-            {messages !== undefined && (
-              <OlderStatus
-                hasOlder={hasOlder}
-                errorMessage={olderErrorMessage}
-              />
-            )}
-            <Answer messages={messages} errorMessage={errorMessage} />
-            {failedMessages.length > 0 && (
-              <ul className={styles.failedMessages}>
-                {failedMessages.map((message) => (
-                  <FailedMessageLine
-                    key={message.key}
-                    message={message}
-                    onResend={resendMessage}
-                  />
-                ))}
-              </ul>
-            )}
-          </>
-        )}
-      </div>
+      {/* [React] 조건 ? A : B: 처음 화면이면 Home을, 아니면 대화를 그린다 */}
+      {isHome ? (
+        <Home
+          lastMessageAt={messages?.at(-1)?.createdAt}
+          onOpenConversation={openConversation}
+        />
+      ) : (
+        // [React] ref: 이 div를 conversationRef에 담는다
+        <div
+          ref={conversationRef}
+          className={styles.conversation}
+          onScroll={handleScroll}
+        >
+          {messages?.length === 0 && failedMessages.length === 0 ? (
+            <EmptyConversation />
+          ) : (
+            <>
+              <p className={styles.question}>{QUESTION}</p>
+              {messages !== undefined && (
+                <OlderStatus
+                  hasOlder={hasOlder}
+                  errorMessage={olderErrorMessage}
+                />
+              )}
+              <Answer messages={messages} errorMessage={errorMessage} />
+              {failedMessages.length > 0 && (
+                <ul className={styles.failedMessages}>
+                  {failedMessages.map((message) => (
+                    <FailedMessageLine
+                      key={message.key}
+                      message={message}
+                      onResend={resendMessage}
+                    />
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+        </div>
+      )}
       {isConnectionLost && <ConnectionLost onReconnect={reconnect} />}
       {/* 로그인했는데 메시지 목록을 아직 못 받았으면 잠근다 */}
       <Composer
         isSignedIn={isSignedIn}
         nickname={nickname}
+        placeholder={isHome ? 'Do anything' : 'Ask for follow-up changes'}
         isLocked={isSignedIn && messages === undefined}
         onSignIn={onSignIn}
         onSend={handleSend}
@@ -199,6 +225,33 @@ function ConnectionLost({ onReconnect }: ConnectionLostProps) {
 
 function isNearTop(conversation: HTMLDivElement): boolean {
   return conversation.scrollTop <= TOP_MARGIN
+}
+
+type HomeProps = {
+  // 마지막 메시지의 서버 시각. 아직 받지 못했거나 메시지가 없으면 undefined
+  lastMessageAt: string | undefined
+  onOpenConversation: () => void
+}
+
+// 새 대화나 ←를 누르면 보이는 Chats 처음 화면 (#296). 대화는 익명 전체 채팅 하나뿐이다
+function Home({ lastMessageAt, onOpenConversation }: HomeProps) {
+  return (
+    <div className={styles.home}>
+      <CodexChatRow
+        title={QUESTION}
+        lastMessageAt={lastMessageAt}
+        onSelect={onOpenConversation}
+      />
+      <div className={styles.homeLogo}>
+        <CodexIcon size={44} />
+      </div>
+      {/* 실제 Codex 창의 모양만 흉내 낸 글자라 화면 낭독기에서는 숨긴다 */}
+      <p className={styles.workLocally} aria-hidden="true">
+        <i className="codicon codicon-device-desktop" />
+        Work locally
+      </p>
+    </div>
+  )
 }
 
 function EmptyConversation() {
@@ -350,6 +403,8 @@ type ComposerProps = {
   isSignedIn: boolean
   // 내가 오늘 쓰는 익명 이름. 아직 모르면 undefined
   nickname: string | undefined
+  // 입력창이 비었을 때 보이는 안내 문구
+  placeholder: string
   // true면 입력과 보내기를 막는다
   isLocked: boolean
   // 로그인하지 않고 입력창을 누르면 부른다
@@ -362,6 +417,7 @@ type ComposerProps = {
 function Composer({
   isSignedIn,
   nickname,
+  placeholder,
   isLocked,
   onSignIn,
   onSend,
@@ -430,7 +486,7 @@ function Composer({
         ref={inputRef}
         className={styles.input}
         value={draft}
-        placeholder="Ask for follow-up changes"
+        placeholder={placeholder}
         aria-label={isSignedIn ? 'Message' : 'Message (sign in to send)'}
         disabled={isLocked}
         readOnly={isSending || !isSignedIn}

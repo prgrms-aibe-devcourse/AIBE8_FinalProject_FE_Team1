@@ -135,6 +135,30 @@
   cursor: default;
 }
 
+.home {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 8px;
+  overflow-y: auto;
+}
+
+.homeLogo {
+  margin: auto;
+  color: var(--vscode-descriptionForeground);
+  opacity: 0.5;
+}
+
+.workLocally {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 8px;
+  color: var(--vscode-descriptionForeground);
+  font-size: 12px;
+}
+
 .empty {
   margin: auto;
   color: var(--vscode-descriptionForeground);

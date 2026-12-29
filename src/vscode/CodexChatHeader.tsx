@@ -28,6 +28,10 @@ const MORE_MENU_ITEMS: ContextMenuItem[] = [
 
 type CodexChatHeaderProps = {
   title: string
+  // Chats 처음 화면이면 true. 돌아갈 곳과 고칠 대화가 없어서 ←와 점 세 개를 그리지 않는다
+  isHome: boolean
+  // ←나 새 대화 아이콘을 누르면 부른다
+  onOpenHome: () => void
   isSignedIn: boolean
   onSignIn: () => void
   onSignOut: () => void
@@ -37,6 +41,8 @@ type CodexChatHeaderProps = {
 // Codex 탭의 제목 줄 (#296). 왼쪽에 대화 제목이, 오른쪽에 메뉴를 여는 아이콘이 있다
 export function CodexChatHeader({
   title,
+  isHome,
+  onOpenHome,
   isSignedIn,
   onSignIn,
   onSignOut,
@@ -62,18 +68,23 @@ export function CodexChatHeader({
 
   return (
     <div className={styles.header}>
-      <i className="codicon codicon-arrow-left" aria-hidden="true" />
+      {!isHome && (
+        <IconButton icon="arrow-left" label="Back" onClick={onOpenHome} />
+      )}
       <span className={styles.title}>{title}</span>
-      <IconButton
-        icon="ellipsis"
-        label="Chat actions"
-        onClick={(event) => toggleMenu('more', event)}
-      />
+      {!isHome && (
+        <IconButton
+          icon="ellipsis"
+          label="Chat actions"
+          onClick={(event) => toggleMenu('more', event)}
+        />
+      )}
       <IconButton
         icon="settings-gear"
         label="Codex settings"
         onClick={(event) => toggleMenu('settings', event)}
       />
+      <IconButton icon="edit" label="New chat" onClick={onOpenHome} />
       {/* [React] 조건 && <태그>: 열린 메뉴가 있을 때만 그린다 */}
       {openMenu && (
         <ContextMenu
@@ -104,7 +115,10 @@ function getSettingsMenuItems({
   onSignIn,
   onSignOut,
   onOpenSettings,
-}: Omit<CodexChatHeaderProps, 'title'>): ContextMenuItem[] {
+}: Pick<
+  CodexChatHeaderProps,
+  'isSignedIn' | 'onSignIn' | 'onSignOut' | 'onOpenSettings'
+>): ContextMenuItem[] {
   return [
     { label: 'Personal account', isDisabled: true },
     'separator',

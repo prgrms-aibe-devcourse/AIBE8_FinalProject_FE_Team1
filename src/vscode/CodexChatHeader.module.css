@@ -5,13 +5,14 @@
   align-items: center;
   gap: 4px;
   height: 32px;
-  padding: 0 8px 0 16px;
+  padding: 0 8px;
   font-size: 12px;
 }
 
 /* 창이 좁으면 제목 끝을 …으로 줄이고 아이콘은 그대로 둔다 */
 .title {
   flex: 1;
+  padding-left: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
