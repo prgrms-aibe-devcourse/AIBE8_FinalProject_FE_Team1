@@ -106,8 +106,9 @@ vscode/Workbench.tsx     받은 뉴스를 탐색기·에디터·시작 화면·C
 | `CodexChatHeader.tsx` | Codex 탭의 제목 줄 (메뉴 아이콘 네 개) |
 | `CodexChatHistory.tsx` | Codex 탭의 시계 아이콘이 여는 대화 목록과 검색창 |
 | `CodexChatRow.tsx` | Codex 탭의 대화 한 줄 (처음 화면과 대화 목록) |
+| `isAtBottom.ts` | 스크롤되는 영역의 맨 아래를 보고 있는지 확인하는 함수 (Codex 탭과 Claude Code 탭) |
 | `useCloseOnOutsideClick.ts` | 메뉴 밖을 누르거나 Esc를 누르면 닫는 훅 (ContextMenu와 CodexChatHistory) |
-| `ClaudeCodeChat.tsx` | AI agent 창의 Claude Code 탭 내용 (친구 목록과 1:1 대화 조회·보내기) |
+| `ClaudeCodeChat.tsx` | AI agent 창의 Claude Code 탭 내용 (친구 목록과 1:1 대화 조회·보내기·실시간 받기) |
 | `ChatDateLine.tsx` | 채팅에서 날짜가 바뀌는 자리의 물결 날짜 줄 (Codex 탭과 Claude Code 탭) |
 | `CountBadge.tsx` | 새로 온 것의 개수를 적는 배지 (Codex 탭과 AI agent 창을 여는 버튼) |
 | `CommandPalette.tsx` | ⌘P 검색창 (cmdk) |
