@@ -659,6 +659,7 @@ export function Workbench() {
                     onSelectTab={setAgentTab}
                     onClose={layout.toggleSecondarySideBar}
                     isSignedIn={auth.authState.status === 'signedIn'}
+                    memberId={memberId}
                     onSignIn={() => signInFlow.open()}
                     unreadChatCount={unreadChatCount}
                   />
