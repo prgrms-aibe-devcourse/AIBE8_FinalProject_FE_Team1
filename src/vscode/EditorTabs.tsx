@@ -89,7 +89,7 @@ export function EditorTabs({
 
 function TabLabel({ tabId }: { tabId: string }) {
   // 도움말 탭(개발자용·비개발자용)은 .md 파일처럼 보이게 마크다운 아이콘과 파일 이름을 보여 준다 (#201)
-  const welcomeGuide = findWelcomeGuide(tabId)
+  const welcomeGuide = findWelcomeGuide(tabId, 'vscode')
   if (welcomeGuide) {
     return (
       <span className={styles.label}>

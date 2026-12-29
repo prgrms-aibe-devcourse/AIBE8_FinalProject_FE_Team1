@@ -1,11 +1,11 @@
 import styles from './MacWindowButtons.module.css'
 
 type MacWindowButtonsProps = {
-  // 버튼 크기(--window-button-size), 간격(gap), 바깥 여백(margin)을 정하는 클래스
+  // 버튼 크기(--window-button-size), 간격(gap), 바깥 여백(margin)을 정하는 클래스. 두 화면의 값이 달라서 받는다
   className: string
 }
 
-// 맥 창 버튼(빨강 닫기, 노랑 최소화, 초록 전체 화면).
+// 맥 창 버튼(빨강 닫기, 노랑 최소화, 초록 전체 화면). VSCode 화면과 IntelliJ 화면이 같이 쓴다.
 // 보이기만 하는 그림이라 눌러도 아무 일이 없다. 기호를 보이고 숨기는 것은 CSS가 한다.
 // 기호의 모양과 크기는 macOS가 그리는 14px 버튼에서 재서, 좌표(viewBox)도 14칸이다
 export function MacWindowButtons({ className }: MacWindowButtonsProps) {

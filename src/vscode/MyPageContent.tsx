@@ -20,7 +20,7 @@ type MyPageContentProps = {
   onWithdraw: (password?: string) => Promise<void>
 }
 
-// 마이페이지에서 고른 목차의 내용.
+// 마이페이지에서 고른 목차의 내용. VSCode 화면의 마이페이지와 IntelliJ 화면의 설정 창이 같이 쓴다
 export function MyPageContent({
   member,
   section,

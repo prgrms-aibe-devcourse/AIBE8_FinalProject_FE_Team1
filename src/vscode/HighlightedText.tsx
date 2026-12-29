@@ -8,6 +8,7 @@ type HighlightedTextProps = {
 // 검색어 앞에 이 글자 수보다 많이 있으면 앞을 줄여 '…'로 보여 준다 (VSCode처럼 검색어가 잘리지 않게)
 const MAX_TEXT_BEFORE_MATCH = 16
 
+// VSCode 화면의 Search와 IntelliJ 화면의 Find 창이 같이 쓴다.
 // 줄 글자에서 검색어 부분만 강조한다 (대소문자 구분 없이)
 export function HighlightedText({
   text: lineText,

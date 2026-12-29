@@ -8,12 +8,16 @@ export type SideBarView =
   | 'extensions'
   | 'containers'
 
+// 아래쪽 패널 자리에 보여 줄 창. VSCode 화면은 이 값과 상관없이 늘 터미널이고, IntelliJ 화면은 Find, Run, Services 창도 같은 자리에 연다
+export type PanelTool = 'terminal' | 'find' | 'run' | 'services'
+
 // 사이드바·패널·보조 사이드바를 열고 닫는 상태와 VSCode 단축키
 export function useWorkbenchLayout() {
   const [activeView, setActiveView] = useState<SideBarView>('explorer')
   const [isSideBarVisible, setIsSideBarVisible] = useState(true)
   // 아래 터미널(패널)도 처음에 접혀 있다. Welcome.md 도움말이 에디터에 크게 보이도록 (#221)
   const [isPanelVisible, setIsPanelVisible] = useState(false)
+  const [panelTool, setPanelTool] = useState<PanelTool>('terminal')
   // 오른쪽 AI agent 창(채팅)은 처음에 닫혀 있다. 에디터가 넓게 보이도록 (#201)
   const [isSecondarySideBarVisible, setIsSecondarySideBarVisible] =
     useState(false)
@@ -23,7 +27,13 @@ export function useWorkbenchLayout() {
   const togglePanel = () => setIsPanelVisible((isVisible) => !isVisible)
   const toggleSecondarySideBar = () =>
     setIsSecondarySideBarVisible((isVisible) => !isVisible)
-  const showPanel = () => setIsPanelVisible(true)
+  // 아래쪽 창을 연다. 이미 열려 있어도 닫지 않는다
+  const showPanelTool = (tool: PanelTool) => {
+    setPanelTool(tool)
+    setIsPanelVisible(true)
+  }
+  // 터미널을 연다 (메뉴 New Terminal, 에디터의 Run)
+  const showPanel = () => showPanelTool('terminal')
   const showSecondarySideBar = () => setIsSecondarySideBarVisible(true)
   const openCommandPalette = () => setIsCommandPaletteOpen(true)
   const closeCommandPalette = () => setIsCommandPaletteOpen(false)
@@ -42,6 +52,15 @@ export function useWorkbenchLayout() {
     }
     setActiveView(view)
     setIsSideBarVisible(true)
+  }
+
+  // 아래쪽 창도 같은 규칙: 보고 있는 창을 다시 고르면 닫는다
+  const selectPanelTool = (tool: PanelTool) => {
+    if (tool === panelTool && isPanelVisible) {
+      setIsPanelVisible(false)
+      return
+    }
+    showPanelTool(tool)
   }
 
   useEffect(() => {
@@ -86,11 +105,14 @@ export function useWorkbenchLayout() {
     isSideBarVisible,
     isPanelVisible,
     isSecondarySideBarVisible,
+    panelTool,
     selectView,
+    selectPanelTool,
     toggleSideBar,
     togglePanel,
     toggleSecondarySideBar,
     showPanel,
+    showPanelTool,
     showSecondarySideBar,
     isCommandPaletteOpen,
     openCommandPalette,

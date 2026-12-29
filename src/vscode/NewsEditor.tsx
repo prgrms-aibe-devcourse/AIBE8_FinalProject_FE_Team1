@@ -11,8 +11,9 @@ import { createHighlighter, type ThemeRegistration } from 'shiki'
 import { bundledLanguages } from 'shiki/langs'
 import {
   EXTRA_COLOR_THEMES,
+  ISLANDS_DARK_THEME,
   toEditorThemeName,
-  type ColorTheme,
+  type EditorColorTheme,
 } from './colorThemes'
 import { bundledThemes } from 'shiki/themes'
 import styles from './NewsEditor.module.css'
@@ -70,6 +71,20 @@ export type HotspotAnchor = {
   bottom: number
 }
 
+// 줄 번호 칸과 그 오른쪽 여백의 너비
+export type EditorGutterSize = {
+  // 줄 번호 칸을 최소 몇 자리 너비로 둘지
+  lineNumberDigits: number
+  // 줄 번호와 코드 사이 여백(px). 접기 화살표 자리 16px은 Monaco가 여기에 더한다
+  gapWidth: number
+}
+
+// 줄 번호와 코드 사이에 그릴 그림. 모양은 넘기는 쪽의 CSS 클래스가 정한다
+export type EditorGutterIcon = {
+  lineNumber: number
+  className: string
+}
+
 type NewsEditorProps = {
   path: string
   languageId: string
@@ -77,7 +92,7 @@ type NewsEditorProps = {
   isReadOnly: boolean
   // 설정 탭의 Font Size·Color Theme
   fontSize: number
-  colorTheme: ColorTheme
+  colorTheme: EditorColorTheme
   searchReveal: SearchReveal | undefined
   onCursorChange: (position: CursorPosition) => void
   onContentChange: (path: string, content: string) => void
@@ -92,6 +107,16 @@ type NewsEditorProps = {
   // 마우스를 올리거나 누를 수 있는 글자 자리. 구독한 키워드 블록 파일(keywordBlocksFile.ts)에서만 넘긴다.
   // 넘기면 Monaco 기본 hover(타입 설명 창)는 끈다. 두 창이 겹쳐 뜨지 않게 하려고
   hotspots?: EditorHotspots
+  // 에디터 글꼴. 안 넘기면 VSCode와 같은 기본 글꼴을 쓴다
+  fontFamily?: string
+  // 오른쪽 미니맵을 보여 줄지. 안 넘기면 보여 준다
+  hasMinimap?: boolean
+  // 한 줄의 높이(px). 안 넘기면 VSCode처럼 글자 크기의 1.5배
+  lineHeight?: number
+  // 안 넘기면 Monaco 기본 너비
+  gutterSize?: EditorGutterSize
+  // 안 넘기면 아무것도 그리지 않는다
+  gutterIcons?: EditorGutterIcon[]
 }
 
 // 마지막 줄에서 이 줄 수 안쪽이 화면에 보이면 "끝에 닿았다"고 본다. 딱 끝에 닿기 전에 미리 불러오기 위해서다
@@ -228,6 +253,7 @@ async function createThemes(): Promise<ThemeRegistration[]> {
 
   return [
     ...extraThemes,
+    ISLANDS_DARK_THEME,
     {
       ...darkPlus,
       name: toEditorThemeName('dark-modern'),
@@ -291,8 +317,6 @@ function useEditorReady() {
 
 const EDITOR_OPTIONS: monaco.editor.IStandaloneEditorConstructionOptions = {
   automaticLayout: true,
-  fontFamily: FONT_FAMILY,
-  minimap: { enabled: true },
   // VSCode 기본값: 괄호를 짝마다 다른 색으로, 들여쓰기 안내선 표시
   bracketPairColorization: { enabled: true },
   guides: { indentation: true, highlightActiveIndentation: true },
@@ -323,6 +347,11 @@ export function NewsEditor({
   wordWrap = false,
   breakpoints,
   hotspots,
+  fontFamily = FONT_FAMILY,
+  hasMinimap = true,
+  lineHeight = Math.round(fontSize * 1.5),
+  gutterSize,
+  gutterIcons,
 }: NewsEditorProps) {
   const isEditorReady = useEditorReady()
   // Monaco 이벤트는 처음 띄울 때 한 번만 등록하므로, 탭을 바꿔도 지금 경로와 콜백을 쓰도록 ref에 둔다
@@ -383,6 +412,24 @@ export function NewsEditor({
     ])
     return () => breakpointDecorationsRef.current?.clear()
   }, [editor, path, breakpointLinesKey, hoveredLineNumber])
+
+  // 줄 번호와 코드 사이의 그림을 그린다.
+  // 부모가 그릴 때마다 새 배열을 넘겨도 내용이 같으면 effect가 다시 돌지 않게 글자로 바꿔 둔다
+  const gutterIconsKey = JSON.stringify(gutterIcons ?? [])
+  // [React] useEffect: 파일이나 그림 목록이 바뀔 때마다 다시 그린다. return 함수가 앞에 그린 것을 지운다
+  useEffect(() => {
+    const icons = JSON.parse(gutterIconsKey) as EditorGutterIcon[]
+    if (editor === undefined || icons.length === 0) {
+      return
+    }
+    const decorations = editor.createDecorationsCollection(
+      icons.map(({ lineNumber, className }) => ({
+        range: new monaco.Range(lineNumber, 1, lineNumber, 1),
+        options: { linesDecorationsClassName: className },
+      })),
+    )
+    return () => decorations.clear()
+  }, [editor, path, gutterIconsKey])
 
   // 검색한 줄로 이동해 줄 전체를 강조하고, 찾기 창(⌘F)에 키워드를 넣어 다음 일치로 이동할 수 있게 한다
   useEffect(() => {
@@ -557,9 +604,15 @@ export function NewsEditor({
         ...EDITOR_OPTIONS,
         readOnly: isReadOnly,
         domReadOnly: isReadOnly,
+        fontFamily,
+        minimap: { enabled: hasMinimap },
         fontSize,
-        // 줄 높이는 VSCode처럼 글자 크기의 1.5배
-        lineHeight: Math.round(fontSize * 1.5),
+        lineHeight,
+        // [React] 조건 && 객체를 펼치면(...) 조건이 거짓일 때는 아무 설정도 더하지 않는다
+        ...(gutterSize && {
+          lineNumbersMinChars: gutterSize.lineNumberDigits,
+          lineDecorationsWidth: gutterSize.gapWidth,
+        }),
         wordWrap: wordWrap ? 'on' : 'off',
         // 줄 번호 왼쪽 점 자리. 브레이크포인트를 쓰는 파일(키워드 파일)에서만 연다. 다른 파일은 지금처럼 없다
         glyphMargin: breakpoints !== undefined,

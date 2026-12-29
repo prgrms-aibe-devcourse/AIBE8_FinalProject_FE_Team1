@@ -54,6 +54,35 @@ type NewsTerminalProps = {
   newsCategories: NewsCategory[]
   fileSystem: TerminalFileSystem
   terminalColors: TerminalColors | undefined
+  // 글꼴, 글자 크기(px), 한 줄의 높이(px). IntelliJ 화면에서만 바꿔 넣는다
+  fontFamily?: string
+  fontSize?: number
+  rowHeight?: number
+  // true가 되면 바로 입력할 수 있게 터미널로 포커스를 옮기고 onFocused를 부른다. IntelliJ 화면에서만 넘긴다
+  shouldFocus?: boolean
+  onFocused?: () => void
+}
+
+// 줄 높이(px)를 xterm.js의 lineHeight로 바꾼다. lineHeight는 px이 아니라 글꼴 높이에 곱하는 배수다.
+// xterm.js는 화면의 실제 픽셀로 글꼴 높이를 올림하고, 배수를 곱한 뒤 내림한다.
+// 그래서 같은 방법으로 잰 글꼴 높이로 나누고, 내림에서 1픽셀이 빠지지 않게 0.5를 더한다
+function toLineHeight(
+  rowHeight: number,
+  fontSize: number,
+  fontFamily: string,
+): number {
+  const context = document.createElement('canvas').getContext('2d')
+  if (context === null) {
+    return TERMINAL_OPTIONS.lineHeight
+  }
+  context.font = `${fontSize}px ${fontFamily}`
+  const { fontBoundingBoxAscent, fontBoundingBoxDescent } =
+    context.measureText('W')
+  const fontHeight = Math.ceil(
+    (fontBoundingBoxAscent + fontBoundingBoxDescent) * devicePixelRatio,
+  )
+  // xterm.js는 1보다 작은 배수를 받지 않는다
+  return Math.max(1, (rowHeight * devicePixelRatio + 0.5) / fontHeight)
 }
 
 // xterm.js는 이 컴포넌트에서만 쓴다 (CLEAN_CODE.md 6. 외부 코드와의 경계).
@@ -62,9 +91,16 @@ export function NewsTerminal({
   newsCategories,
   fileSystem,
   terminalColors,
+  fontFamily = TERMINAL_OPTIONS.fontFamily,
+  fontSize = TERMINAL_OPTIONS.fontSize,
+  rowHeight,
+  shouldFocus = false,
+  onFocused,
 }: NewsTerminalProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const terminalRef = useRef<Terminal>(undefined)
+  // 터미널 칸 수를 화면 크기에 맞추는 도구. 글자 크기가 바뀔 때도 쓰려고 ref에 둔다
+  const fitAddonRef = useRef<FitAddon>(undefined)
   // 터미널은 처음 한 번만 만들기 때문에, 명령을 실행할 때 최신 뉴스·폴더 구조를 ref에서 읽는다
   const newsCategoriesRef = useRef(newsCategories)
   const fileSystemRef = useRef(fileSystem)
@@ -80,9 +116,11 @@ export function NewsTerminal({
       return
     }
 
-    const terminal = new Terminal(TERMINAL_OPTIONS)
+    // 글자 크기와 줄 높이는 아래의 다른 effect에서 정한다
+    const terminal = new Terminal({ ...TERMINAL_OPTIONS, fontFamily })
     terminalRef.current = terminal
     const fitAddon = new FitAddon()
+    fitAddonRef.current = fitAddon
     terminal.loadAddon(fitAddon)
     terminal.open(container)
     fitAddon.fit()
@@ -124,7 +162,28 @@ export function NewsTerminal({
       resizeObserver.disconnect()
       terminal.dispose()
     }
-  }, [])
+    // 글꼴은 처음 정한 값 그대로라 터미널을 다시 만드는 일은 없다
+  }, [fontFamily])
+
+  // [React] useEffect + [fontSize, rowHeight, fontFamily]: 처음 한 번과, 설정에서 글자 크기를 바꿀 때마다 실행된다.
+  // 이미 만든 터미널의 옵션만 바꾸므로 입력하던 내용과 지난 출력이 그대로 남는다
+  useEffect(() => {
+    const terminal = terminalRef.current
+    if (terminal === undefined || rowHeight === undefined) {
+      return
+    }
+    terminal.options = {
+      fontSize,
+      lineHeight: toLineHeight(rowHeight, fontSize, fontFamily),
+      // 켜지 않으면 칸 수가 줄 때 입력 중인 긴 줄은 다음 줄로 넘어가지 않고 끝이 잘린다
+      reflowCursorLine: true,
+    }
+    // 글자가 커지면 한 줄에 들어가는 칸 수가 줄어서 다시 맞춘다.
+    // 숨겨져 있으면 크기를 잴 수 없다. 다시 보일 때 위의 ResizeObserver가 맞춘다
+    if (terminal.element !== undefined && terminal.element.offsetWidth > 0) {
+      fitAddonRef.current?.fit()
+    }
+  }, [fontSize, rowHeight, fontFamily])
 
   // 색 테마를 바꾸면 터미널 색도 바꾼다. 터미널을 처음 만들 때도 여기서 색이 정해진다
   useEffect(() => {
@@ -132,6 +191,14 @@ export function NewsTerminal({
       terminalRef.current.options.theme = terminalColors
     }
   }, [terminalColors])
+
+  // [React] useEffect + [shouldFocus]: 터미널을 만든 뒤에 실행되도록 위의 effect들보다 아래에 둔다
+  useEffect(() => {
+    if (shouldFocus) {
+      terminalRef.current?.focus()
+      onFocused?.()
+    }
+  }, [shouldFocus, onFocused])
 
   return <div ref={containerRef} className={styles.terminal} />
 }

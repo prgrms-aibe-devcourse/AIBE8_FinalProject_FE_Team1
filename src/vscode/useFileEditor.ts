@@ -262,6 +262,8 @@ export function useFileEditor(workbench: WorkbenchState, path: string) {
     pathSegments,
     isShowingNews,
     variableName: toVariableName(),
+    // 구독 점이 있는 파일인지 (뉴스 키워드 파일, 테크 피드 키워드 파일)
+    hasBreakpoints: isKeywordFile || isTechFeedKeywordsFile,
     // NewsEditor에 그대로 넘길 값
     editor: {
       path: modelPath,

@@ -26,7 +26,7 @@ export type AppMenuActions = {
   onOpenPrivacyPolicy: () => void
 }
 
-// 메뉴 항목을 눌렀을 때 할 일. 타이틀바가 쓴다
+// 메뉴 항목을 눌렀을 때 할 일. VSCode 화면의 타이틀바와 IntelliJ 화면의 메인 메뉴가 같이 쓴다
 export function createAppMenuActions(
   workbench: WorkbenchState,
 ): AppMenuActions {

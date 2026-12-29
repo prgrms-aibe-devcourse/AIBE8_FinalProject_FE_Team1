@@ -17,7 +17,7 @@ type FilePopoversProps = {
   fileEditor: Pick<FileEditorState, 'techFeedPopover' | 'subscribedNewsPopover'>
 }
 
-// 구독한 글, 구독한 기사 파일의 변수 이름에 마우스를 올리면 뜨는 창.
+// 구독한 글, 구독한 기사 파일의 변수 이름에 마우스를 올리면 뜨는 창. 두 화면(VS Code, IntelliJ)의 에디터가 같이 쓴다
 export function FilePopovers({ fileEditor }: FilePopoversProps) {
   const { techFeedPopover, subscribedNewsPopover } = fileEditor
   return (

@@ -19,7 +19,7 @@ type ContextMenuState = { x: number; y: number; targetPath: string | undefined }
 const WORKSPACE_PATH_PREFIX = `~/${WORKSPACE_NAME}/`
 
 // 파일 트리의 상태(펼친 폴더, 선택한 줄, 이름 입력칸, 우클릭 메뉴)와 동작.
-// 탐색기(ExplorerView)가 가져다 그린다.
+// VSCode 화면의 탐색기(ExplorerView)와 IntelliJ 화면의 Project 창(ProjectToolWindow)이 같이 쓴다.
 // [React] 커스텀 훅: use로 시작하는 함수 안에 상태와 동작을 모아 두면 여러 컴포넌트가 가져다 쓸 수 있다.
 // 상태는 부르는 컴포넌트마다 따로 생긴다
 export function useExplorerView(workbench: WorkbenchState) {
@@ -46,6 +46,7 @@ export function useExplorerView(workbench: WorkbenchState) {
   }
 
   // 한 번 눌렀을 때: 폴더는 펼치고 접고, 파일은 에디터에서 연다.
+  // IntelliJ 화면은 폴더를 한 번 누르면 고르기만 해서, 폴더에는 selectPath와 toggleFolder를 따로 쓴다
   const clickNode = (node: ExplorerNode) => {
     setSelectedPath(node.path)
     if (node.kind === 'folder') {
@@ -107,6 +108,9 @@ export function useExplorerView(workbench: WorkbenchState) {
     selectedPath,
     // 선택된 것으로 보일 줄. 누른 줄이 없으면 에디터에서 보고 있는 파일이다
     highlightedPath: selectedPath ?? editorTabs.activeTabId,
+    clearSelection: () => setSelectedPath(undefined),
+    selectPath: (path: string) => setSelectedPath(path),
+    toggleFolder,
     clickNode,
 
     editing,

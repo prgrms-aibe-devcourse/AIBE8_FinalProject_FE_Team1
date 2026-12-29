@@ -7,7 +7,8 @@ type AgentChatProps = {
   workbench: WorkbenchState
 }
 
-// AI agent 창의 대화 내용과 입력칸. Codex 탭은 CodexChat이, Claude Code 탭은 ClaudeCodeChat이 그린다
+// AI agent 창의 대화 내용과 입력칸. Codex 탭은 CodexChat이, Claude Code 탭은 ClaudeCodeChat이 그린다.
+// VSCode 화면의 보조 사이드바와 IntelliJ 화면의 AI Chat 창이 같이 쓴다
 export function AgentChat({ workbench }: AgentChatProps) {
   const { agentTab, member, signInFlow, auth } = workbench
   // [React] 조건 ? A : B: Codex 탭이면 CodexChat을, 아니면 ClaudeCodeChat을 그린다.

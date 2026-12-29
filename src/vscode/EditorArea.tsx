@@ -25,7 +25,7 @@ export function EditorArea({ workbench }: EditorAreaProps) {
   // 보고 있는 탭이 웹 페이지 탭이면 { kind: 'web', page }, 아니면 undefined
   const webTab = toWebTab(activeTabId)
   // 보고 있는 탭이 도움말 탭이면 그 도움말(개발자용 또는 비개발자용), 아니면 undefined
-  const welcomeGuide = findWelcomeGuide(activeTabId)
+  const welcomeGuide = findWelcomeGuide(activeTabId, 'vscode')
   return (
     <section className={styles.editorArea}>
       <EditorTabs

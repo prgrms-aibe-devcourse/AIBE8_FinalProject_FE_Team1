@@ -6,13 +6,13 @@
   flex-direction: column;
   max-width: 92vw;
   overflow: hidden;
-  border: 1px solid #454545;
+  border: 1px solid var(--code-popover-border, #454545);
   /* 최신 VSCode hover처럼 모서리를 둥글게 */
   border-radius: 8px;
   background: var(--vscode-editorWidget-background);
   box-shadow: 0 2px 8px rgb(0 0 0 / 36%);
   color: var(--vscode-foreground);
-  font-family: Menlo, Monaco, 'Courier New', monospace;
+  font-family: var(--code-font-family, Menlo, Monaco, 'Courier New', monospace);
   font-size: 13px;
   line-height: 19px;
 }
@@ -40,35 +40,35 @@
   padding-left: 16px;
 }
 
-/* 코드 색은 VSCode Dark+와 같다 */
+/* 코드 색은 VSCode Dark+와 같다. IntelliJ 화면은 --code-… 변수를 정해 두어 그 색으로 바뀐다 */
 .keyword {
-  color: #569cd6;
+  color: var(--code-keyword, #569cd6);
 }
 
 .variable {
-  color: #4fc1ff;
+  color: var(--code-variable, #4fc1ff);
 }
 
 .type {
-  color: #4ec9b0;
+  color: var(--code-type, #4ec9b0);
 }
 
 .count,
 .comment {
-  color: #858585;
+  color: var(--code-comment, #858585);
 }
 
 .brace {
-  color: #ffd700;
+  color: var(--code-brace, #ffd700);
 }
 
 .property {
-  color: #9cdcfe;
+  color: var(--code-property, #9cdcfe);
 }
 
 .string,
 .link {
-  color: #ce9178;
+  color: var(--code-string, #ce9178);
 }
 
 .link {
