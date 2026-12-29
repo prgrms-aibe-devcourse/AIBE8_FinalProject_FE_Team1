@@ -1,0 +1,32 @@
+.editor {
+  height: 100%;
+}
+
+/* 원본과 줄 번호 위치를 1px까지 맞춘다 */
+.editor :global(.monaco-editor .line-numbers) {
+  margin-left: 1px;
+}
+
+/* 줄 번호와 코드 사이 칸의 실행 화살표. 원본 그림은 14px이고 에디터 글자 크기(16px)만큼 커진다: 14 × 16 / 13 */
+.runArrow {
+  cursor: pointer;
+  background: url('./icons/runGutter.svg') 5px center / 17.2px no-repeat;
+  /* 이 칸의 오른쪽은 접기 화살표 자리라, 거기서는 보이지도 눌리지도 않게 잘라 낸다 */
+  clip-path: inset(0 24px 0 0);
+}
+
+/* Monaco의 접기 화살표는 줄 번호와 코드 사이 칸 전체를 차지한다.
+   오른쪽 끝으로 옮기고 나머지는 잘라서 실행 화살표와 겹치지 않게 한다 */
+.editor
+  :global(.monaco-editor .margin-view-overlays)
+  [class*='codicon-folding-'] {
+  justify-content: flex-end;
+  clip-path: inset(0 0 0 calc(100% - 20px));
+}
+
+/* 에디터 오른쪽 위의 "문제 없음" 표시 */
+.inspection {
+  position: absolute;
+  top: 5px;
+  right: 20px;
+}

@@ -1,0 +1,11 @@
+/* 같은 칸(1 / 1)에 넣은 그림들은 서로 겹친다 */
+.icon {
+  display: grid;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+}
+
+.icon img {
+  grid-area: 1 / 1;
+}

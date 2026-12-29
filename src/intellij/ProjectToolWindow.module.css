@@ -1,0 +1,71 @@
+/* toolWindow의 display: flex가 hidden 속성을 덮지 않게 한다 */
+.projectWindow[hidden] {
+  display: none;
+}
+
+.tree {
+  flex: 1;
+  min-height: 0;
+  padding: 2px 12px;
+  overflow: auto;
+}
+
+.tree .row,
+.tree .selectedRow {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  width: 100%;
+  min-width: max-content;
+  height: 22px;
+  white-space: nowrap;
+  border-radius: 4px;
+  /* 더블 클릭해도 폴더 이름이 글자로 선택되지 않게 한다 */
+  user-select: none;
+}
+
+.tree .row:focus-visible,
+.tree .selectedRow:focus-visible {
+  outline: 2px solid var(--ide-accent);
+  outline-offset: -2px;
+}
+
+.tree .row:hover {
+  background: #ffffff10;
+}
+
+/* 트리에 포커스가 있으면 파란색, 에디터로 넘어가면 회색으로 바뀐다 */
+.tree .selectedRow {
+  background: var(--ide-selection-inactive);
+}
+
+.tree:focus-within .selectedRow {
+  background: var(--ide-selection);
+}
+
+.chevron {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 22px;
+  margin: 0 2px 0 -4px;
+}
+
+.rootPath {
+  margin-left: 3px;
+  color: var(--ide-text-secondary);
+}
+
+/* 새 파일 이름을 적거나 이름을 바꾸는 칸 */
+.nameInput {
+  flex: 1;
+  min-width: 120px;
+  height: 20px;
+  padding: 0 4px;
+  font: inherit;
+  color: inherit;
+  background: var(--ide-frame-background);
+  border: 1px solid var(--ide-accent);
+  border-radius: 3px;
+  outline: none;
+}

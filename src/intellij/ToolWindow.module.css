@@ -1,0 +1,59 @@
+/* Project 창과 Terminal 창이 같이 쓰는 모양: 둥근 섬과 머리글 */
+.toolWindow {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--ide-island-background);
+  border-radius: var(--ide-island-radius);
+}
+
+.header {
+  display: flex;
+  flex-shrink: 0;
+  gap: 4px;
+  align-items: center;
+  height: 30px;
+  padding: 0 11px 0 12px;
+  font-size: 12px;
+  border-bottom: 1px solid var(--ide-frame-background);
+}
+
+.title {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  font-weight: 600;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.separator {
+  width: 1px;
+  height: 20px;
+  margin-left: 2px;
+  background: var(--ide-separator);
+}
+
+.action {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+}
+
+/* 오른쪽 아래의 작은 세모(목록이 열린다는 표시)를 아이콘 위에 겹친다 */
+.action img {
+  grid-area: 1 / 1;
+}
+
+.action:hover:enabled {
+  background: var(--ide-hover);
+}
+
+.action:disabled {
+  opacity: 0.4;
+}

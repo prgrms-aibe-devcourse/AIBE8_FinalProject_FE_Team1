@@ -1,0 +1,214 @@
+/* 로그인과 회원가입 창. IntelliJ의 대화 상자처럼 화면 가운데에 뜬다 */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dialog {
+  position: relative;
+  width: min(420px, 90vw);
+  overflow: hidden;
+  border: 1px solid #43454a;
+  border-radius: 10px;
+  background: var(--ide-frame-background);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 55%);
+}
+
+.titleBar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 48px;
+}
+
+.title {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stepNumber {
+  position: absolute;
+  right: 20px;
+  color: var(--ide-text-secondary);
+}
+
+/* 요청 중 진행 막대. 창 위쪽 끝을 왼쪽에서 오른쪽으로 계속 지나간다 */
+.progressBar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 30%;
+  height: 2px;
+  background: var(--ide-accent);
+  animation: progress 1s linear infinite;
+}
+
+@keyframes progress {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(340%);
+  }
+}
+
+.body {
+  padding: 8px 20px 0;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.input,
+.invalidInput {
+  width: 100%;
+  height: 28px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  border: 1px solid #4e5157;
+  border-radius: 4px;
+  outline: none;
+  background: var(--ide-island-background);
+  color: var(--ide-text);
+  font: inherit;
+}
+
+/* IntelliJ는 커서가 있는 입력칸을 2px 파란 테두리로 보여 준다 */
+.input:focus {
+  border-color: var(--ide-accent);
+  box-shadow: 0 0 0 1px var(--ide-accent);
+}
+
+.invalidInput {
+  border-color: var(--ide-red);
+  box-shadow: 0 0 0 1px var(--ide-red);
+}
+
+.errorMessage,
+.prompt {
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.errorMessage {
+  color: var(--ide-red);
+}
+
+.prompt,
+.description,
+.empty {
+  color: var(--ide-text-secondary);
+}
+
+.list,
+.checks {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item,
+.activeItem,
+.empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 4px;
+}
+
+.item,
+.activeItem {
+  cursor: pointer;
+}
+
+.activeItem {
+  background: var(--ide-selection);
+}
+
+.checks {
+  margin-top: 0;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  height: 28px;
+}
+
+.checkLabel {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+}
+
+.checkLabel input {
+  margin: 0;
+  accent-color: var(--ide-accent);
+}
+
+.linkButton {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ide-link);
+  cursor: pointer;
+}
+
+.linkButton:hover {
+  text-decoration: underline;
+}
+
+.buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 20px;
+}
+
+.button,
+.backButton,
+.primaryButton {
+  min-width: 72px;
+  height: 28px;
+  padding: 0 14px;
+  border: 1px solid #4e5157;
+  border-radius: 4px;
+  background: none;
+  color: var(--ide-text);
+}
+
+/* margin-right: auto가 남는 자리를 모두 차지해 Back만 왼쪽 끝에 붙는다 */
+.backButton {
+  margin-right: auto;
+}
+
+.primaryButton {
+  border-color: var(--ide-accent);
+  background: var(--ide-accent);
+  color: #fff;
+}
+
+.primaryButton:disabled {
+  opacity: 0.4;
+}
+
+.button:focus-visible,
+.backButton:focus-visible,
+.primaryButton:focus-visible {
+  outline: 2px solid var(--ide-accent);
+  outline-offset: 2px;
+}

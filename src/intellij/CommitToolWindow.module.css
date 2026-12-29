@@ -1,0 +1,73 @@
+.changes {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 12px;
+  overflow: hidden auto;
+}
+
+.list {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.changes .group,
+.changes .row,
+.changes .selectedRow {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  width: 100%;
+  height: 22px;
+  white-space: nowrap;
+  border-radius: 4px;
+}
+
+/* 묶음 제목의 화살표 너비만큼 안으로 들여 쓴다 */
+.changes .row,
+.changes .selectedRow {
+  padding: 0 4px 0 40px;
+}
+
+.changes .row:hover {
+  background: #ffffff10;
+}
+
+/* 목록에 포커스가 있으면 파란색, 에디터로 넘어가면 회색으로 바뀐다 (Project 창과 같다) */
+.changes .selectedRow {
+  background: var(--ide-selection-inactive);
+}
+
+.changes:focus-within .selectedRow {
+  background: var(--ide-selection);
+}
+
+.checkbox {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--ide-text-secondary);
+  border-radius: 3px;
+}
+
+.logo {
+  display: grid;
+  flex-shrink: 0;
+}
+
+.logo svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* 고친 파일의 이름은 파란색이다 */
+.name {
+  color: var(--ide-link);
+}
+
+.secondary {
+  overflow: hidden;
+  color: var(--ide-text-secondary);
+  text-overflow: ellipsis;
+}

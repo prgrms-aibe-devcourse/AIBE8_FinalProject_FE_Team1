@@ -1,0 +1,94 @@
+.toolbar {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+  align-items: center;
+  height: 26px;
+  padding: 3px 5px 6px 9px;
+  font-size: 12px;
+  /* 프로젝트 이름 뒤에 은은하게 깔리는 프로젝트 색 */
+  background: radial-gradient(
+    ellipse 260px 90px at 150px 20px,
+    #254d6f,
+    transparent
+  );
+}
+
+.windowControls {
+  --window-button-size: 14px;
+  gap: 6px;
+  margin-right: 15px;
+}
+
+.toolbar .widget {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  height: 26px;
+  padding: 0 6px;
+  white-space: nowrap;
+  border-radius: 4px;
+}
+
+/* 이름 뒤의 아래 화살표는 이름에 더 붙어 있다 */
+.widget > img:last-child {
+  margin-left: -3px;
+}
+
+.toolbar .widget:hover,
+.toolbar .iconButton:hover {
+  background: var(--ide-hover);
+}
+
+.projectBadge {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(135deg, #3b92b8, #2d5fb0);
+  border-radius: 3px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.toolbar .iconButton {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 4px;
+}
+
+.toolbar .rerunButton,
+.toolbar .rerunButton:hover {
+  background: #338555;
+}
+
+.toolbar .stopButton,
+.toolbar .stopButton:hover {
+  background: #c54e58;
+}
+
+/* 원본처럼 마우스를 올리면 살짝 어두워진다 */
+.toolbar .rerunButton:hover,
+.toolbar .stopButton:hover {
+  box-shadow: inset 0 0 0 13px #00000019;
+}
+
+/* 로그인했으면 계정 아이콘 오른쪽 위에 초록 점을 찍는다 */
+.toolbar .signedIn::after {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  content: '';
+  background: var(--ide-green);
+  border-radius: 50%;
+}

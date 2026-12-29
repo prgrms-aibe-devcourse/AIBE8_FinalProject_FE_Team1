@@ -1,0 +1,22 @@
+/* toolWindow의 display: flex가 hidden 속성을 덮지 않게 한다 */
+.terminalWindow[hidden] {
+  display: none;
+}
+
+.sessionTab {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  height: 22px;
+  padding: 0 4px 0 9px;
+  margin-left: 14px;
+  background: var(--ide-selection-inactive);
+  border: 1px solid #40434a;
+  border-radius: 4px;
+}
+
+.screen {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 8px 4px 0;
+}

@@ -1,0 +1,68 @@
+.body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.tree {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 300px;
+  padding: 4px 12px;
+  overflow: hidden auto;
+  border-right: 1px solid var(--ide-frame-background);
+}
+
+.list {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.tree .dockerRow,
+.tree .composeRow,
+.tree .row,
+.tree .selectedRow {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 22px;
+  white-space: nowrap;
+  border-radius: 4px;
+}
+
+/* 한 단계 안으로 들어갈 때마다 18px씩 들여 쓴다 */
+.tree .composeRow {
+  padding-left: 18px;
+}
+
+.tree .row,
+.tree .selectedRow {
+  padding-left: 57px;
+}
+
+.tree .row:hover {
+  background: #ffffff10;
+}
+
+/* 목록에 포커스가 있으면 파란색, 에디터로 넘어가면 회색으로 바뀐다 (Project 창과 같다) */
+.tree .selectedRow {
+  background: var(--ide-selection-inactive);
+}
+
+.tree:focus-within .selectedRow {
+  background: var(--ide-selection);
+}
+
+.secondary {
+  color: var(--ide-text-secondary);
+}
+
+.guide {
+  flex: 1;
+  padding: 8px 12px;
+  margin: 0;
+  color: var(--ide-text-secondary);
+}

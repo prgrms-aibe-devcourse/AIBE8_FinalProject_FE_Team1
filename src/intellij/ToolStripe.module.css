@@ -1,0 +1,58 @@
+.stripe {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 36px;
+  padding: 2px 0 3px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+}
+
+.group .button,
+.group .openButton {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+}
+
+/* 배지를 버튼 오른쪽 위에 겹친다. grid로 두어야 안쪽 배지의 너비와 높이가 그대로 적용된다 */
+.badge {
+  display: grid;
+  position: absolute;
+  top: -3px;
+  right: -5px;
+}
+
+.liveDot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 6px;
+  height: 6px;
+  background: #5fad65;
+  border-radius: 50%;
+}
+
+.group .button:hover {
+  background: var(--ide-hover);
+}
+
+.group .openButton {
+  background: #ffffff29;
+}
+
+.separator {
+  width: 24px;
+  height: 1px;
+  margin: 1px 0;
+  background: var(--ide-separator);
+}
