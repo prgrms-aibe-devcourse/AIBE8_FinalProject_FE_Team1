@@ -96,13 +96,3 @@
   font-size: 11px;
   line-height: 18px;
 }
-
-.lineText {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.highlight {
-  background: rgb(234 92 0 / 33%);
-  color: inherit;
-}
