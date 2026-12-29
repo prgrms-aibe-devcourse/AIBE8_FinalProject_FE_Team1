@@ -1,5 +1,15 @@
-import { useEffect, useState, type MouseEvent } from 'react'
+import {
+  Fragment,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+} from 'react'
+import type { FriendChatMessage } from '../api/chat'
 import type { Friend } from '../api/friend'
+import { toDateLine, toTimeLine } from '../domains/chat/friendChatLines'
+import { useFriendChatMessages } from '../domains/chat/useFriendChatMessages'
 import { useFriends } from '../domains/friend/useFriends'
 import { IconButton } from './IconButton'
 import { ClaudeCodeIcon } from './icons/ClaudeCodeIcon'
@@ -22,7 +32,7 @@ export function ClaudeCodeChat({ memberId, onSignIn }: ClaudeCodeChatProps) {
       {memberId === undefined ? (
         <SignInGuide onSignIn={onSignIn} />
       ) : (
-        <FriendChat key={memberId} />
+        <FriendChat key={memberId} memberId={memberId} />
       )}
       <Composer />
     </>
@@ -78,8 +88,12 @@ function SignInGuide({ onSignIn }: SignInGuideProps) {
   )
 }
 
-// 제목 줄과 그 아래 내용. 친구를 고르기 전에는 처음 화면을, 고르면 대화가 들어갈 빈 자리를 그린다
-function FriendChat() {
+type FriendChatProps = {
+  memberId: number
+}
+
+// 제목 줄과 그 아래 내용. 친구를 고르기 전에는 처음 화면을, 고르면 그 친구와 나눈 대화를 그린다
+function FriendChat({ memberId }: FriendChatProps) {
   // [React] useState: 고른 친구. 아직 고르지 않았으면 undefined
   const [friend, setFriend] = useState<Friend>()
   // 시계 아이콘을 눌러 여는 친구 목록이 열려 있으면 true
@@ -158,7 +172,7 @@ function FriendChat() {
           <FriendList onSelect={handleSelect} />
         </div>
       ) : (
-        <div className={styles.messages} />
+        <Conversation memberId={memberId} friend={friend} />
       )}
     </>
   )
@@ -237,4 +251,100 @@ function FriendList({ selectedId, onSelect }: FriendListProps) {
       </ul>
     </div>
   )
+}
+
+type ConversationProps = {
+  memberId: number
+  friend: Friend
+}
+
+// 고른 친구와 나눈 대화. 메시지를 오래된 순으로 보여 준다
+function Conversation({ memberId, friend }: ConversationProps) {
+  const { messages, errorMessage } = useFriendChatMessages(friend.memberId)
+  // [React] useRef: 화면의 요소를 직접 가리킨다. 여기서는 스크롤되는 메시지 영역이다
+  const messagesRef = useRef<HTMLDivElement>(null)
+
+  // [React] useLayoutEffect: 메시지를 화면에 넣은 직후, 눈에 보이기 전에 실행된다. 가장 새 메시지가 보이게 맨 아래로 내린다
+  useLayoutEffect(() => {
+    const element = messagesRef.current
+    if (element !== null) {
+      element.scrollTop = element.scrollHeight
+    }
+  }, [messages])
+
+  return (
+    <div ref={messagesRef} className={styles.messages}>
+      <MessageList
+        memberId={memberId}
+        messages={messages}
+        errorMessage={errorMessage}
+      />
+    </div>
+  )
+}
+
+type MessageListProps = {
+  memberId: number
+  // useFriendChatMessages가 준 값. 받는 중이면 undefined
+  messages: FriendChatMessage[] | undefined
+  errorMessage: string | undefined
+}
+
+// 실패 문구, 받는 중 표시, 빈 대화 안내, 메시지 가운데 하나를 그린다
+function MessageList({ memberId, messages, errorMessage }: MessageListProps) {
+  if (errorMessage !== undefined) {
+    return (
+      <div className={styles.empty}>
+        <p role="alert">{errorMessage}</p>
+      </div>
+    )
+  }
+  if (messages === undefined) {
+    return (
+      <div className={styles.empty}>
+        <p>Loading...</p>
+      </div>
+    )
+  }
+  if (messages.length === 0) {
+    return (
+      <div className={styles.empty}>
+        <ClaudeCodeIcon size={32} />
+        <p>아직 나눈 대화가 없습니다.</p>
+      </div>
+    )
+  }
+  return messages.map((message, index) => {
+    const previous = messages[index - 1]
+    const dateLine = toDateLine(message, previous)
+    const timeLine = toTimeLine(message, previous)
+    const isMine = message.senderId === memberId
+    // 친구가 이어 보낸 메시지는 실제 창처럼 점과 점 사이를 세로줄로 잇는다
+    const isLinked =
+      !isMine && dateLine === undefined && previous?.senderId !== memberId
+
+    return (
+      // [React] Fragment: 화면에 태그를 더하지 않고 날짜 줄과 시각과 메시지를 하나로 묶는다. key를 달아야 해서 <> 대신 쓴다
+      <Fragment key={message.id}>
+        {/* [React] 조건 && <태그>: 조건이 참일 때만 그린다 */}
+        {dateLine !== undefined && (
+          <p className={styles.dateLine}>{dateLine}</p>
+        )}
+        <div
+          className={[
+            isMine ? styles.mine : styles.theirs,
+            isLinked ? styles.linked : '',
+          ].join(' ')}
+        >
+          {timeLine !== undefined && <p className={styles.time}>{timeLine}</p>}
+          <p className={styles.content}>
+            {/* 두 사람뿐이라 닉네임은 화면에 보이지 않고 화면 낭독기만 읽는다 */}
+            <span className={styles.screenReaderOnly}>{message.nickname}</span>
+            {/* [React] {message.content}는 글자로만 그려진다. 메시지 안의 HTML이 태그가 되지 않는다 */}
+            {message.content}
+          </p>
+        </div>
+      </Fragment>
+    )
+  })
 }

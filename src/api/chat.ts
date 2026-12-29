@@ -54,3 +54,26 @@ export function openChatSocket(): WebSocket {
 export function toChatMessage(data: string): ChatMessage {
   return JSON.parse(data) as ChatMessage
 }
+
+// 친구와 나눈 1:1 메시지 하나 (백엔드 ChatRoomMessageResponse)
+export type FriendChatMessage = {
+  id: number
+  // 보낸 회원 번호. 내 회원 번호와 비교해서 내가 보낸 메시지인지 안다
+  senderId: number
+  // 보낸 회원의 지금 닉네임. 탈퇴했으면 null
+  nickname: string | null
+  content: string
+  // 한국 시각이고 시간대 표시가 없다 (예: 2026-12-26T09:12:30)
+  createdAt: string
+}
+
+// GET /api/chat/friends/{memberId}/messages (BE #393). 로그인해야 부를 수 있다.
+// 최신 메시지 50개를 오래된 순으로 받는다. 나눈 대화가 없으면 빈 목록이 온다
+export async function getFriendChatMessages(
+  friendId: number,
+): Promise<FriendChatMessage[]> {
+  const response = await apiClient.get<CursorResponse<FriendChatMessage>>(
+    `/api/chat/friends/${friendId}/messages`,
+  )
+  return response.data.items
+}
