@@ -14,6 +14,7 @@ import {
   toWorkedForText,
 } from '../domains/chat/chatMessageGroups'
 import type { FailedMessage } from '../domains/chat/failedMessages'
+import { toTimeLine } from '../domains/chat/friendChatLines'
 import { useChatMessages } from '../domains/chat/useChatMessages'
 import { ChatDateLine } from './ChatDateLine'
 import { CodexIcon } from './icons/CodexIcon'
@@ -249,14 +250,12 @@ function Answer({ messages, errorMessage }: AnswerProps) {
               <i className="codicon codicon-chevron-right" aria-hidden="true" />
             </p>
             <ol className={styles.messages}>
-              {group.map((message) => (
-                // [React] {message.content}는 글자로만 그려진다. 메시지 안의 주소나 HTML이 링크나 태그가 되지 않는다
-                <li key={message.id}>
-                  {message.content}{' '}
-                  <span className={styles.sender}>
-                    {message.nickname} {message.createdAt.slice(11, 16)}
-                  </span>
-                </li>
+              {group.map((message, messageIndex) => (
+                <MessageLine
+                  key={message.id}
+                  message={message}
+                  previous={group[messageIndex - 1]}
+                />
               ))}
             </ol>
             {/* 실제 Codex 답변 아래의 아이콘. 모양만 있어서 버튼으로 만들지 않는다 */}
@@ -269,6 +268,28 @@ function Answer({ messages, errorMessage }: AnswerProps) {
       ))}
       <ChatDateLine text={dateLines[groups.length]} />
     </>
+  )
+}
+
+type MessageLineProps = {
+  message: ChatMessage
+  // 같은 묶음의 바로 앞 메시지. 묶음의 첫 메시지면 undefined
+  previous: ChatMessage | undefined
+}
+
+// 메시지 한 줄. 오른쪽 위에 시각을, 끝에 익명 이름을 적는다
+function MessageLine({ message, previous }: MessageLineProps) {
+  const timeLine = toTimeLine(message, previous)
+  return (
+    <li>
+      {/* [React] 조건 && <태그>: 시각이 있을 때만 그린다 */}
+      {timeLine !== undefined && (
+        <span className={styles.time}>{timeLine}</span>
+      )}
+      {/* [React] {message.content}는 글자로만 그려진다. 메시지 안의 주소나 HTML이 링크나 태그가 되지 않는다 */}
+      {message.content}{' '}
+      <span className={styles.sender}>{message.nickname}</span>
+    </li>
   )
 }
 

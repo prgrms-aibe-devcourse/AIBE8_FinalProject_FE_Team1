@@ -17,6 +17,8 @@
 /* 스크롤해도 대화 제목은 위에 남는다 */
 .title {
   position: sticky;
+  /* 시각이 있는 메시지는 position 때문에 제목보다 위에 그려지므로 제목을 그 위로 올린다 */
+  z-index: 1;
   top: 0;
   display: flex;
   flex-shrink: 0;
@@ -86,7 +88,21 @@
   font-weight: 600;
 }
 
-/* inline-block: 자리가 모자라면 이름과 시각이 중간에서 잘리지 않고 함께 다음 줄로 넘어간다 */
+.messages li:has(> .time) {
+  position: relative;
+  padding-top: 20px;
+}
+
+/* absolute: 시각을 한 줄로 두면 목록 번호가 메시지가 아니라 시각 옆에 붙는다 */
+.time {
+  position: absolute;
+  top: 0;
+  right: 0;
+  color: var(--vscode-descriptionForeground);
+  font-size: 11px;
+}
+
+/* inline-block: 자리가 모자라면 이름이 중간에서 잘리지 않고 통째로 다음 줄로 넘어간다 */
 .sender {
   display: inline-block;
   margin-left: 4px;

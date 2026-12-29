@@ -1,4 +1,9 @@
-type SentMessage = { senderId: number; createdAt: string }
+type SentMessage = {
+  // 익명 전체 채팅의 메시지에는 회원 번호가 없다. 익명 이름은 같은 날에 겹치지 않아서 이름으로 사람을 가린다
+  senderId?: number
+  nickname?: string | null
+  createdAt: string
+}
 
 // 메시지 앞에 넣을 날짜 (예: Tue, Dec 29). 앞 메시지(previous)와 날짜가 같으면 undefined다.
 // 첫 메시지는 앞 메시지가 없으므로 늘 날짜를 적는다
@@ -23,7 +28,9 @@ export function toTimeLine(
   previous: SentMessage | undefined,
 ): string | undefined {
   if (
-    previous?.senderId === message.senderId &&
+    previous !== undefined &&
+    previous.senderId === message.senderId &&
+    previous.nickname === message.nickname &&
     previous.createdAt.slice(0, 16) === message.createdAt.slice(0, 16)
   ) {
     return undefined

@@ -32,3 +32,19 @@ test('같은 사람이 같은 분에 이어 보낸 메시지에는 시각을 적
   assert.match(toTimeLine(otherSender, first) ?? '', /^1:03\sPM$/)
   assert.match(toTimeLine(nextMinute, first) ?? '', /^1:04\sPM$/)
 })
+
+test('회원 번호가 없는 익명 메시지는 이름으로 같은 사람인지 가린다', () => {
+  // given
+  const anonymous = (nickname: string, createdAt: string) => ({
+    nickname,
+    createdAt,
+  })
+  const first = anonymous('졸린 자바', '2026-12-29T13:03:01')
+  const sameName = anonymous('졸린 자바', '2026-12-29T13:03:59')
+  const otherName = anonymous('배고픈 커밋', '2026-12-29T13:03:59')
+
+  // when, then
+  assert.match(toTimeLine(first, undefined) ?? '', /^1:03\sPM$/)
+  assert.equal(toTimeLine(sameName, first), undefined)
+  assert.match(toTimeLine(otherName, first) ?? '', /^1:03\sPM$/)
+})
