@@ -661,6 +661,8 @@ export function Workbench() {
                     isSignedIn={auth.authState.status === 'signedIn'}
                     memberId={memberId}
                     onSignIn={() => signInFlow.open()}
+                    onSignOut={() => void auth.signOut()}
+                    onOpenSettings={() => openSettings()}
                     unreadChatCount={unreadChatCount}
                   />
                 </>

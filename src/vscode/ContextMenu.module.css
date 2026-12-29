@@ -86,3 +86,24 @@
   margin: 4px 0;
   background: var(--vscode-menu-separatorBackground);
 }
+
+/* Codex 탭의 메뉴: 실제 Codex 창처럼 모서리를 크게 둥글린다 */
+.codexMenu,
+.codexMenu .submenu {
+  min-width: 180px;
+  padding: 6px;
+  border-radius: 14px;
+}
+
+.codexMenu .item {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+}
+
+/* 창이 화면 오른쪽 끝에 있어서 하위 메뉴를 왼쪽으로 연다 */
+.codexMenu .submenu {
+  top: -7px;
+  right: 100%;
+  left: auto;
+}

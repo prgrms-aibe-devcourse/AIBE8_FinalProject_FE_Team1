@@ -1,0 +1,25 @@
+/* 대화 목록 밖에 있어서 스크롤해도 늘 위에 보인다 */
+.header {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+/* 창이 좁으면 제목 끝을 …으로 줄이고 아이콘은 그대로 둔다 */
+.title {
+  flex: 1;
+  padding-left: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ←가 없는 처음 화면에서는 제목을 아래 대화 목록의 글자와 같은 자리에 맞춘다 */
+.title:first-child {
+  padding-left: 10px;
+}

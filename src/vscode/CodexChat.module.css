@@ -14,21 +14,6 @@
   margin: 0;
 }
 
-/* 스크롤해도 대화 제목은 위에 남는다 */
-.title {
-  position: sticky;
-  /* 시각이 있는 메시지는 position 때문에 제목보다 위에 그려지므로 제목을 그 위로 올린다 */
-  z-index: 1;
-  top: 0;
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 8px;
-  height: 32px;
-  background: var(--vscode-sideBar-background);
-  font-size: 12px;
-}
-
 .conversation .question {
   align-self: flex-end;
   max-width: 68%;
@@ -148,6 +133,30 @@
 .linkButton:disabled {
   opacity: 0.5;
   cursor: default;
+}
+
+.home {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 8px;
+  overflow-y: auto;
+}
+
+.homeLogo {
+  margin: auto;
+  color: var(--vscode-descriptionForeground);
+  opacity: 0.5;
+}
+
+.workLocally {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 8px;
+  color: var(--vscode-descriptionForeground);
+  font-size: 12px;
 }
 
 .empty {
