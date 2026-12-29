@@ -18,6 +18,8 @@ type PostCommentsProps = {
   commentCount: number
   reloadCount: number
   memberId: number | undefined
+  // 관리자면 다른 회원의 댓글에도 지우기 버튼이 보인다
+  isAdmin: boolean
   // 댓글을 쓰면 1, 지우면 -1을 넘겨 글의 댓글 수를 맞춘다
   onCountChange: (difference: number) => void
   onSignInRequired: () => void
@@ -29,6 +31,7 @@ export function PostComments({
   commentCount,
   reloadCount,
   memberId,
+  isAdmin,
   onCountChange,
   onSignInRequired,
 }: PostCommentsProps) {
@@ -43,9 +46,9 @@ export function PostComments({
     editComment,
     removeComment,
   } = useComments(postId, reloadCount, memberId)
-  // [React] useState: 고치는 중인 댓글 번호와 지울지 묻고 있는 댓글 번호. 없으면 undefined
+  // [React] useState: 고치는 중인 댓글 번호와 지울지 묻고 있는 댓글. 없으면 undefined
   const [editingId, setEditingId] = useState<number>()
-  const [deletingId, setDeletingId] = useState<number>()
+  const [deleting, setDeleting] = useState<Comment>()
 
   return (
     <section className={styles.comments}>
@@ -57,8 +60,9 @@ export function PostComments({
           key={comment.commentId}
           comment={comment}
           now={receivedAt}
+          canDelete={comment.isMine || isAdmin}
           onEdit={() => setEditingId(comment.commentId)}
-          onDelete={() => setDeletingId(comment.commentId)}
+          onDelete={() => setDeleting(comment)}
         >
           {comment.commentId === editingId ? (
             <CommentForm
@@ -105,16 +109,16 @@ export function PostComments({
         isSignInRequired={memberId === undefined}
         onSignInRequired={onSignInRequired}
       />
-      {deletingId !== undefined && (
+      {deleting && (
         <ConfirmDialog
           title="이 코멘트를 삭제할까요?"
           confirmLabel="삭제"
           onConfirm={async () => {
-            await removeComment(deletingId)
+            await removeComment(deleting)
             onCountChange(-1)
-            setDeletingId(undefined)
+            setDeleting(undefined)
           }}
-          onClose={() => setDeletingId(undefined)}
+          onClose={() => setDeleting(undefined)}
         >
           <p>삭제하면 되돌릴 수 없습니다.</p>
         </ConfirmDialog>
@@ -127,6 +131,7 @@ type CommentBoxProps = {
   comment: Comment
   // '12m ago'를 계산하는 기준 시각. 댓글을 받지 못했으면 undefined
   now: Date | undefined
+  canDelete: boolean
   onEdit: () => void
   onDelete: () => void
   // [React] children: 태그 사이에 넣은 것. 댓글 내용이거나 고치는 칸이다
@@ -137,6 +142,7 @@ type CommentBoxProps = {
 function CommentBox({
   comment,
   now,
+  canDelete,
   onEdit,
   onDelete,
   children,
@@ -148,9 +154,11 @@ function CommentBox({
         <span className={styles.time}>
           commented {now && formatPostTime(comment.createdAt, now)}
         </span>
-        {comment.isMine && (
+        {canDelete && (
           <span className={styles.commentButtons}>
-            <IconButton icon="edit" label="Edit comment" onClick={onEdit} />
+            {comment.isMine && (
+              <IconButton icon="edit" label="Edit comment" onClick={onEdit} />
+            )}
             <IconButton
               icon="trash"
               label="Delete comment"
