@@ -280,6 +280,13 @@
   color: var(--vscode-descriptionForeground);
 }
 
+.sendError {
+  margin: 0;
+  padding: 10px 12px 0;
+  color: var(--vscode-errorForeground);
+  font-size: 12px;
+}
+
 .inputRow {
   display: flex;
   align-items: center;
@@ -350,8 +357,13 @@
   justify-content: center;
   width: 26px;
   height: 26px;
+  padding: 0;
+  border: none;
   border-radius: 5px;
   background: var(--vscode-button-background);
   color: var(--vscode-button-foreground);
+}
+
+.send:disabled {
   opacity: 0.5;
 }
