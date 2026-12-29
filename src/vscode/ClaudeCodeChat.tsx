@@ -18,6 +18,7 @@ import { toDateLine, toTimeLine } from '../domains/chat/friendChatLines'
 import { useFriendChatMessages } from '../domains/chat/useFriendChatMessages'
 import { useFriendDrafts } from '../domains/chat/useFriendDrafts'
 import { useFriends } from '../domains/friend/useFriends'
+import { ChatDateLine } from './ChatDateLine'
 import { IconButton } from './IconButton'
 import { ClaudeCodeIcon } from './icons/ClaudeCodeIcon'
 import styles from './ClaudeCodeChat.module.css'
@@ -387,16 +388,14 @@ function MessageList({ memberId, messages, errorMessage }: ConversationProps) {
     return (
       // [React] Fragment: 화면에 태그를 더하지 않고 날짜 줄과 시각과 메시지를 하나로 묶는다. key를 달아야 해서 <> 대신 쓴다
       <Fragment key={message.id}>
-        {/* [React] 조건 && <태그>: 조건이 참일 때만 그린다 */}
-        {dateLine !== undefined && (
-          <p className={styles.dateLine}>{dateLine}</p>
-        )}
+        <ChatDateLine text={dateLine} />
         <div
           className={[
             isMine ? styles.mine : styles.theirs,
             isLinked ? styles.linked : '',
           ].join(' ')}
         >
+          {/* [React] 조건 && <태그>: 조건이 참일 때만 그린다 */}
           {timeLine !== undefined && <p className={styles.time}>{timeLine}</p>}
           <p className={styles.content}>
             {/* 두 사람뿐이라 닉네임은 화면에 보이지 않고 화면 낭독기만 읽는다 */}
