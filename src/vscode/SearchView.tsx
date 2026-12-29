@@ -8,7 +8,6 @@ import {
 } from '../domains/news/searchNews'
 import { FileIcon } from './FileIcon'
 import { useWorkspaceLayout } from './workspaceLayout'
-import { NOT_READY_LABEL } from './notReady'
 import styles from './SearchView.module.css'
 
 type SearchViewProps = {
@@ -27,7 +26,7 @@ type FileMatches = {
 }
 
 // 사이드바 Search (VSCode 검색 모양). Command Palette와 같은 함수로 화면에 받아 둔 기사에서 찾고,
-// 결과를 파일별로 묶어 보여준다. 대소문자·단어·정규식 버튼과 Replace 칸은 모양만 있다
+// 결과를 파일별로 묶어 보여준다. 대소문자·단어·정규식 아이콘은 모양만 있다
 export function SearchView({
   newsCategories,
   input,
@@ -81,15 +80,6 @@ export function SearchView({
           <i className="codicon codicon-case-sensitive" title="Match Case" />
           <i className="codicon codicon-whole-word" title="Match Whole Word" />
           <i className="codicon codicon-regex" title="Use Regular Expression" />
-        </div>
-        <div className={styles.inputBox}>
-          <input
-            className={styles.input}
-            placeholder="Replace"
-            title={NOT_READY_LABEL}
-            disabled
-          />
-          <i className="codicon codicon-replace-all" title="Replace All" />
         </div>
       </div>
 

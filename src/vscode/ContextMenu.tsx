@@ -26,6 +26,8 @@ type ContextMenuProps = {
   // Codex 탭의 메뉴일 때 true. 모서리가 크게 둥글고, x가 메뉴 오른쪽 끝 위치이며, 하위 메뉴가 왼쪽으로 열린다.
   // Codex 탭은 화면 오른쪽 끝에 있어서 오른쪽으로 열면 메뉴가 화면 밖으로 나간다
   isCodexMenu?: boolean
+  // 화면 오른쪽 끝 버튼의 메뉴일 때 true. x가 메뉴 오른쪽 끝 위치가 된다
+  alignsRight?: boolean
   items: ContextMenuItem[]
   onClose: () => void
 }
@@ -37,6 +39,7 @@ export function ContextMenu({
   y,
   opensUpward = false,
   isCodexMenu = false,
+  alignsRight = isCodexMenu,
   items,
   onClose,
 }: ContextMenuProps) {
@@ -55,7 +58,7 @@ export function ContextMenu({
         .filter(Boolean)
         .join(' ')}
       style={{
-        ...(isCodexMenu ? { right: window.innerWidth - x } : { left: x }),
+        ...(alignsRight ? { right: window.innerWidth - x } : { left: x }),
         ...(opensUpward ? { bottom: window.innerHeight - y } : { top: y }),
       }}
       role="menu"

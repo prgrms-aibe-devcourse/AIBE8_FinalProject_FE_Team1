@@ -4,17 +4,14 @@ type ServiceIntroDialogProps = {
   onClose: () => void
 }
 
-// 메뉴 Run을 누르면 뜨는 서비스 소개·후원 창 (와이어프레임 P-16b)
+// 메뉴 Run과 Help → About을 누르면 뜨는 서비스 소개 창 (와이어프레임 P-16b).
+// 후원 버튼은 후원 받을 곳(링크)이 정해지면 넣는다
 export function ServiceIntroDialog({ onClose }: ServiceIntroDialogProps) {
   return (
     <Dialog
       icon="info"
       title="teum — 회사에서 몰래 보는 뉴스"
-      buttons={[
-        { label: '닫기', onClick: onClose },
-        // 후원 받을 곳(링크)이 아직 정해지지 않아 누를 수 없게 둔다
-        { label: '후원하기', isPrimary: true },
-      ]}
+      buttons={[{ label: '닫기', isPrimary: true, onClick: onClose }]}
       onClose={onClose}
     >
       <p>
@@ -24,8 +21,6 @@ export function ServiceIntroDialog({ onClose }: ServiceIntroDialogProps) {
       <p>
         평소엔 위장 코드, <b>Alt+X(맥은 ⌥X)를 누르는 동안만</b> 뉴스가 보인다.
       </p>
-      <br />
-      <p>서비스가 마음에 들면 후원으로 응원해 주세요.</p>
     </Dialog>
   )
 }

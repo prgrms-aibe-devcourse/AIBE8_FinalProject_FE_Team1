@@ -32,9 +32,10 @@
   font-weight: 600;
 }
 
-.sectionHeader:disabled {
-  color: var(--vscode-disabledForeground);
-  cursor: default;
+.sectionMessage {
+  margin: 0;
+  padding: 4px 20px 8px;
+  line-height: 1.4;
 }
 
 .tree .sectionHeader {

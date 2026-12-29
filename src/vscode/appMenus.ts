@@ -7,32 +7,35 @@ export type AppMenu = {
   items: ContextMenuItem[]
 }
 
-// 메뉴에서 실제로 동작하는 항목이 부를 함수들. Workbench가 만들어 TitleBar를 거쳐 넘겨준다
+// 메뉴를 눌렀을 때 부를 함수들. Workbench가 만들어 TitleBar를 거쳐 넘겨준다
 export type AppMenuActions = {
-  onNewTerminal: () => void
-  // File 메뉴 → 보고 있는 탭 닫기
+  // File
+  onNewFile: () => void
+  onSave: () => void
   onCloseEditor: () => void
-  // View → Command Palette, Go → Go to File
+  // Edit·Selection·Go to Line: 에디터에 그 이름의 명령을 시킨다 (Monaco 명령 이름)
+  onRunEditorCommand: (commandId: string) => void
+  // File → Open, View → Command Palette, Go → Go to File
   onOpenCommandPalette: () => void
-  // View 메뉴 → 사이드바에 그 화면 보여 주기
+  // View: 사이드바에 그 화면 보여 주기, 터미널 보여 주기
   onShowView: (view: SideBarView) => void
-  // Help 메뉴 → Welcome.md 도움말 탭 다시 열기 (#201)
-  onOpenWelcome: () => void
-  // Help 메뉴 → 비개발자용 도움말 탭 열기
-  onOpenEasyWelcome: () => void
-  // Run 메뉴 → 서비스 소개·후원 창
+  onShowTerminal: () => void
+  // Go: 갈 곳이 없으면 undefined
+  onGoBack: (() => void) | undefined
+  onGoForward: (() => void) | undefined
+  // Run, Help → About: 서비스 소개 창
   onRun: () => void
-  // Help 메뉴 → 이용약관 / 개인정보처리방침 탭 열기
+  onNewTerminal: () => void
+  // Help
+  onOpenWelcome: () => void
+  onOpenEasyWelcome: () => void
   onOpenTermsOfService: () => void
   onOpenPrivacyPolicy: () => void
-  // Help 메뉴 → 단축키 안내 창 / 문의하기 창
   onOpenShortcuts: () => void
   onOpenContact: () => void
 }
 
-// 타이틀바 메뉴(File~Help) 내용. VSCode 메뉴를 줄여서 따라 했다.
-// - 동작하는 항목: File → Close Editor, View 전부, Go → Go to File, Run → 서비스 소개 창, Terminal → New Terminal, Help → About을 뺀 전부
-// - onSelect가 없는 항목은 아직 만들지 않은 것이라 누를 수 없다 (ContextMenu가 막는다)
+// 타이틀바 메뉴(File~Help) 내용. VSCode 메뉴에서 이 서비스가 실제로 할 수 있는 것만 골랐다
 // shortcut은 단축키를 OS 모양으로 바꾸는 함수 (usePlatform.ts의 useShortcutFormatter)
 export function createAppMenus(
   actions: AppMenuActions,
@@ -42,15 +45,28 @@ export function createAppMenus(
     {
       name: 'File',
       items: [
-        { label: 'New Text File', shortcut: shortcut('Cmd+N') },
-        { label: 'New File...', shortcut: shortcut('Ctrl+Alt+Cmd+N') },
-        { label: 'New Window', shortcut: shortcut('Cmd+Shift+N') },
+        {
+          label: 'New File...',
+          shortcut: shortcut('Ctrl+Alt+Cmd+N'),
+          onSelect: actions.onNewFile,
+        },
+        {
+          label: 'New Window',
+          shortcut: shortcut('Cmd+Shift+N'),
+          onSelect: () => window.open(window.location.href, '_blank'),
+        },
         'separator',
-        { label: 'Open...', shortcut: shortcut('Cmd+O') },
-        { label: 'Open Folder...' },
+        {
+          label: 'Open...',
+          shortcut: shortcut('Cmd+O'),
+          onSelect: actions.onOpenCommandPalette,
+        },
         'separator',
-        { label: 'Save', shortcut: shortcut('Cmd+S') },
-        { label: 'Save As...', shortcut: shortcut('Cmd+Shift+S') },
+        {
+          label: 'Save',
+          shortcut: shortcut('Cmd+S'),
+          onSelect: actions.onSave,
+        },
         'separator',
         {
           label: 'Close Editor',
@@ -62,26 +78,82 @@ export function createAppMenus(
     {
       name: 'Edit',
       items: [
-        { label: 'Undo', shortcut: shortcut('Cmd+Z') },
-        { label: 'Redo', shortcut: shortcut('Cmd+Shift+Z') },
+        {
+          label: 'Undo',
+          shortcut: shortcut('Cmd+Z'),
+          onSelect: () => actions.onRunEditorCommand('undo'),
+        },
+        {
+          label: 'Redo',
+          shortcut: shortcut('Cmd+Shift+Z'),
+          onSelect: () => actions.onRunEditorCommand('redo'),
+        },
         'separator',
-        { label: 'Cut', shortcut: shortcut('Cmd+X') },
-        { label: 'Copy', shortcut: shortcut('Cmd+C') },
-        { label: 'Paste', shortcut: shortcut('Cmd+V') },
+        {
+          label: 'Cut',
+          shortcut: shortcut('Cmd+X'),
+          onSelect: () =>
+            actions.onRunEditorCommand('editor.action.clipboardCutAction'),
+        },
+        {
+          label: 'Copy',
+          shortcut: shortcut('Cmd+C'),
+          onSelect: () =>
+            actions.onRunEditorCommand('editor.action.clipboardCopyAction'),
+        },
+        {
+          label: 'Paste',
+          shortcut: shortcut('Cmd+V'),
+          onSelect: () =>
+            actions.onRunEditorCommand('editor.action.clipboardPasteAction'),
+        },
         'separator',
-        { label: 'Find', shortcut: shortcut('Cmd+F') },
-        { label: 'Replace', shortcut: shortcut('Cmd+Alt+F') },
+        {
+          label: 'Find',
+          shortcut: shortcut('Cmd+F'),
+          onSelect: () => actions.onRunEditorCommand('actions.find'),
+        },
+        {
+          label: 'Replace',
+          shortcut: shortcut('Cmd+Alt+F'),
+          onSelect: () =>
+            actions.onRunEditorCommand('editor.action.startFindReplaceAction'),
+        },
       ],
     },
     {
       name: 'Selection',
       items: [
-        { label: 'Select All', shortcut: shortcut('Cmd+A') },
-        { label: 'Expand Selection', shortcut: shortcut('Ctrl+Shift+Cmd+→') },
-        { label: 'Shrink Selection', shortcut: shortcut('Ctrl+Shift+Cmd+←') },
+        {
+          label: 'Select All',
+          shortcut: shortcut('Cmd+A'),
+          onSelect: () => actions.onRunEditorCommand('editor.action.selectAll'),
+        },
+        {
+          label: 'Expand Selection',
+          shortcut: shortcut('Ctrl+Shift+Cmd+→'),
+          onSelect: () =>
+            actions.onRunEditorCommand('editor.action.smartSelect.expand'),
+        },
+        {
+          label: 'Shrink Selection',
+          shortcut: shortcut('Ctrl+Shift+Cmd+←'),
+          onSelect: () =>
+            actions.onRunEditorCommand('editor.action.smartSelect.shrink'),
+        },
         'separator',
-        { label: 'Copy Line Up', shortcut: shortcut('Alt+Shift+↑') },
-        { label: 'Copy Line Down', shortcut: shortcut('Alt+Shift+↓') },
+        {
+          label: 'Copy Line Up',
+          shortcut: shortcut('Alt+Shift+↑'),
+          onSelect: () =>
+            actions.onRunEditorCommand('editor.action.copyLinesUpAction'),
+        },
+        {
+          label: 'Copy Line Down',
+          shortcut: shortcut('Alt+Shift+↓'),
+          onSelect: () =>
+            actions.onRunEditorCommand('editor.action.copyLinesDownAction'),
+        },
       ],
     },
     {
@@ -112,22 +184,36 @@ export function createAppMenus(
         {
           label: 'Terminal',
           shortcut: shortcut('Ctrl+`'),
-          onSelect: actions.onNewTerminal,
+          onSelect: actions.onShowTerminal,
         },
       ],
     },
     {
       name: 'Go',
       items: [
-        { label: 'Back', shortcut: shortcut('Ctrl+-') },
-        { label: 'Forward', shortcut: shortcut('Ctrl+Shift+-') },
+        {
+          label: 'Back',
+          shortcut: shortcut('Ctrl+-'),
+          isDisabled: !actions.onGoBack,
+          onSelect: actions.onGoBack,
+        },
+        {
+          label: 'Forward',
+          shortcut: shortcut('Ctrl+Shift+-'),
+          isDisabled: !actions.onGoForward,
+          onSelect: actions.onGoForward,
+        },
         'separator',
         {
           label: 'Go to File...',
           shortcut: shortcut('Cmd+P'),
           onSelect: actions.onOpenCommandPalette,
         },
-        { label: 'Go to Line/Column...', shortcut: shortcut('Ctrl+G') },
+        {
+          label: 'Go to Line/Column...',
+          shortcut: shortcut('Ctrl+G'),
+          onSelect: () => actions.onRunEditorCommand('editor.action.gotoLine'),
+        },
       ],
     },
     {
@@ -149,9 +235,6 @@ export function createAppMenus(
           shortcut: shortcut('Ctrl+Shift+`'),
           onSelect: actions.onNewTerminal,
         },
-        { label: 'Split Terminal', shortcut: shortcut('Cmd+\\') },
-        'separator',
-        { label: 'Run Task...' },
       ],
     },
     {
@@ -173,7 +256,7 @@ export function createAppMenus(
         'separator',
         { label: '문의하기...', onSelect: actions.onOpenContact },
         'separator',
-        { label: 'About' },
+        { label: 'About', onSelect: actions.onRun },
       ],
     },
   ]

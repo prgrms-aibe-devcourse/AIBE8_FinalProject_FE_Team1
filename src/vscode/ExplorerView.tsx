@@ -1,4 +1,11 @@
-import { Fragment, useRef, useState, type MouseEvent } from 'react'
+import {
+  Fragment,
+  useRef,
+  useImperativeHandle,
+  useState,
+  type Ref,
+  type MouseEvent,
+} from 'react'
 import { ContextMenu, type ContextMenuItem } from './ContextMenu'
 import { FileIcon, FolderIcon } from './FileIcon'
 import { IconButton } from './IconButton'
@@ -10,8 +17,10 @@ import {
 } from './useExplorerTree'
 import { WORKSPACE_NAME } from './workspaceFiles'
 import { useWorkspaceLayout } from './workspaceLayout'
-import { NOT_READY_LABEL } from './notReady'
 import styles from './ExplorerView.module.css'
+
+// 메뉴 File → New File이 탐색기에 이름 입력칸을 띄우는 손잡이
+export type ExplorerHandle = { startNewFile: () => void }
 
 type ExplorerViewProps = {
   activeTabId: string | undefined
@@ -25,6 +34,10 @@ type ExplorerViewProps = {
   ) => void
   onRenameNode: (path: string, newName: string) => void
   onDeleteNode: (path: string) => void
+  // 새로고침 아이콘: 뉴스·기술 블로그·테크 피드를 다시 받는다
+  onRefresh: () => void
+  // 메뉴 File → New File이 쓸 손잡이를 넣을 곳
+  handleRef: Ref<ExplorerHandle>
 }
 
 // 트리 안에 이름 입력칸을 띄운 상태: 새로 만들기 또는 이름 바꾸기
@@ -36,7 +49,17 @@ type ContextMenuState = { x: number; y: number; targetPath: string | undefined }
 
 // Copy Path로 복사되는 경로 앞부분 (예: ~/teum/src/news/ai.tsx)
 const WORKSPACE_PATH_PREFIX = `~/${WORKSPACE_NAME}/`
-const COLLAPSED_SECTIONS = ['Outline', 'Timeline']
+// 탐색기 아래쪽 구역. 펼치면 VSCode가 보여 줄 내용이 없을 때의 문장이 나온다
+const EXTRA_SECTIONS = [
+  {
+    name: 'Outline',
+    message: 'The active editor cannot provide outline information.',
+  },
+  {
+    name: 'Timeline',
+    message: 'The active editor cannot provide timeline information.',
+  },
+]
 const INDENT_PX = 12
 const ROW_PADDING_PX = 8
 
@@ -49,6 +72,8 @@ export function ExplorerView({
   onCreateNode,
   onRenameNode,
   onDeleteNode,
+  onRefresh,
+  handleRef,
 }: ExplorerViewProps) {
   // 지금 폴더 구조 테마의 파일 배치 (처음에 펼쳐 둘 폴더)
   const layout = useWorkspaceLayout()
@@ -59,6 +84,16 @@ export function ExplorerView({
   const [selectedPath, setSelectedPath] = useState<string>()
   const [editing, setEditing] = useState<Editing>()
   const [contextMenu, setContextMenu] = useState<ContextMenuState>()
+  // 펼친 아래쪽 구역 이름 (Outline·Timeline)
+  const [openSections, setOpenSections] = useState(new Set<string>())
+
+  const toggleSection = (name: string) => {
+    const nextSections = new Set(openSections)
+    if (!nextSections.delete(name)) {
+      nextSections.add(name)
+    }
+    setOpenSections(nextSections)
+  }
 
   const toggleFolder = (path: string) => {
     const nextPaths = new Set(openFolderPaths)
@@ -101,6 +136,11 @@ export function ExplorerView({
     )
     return isFolder ? targetPath : getParentPath(targetPath)
   }
+
+  // [React] useImperativeHandle: Workbench가 handleRef로 startNewFile을 부를 수 있게 한다
+  useImperativeHandle(handleRef, () => ({
+    startNewFile: () => startCreate('file', selectedPath),
+  }))
 
   const submitEditing = (name: string) => {
     if (editing?.mode === 'create') {
@@ -226,7 +266,11 @@ export function ExplorerView({
               label="New Folder..."
               onClick={() => startCreate('folder', selectedPath)}
             />
-            <IconButton icon="refresh" label="Refresh Explorer" />
+            <IconButton
+              icon="refresh"
+              label="Refresh Explorer"
+              onClick={onRefresh}
+            />
             <IconButton
               icon="collapse-all"
               label="Collapse Folders in Explorer"
@@ -238,17 +282,22 @@ export function ExplorerView({
         {isWorkspaceOpen && renderChildren(ROOT_PATH, 0)}
       </div>
 
-      {COLLAPSED_SECTIONS.map((section) => (
-        <button
-          key={section}
-          type="button"
-          className={styles.sectionHeader}
-          title={NOT_READY_LABEL}
-          disabled
-        >
-          <i className="codicon codicon-chevron-right" />
-          {section}
-        </button>
+      {EXTRA_SECTIONS.map(({ name, message }) => (
+        <div key={name}>
+          <button
+            type="button"
+            className={styles.sectionHeader}
+            onClick={() => toggleSection(name)}
+          >
+            <i
+              className={`codicon codicon-chevron-${openSections.has(name) ? 'down' : 'right'}`}
+            />
+            {name}
+          </button>
+          {openSections.has(name) && (
+            <p className={styles.sectionMessage}>{message}</p>
+          )}
+        </div>
       ))}
 
       {contextMenu && (
