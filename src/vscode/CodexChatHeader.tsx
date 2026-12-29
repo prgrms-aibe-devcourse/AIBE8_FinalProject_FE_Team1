@@ -1,4 +1,5 @@
 import { useState, type MouseEvent } from 'react'
+import { CodexChatHistory } from './CodexChatHistory'
 import { ContextMenu, type ContextMenuItem } from './ContextMenu'
 import { IconButton } from './IconButton'
 import styles from './CodexChatHeader.module.css'
@@ -32,6 +33,10 @@ type CodexChatHeaderProps = {
   isHome: boolean
   // ←나 새 대화 아이콘을 누르면 부른다
   onOpenHome: () => void
+  // 대화 목록에 보일 대화의 제목과 마지막 메시지 시각
+  chatTitle: string
+  lastMessageAt: string | undefined
+  onOpenConversation: () => void
   isSignedIn: boolean
   onSignIn: () => void
   onSignOut: () => void
@@ -43,6 +48,9 @@ export function CodexChatHeader({
   title,
   isHome,
   onOpenHome,
+  chatTitle,
+  lastMessageAt,
+  onOpenConversation,
   isSignedIn,
   onSignIn,
   onSignOut,
@@ -51,6 +59,9 @@ export function CodexChatHeader({
   // [React] useState: 열린 메뉴. 바뀌면 화면이 다시 그려진다. 닫혀 있으면 undefined
   const [openMenu, setOpenMenu] = useState<OpenMenu>()
 
+  // 시계 아이콘의 대화 목록이 열렸으면 true
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false)
+
   // 같은 아이콘을 다시 누르면 닫고, 아니면 그 아이콘 아래에 메뉴를 연다
   const toggleMenu = (
     name: OpenMenu['name'],
@@ -58,12 +69,19 @@ export function CodexChatHeader({
   ) => {
     // 이 클릭이 메뉴의 '밖을 누르면 닫기'로 이어지지 않게 막는다
     event.stopPropagation()
+    setIsHistoryOpen(false)
     if (openMenu?.name === name) {
       setOpenMenu(undefined)
       return
     }
     const buttonRect = event.currentTarget.getBoundingClientRect()
     setOpenMenu({ name, x: buttonRect.right, y: buttonRect.bottom + MENU_GAP })
+  }
+
+  const toggleHistory = (event: MouseEvent<HTMLButtonElement>) => {
+    event.stopPropagation()
+    setOpenMenu(undefined)
+    setIsHistoryOpen(!isHistoryOpen)
   }
 
   return (
@@ -79,6 +97,7 @@ export function CodexChatHeader({
           onClick={(event) => toggleMenu('more', event)}
         />
       )}
+      <IconButton icon="history" label="Recent chats" onClick={toggleHistory} />
       <IconButton
         icon="settings-gear"
         label="Codex settings"
@@ -104,12 +123,20 @@ export function CodexChatHeader({
           onClose={() => setOpenMenu(undefined)}
         />
       )}
+      {isHistoryOpen && (
+        <CodexChatHistory
+          title={chatTitle}
+          lastMessageAt={lastMessageAt}
+          onOpenConversation={onOpenConversation}
+          onClose={() => setIsHistoryOpen(false)}
+        />
+      )}
     </div>
   )
 }
 
 // 톱니바퀴 메뉴. 실제 Codex 창에는 맨 위에 이메일이 있지만 옆 사람이 볼 수 있어서 넣지 않는다.
-// Keyboard shortcuts는 모양만 있다. 로그인하지 않았으면 Log out 대신 Log in을 보여 준다
+// Keyboard shortcuts는 모양만 있다. 로그인하지 않았으면 계정 줄을 빼고 Log out 대신 Log in을 보여 준다
 function getSettingsMenuItems({
   isSignedIn,
   onSignIn,
@@ -119,13 +146,17 @@ function getSettingsMenuItems({
   CodexChatHeaderProps,
   'isSignedIn' | 'onSignIn' | 'onSignOut' | 'onOpenSettings'
 >): ContextMenuItem[] {
+  const settingsItems: ContextMenuItem[] = [
+    { label: 'Codex settings', onSelect: onOpenSettings },
+    { label: 'Keyboard shortcuts' },
+  ]
+  if (!isSignedIn) {
+    return [...settingsItems, { label: 'Log in', onSelect: onSignIn }]
+  }
   return [
     { label: 'Personal account', isDisabled: true },
     'separator',
-    { label: 'Codex settings', onSelect: onOpenSettings },
-    { label: 'Keyboard shortcuts' },
-    isSignedIn
-      ? { label: 'Log out', onSelect: onSignOut }
-      : { label: 'Log in', onSelect: onSignIn },
+    ...settingsItems,
+    { label: 'Log out', onSelect: onSignOut },
   ]
 }

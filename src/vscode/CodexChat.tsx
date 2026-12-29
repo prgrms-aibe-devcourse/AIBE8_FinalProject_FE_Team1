@@ -140,12 +140,17 @@ export function CodexChat({
     setIsHome(false)
   }
 
+  const lastMessageAt = messages?.at(-1)?.createdAt
+
   return (
     <>
       <CodexChatHeader
         title={isHome ? 'Chats' : QUESTION}
         isHome={isHome}
         onOpenHome={() => setIsHome(true)}
+        chatTitle={QUESTION}
+        lastMessageAt={lastMessageAt}
+        onOpenConversation={openConversation}
         isSignedIn={isSignedIn}
         onSignIn={onSignIn}
         onSignOut={onSignOut}
@@ -154,7 +159,7 @@ export function CodexChat({
       {/* [React] 조건 ? A : B: 처음 화면이면 Home을, 아니면 대화를 그린다 */}
       {isHome ? (
         <Home
-          lastMessageAt={messages?.at(-1)?.createdAt}
+          lastMessageAt={lastMessageAt}
           onOpenConversation={openConversation}
         />
       ) : (

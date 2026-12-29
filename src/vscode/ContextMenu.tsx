@@ -1,4 +1,5 @@
-import { useEffect, type MouseEvent } from 'react'
+import type { MouseEvent } from 'react'
+import { useCloseOnOutsideClick } from './useCloseOnOutsideClick'
 import styles from './ContextMenu.module.css'
 
 // 메뉴 한 줄. 'separator'는 항목 사이 구분선
@@ -38,25 +39,8 @@ export function ContextMenu({
   items,
   onClose,
 }: ContextMenuProps) {
-  // [React] useEffect: 메뉴가 화면에 나타난 뒤 실행된다.
-  // 메뉴 밖을 누르거나, 창을 떠나거나, Esc를 누르면 메뉴를 닫도록 브라우저 이벤트를 등록한다
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose()
-      }
-    }
-    window.addEventListener('click', onClose)
-    window.addEventListener('blur', onClose)
-    window.addEventListener('keydown', handleKeyDown)
-    // [React] return 함수는 메뉴가 사라질 때 실행된다. 등록한 이벤트를 지워야 닫힌 뒤에도 실행되지 않는다
-    return () => {
-      window.removeEventListener('click', onClose)
-      window.removeEventListener('blur', onClose)
-      window.removeEventListener('keydown', handleKeyDown)
-    }
-    // [React] [onClose]: onClose가 바뀔 때만 이벤트를 다시 등록한다
-  }, [onClose])
+  // 메뉴 밖을 누르거나, 창을 떠나거나, Esc를 누르면 닫는다
+  useCloseOnOutsideClick(onClose)
 
   return (
     // [React] style={{ left, top }}: 메뉴를 x, y 위치에 띄운다
@@ -101,7 +85,7 @@ function MenuItems({ items }: { items: ContextMenuItem[] }) {
               disabled={item.isDisabled}
               onClick={(event: MouseEvent) => {
                 // 하위 메뉴가 있는 줄을 눌렀을 때는 메뉴를 닫지 않는다.
-                // 클릭이 window까지 올라가면 위 useEffect의 onClose가 실행되므로 여기서 멈춘다
+                // 클릭이 window까지 올라가면 위 useCloseOnOutsideClick이 메뉴를 닫으므로 여기서 멈춘다
                 if (item.submenu) {
                   event.stopPropagation()
                   return

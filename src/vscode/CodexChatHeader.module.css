@@ -1,5 +1,6 @@
 /* 대화 목록 밖에 있어서 스크롤해도 늘 위에 보인다 */
 .header {
+  position: relative;
   display: flex;
   flex-shrink: 0;
   align-items: center;
@@ -16,4 +17,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* ←가 없는 처음 화면에서는 제목을 아래 대화 목록의 글자와 같은 자리에 맞춘다 */
+.title:first-child {
+  padding-left: 10px;
 }
