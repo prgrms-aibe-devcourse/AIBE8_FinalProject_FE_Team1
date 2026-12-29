@@ -1,4 +1,4 @@
-import type { ChatMessage } from '../../api/chat'
+import type { ChatMessage, FriendChatMessage } from '../../api/chat'
 import type { CursorResponse } from '../../api/cursorResponse'
 
 // 지금까지 받은 메시지와 그보다 이전 메시지를 이어 받을 위치
@@ -23,10 +23,33 @@ export function addChatMessage<T extends { id: number }>(
   return [...messages, added].sort((a, b) => a.id - b.id)
 }
 
-// 조회 API로 받은 최신 메시지(latest)를 목록에 반영한다.
-// 조회를 기다리는 동안 실시간으로 받은 메시지는 남긴다.
-// latest의 첫 메시지가 목록에 있으면 서로 이어지므로 불러온 이전 메시지도 남긴다 (#264).
+// 실시간으로 받은 1:1 메시지가 이 친구와 나눈 것인지 (#315). 내가 다른 창에서 보낸 메시지도 온다
+export function isWithFriend(
+  message: Pick<FriendChatMessage, 'senderId' | 'receiverId'>,
+  friendId: number,
+): boolean {
+  return message.senderId === friendId || message.receiverId === friendId
+}
+
+// 조회 API로 받은 최신 메시지(latest)를 목록에 넣는다. 조회를 기다리는 동안 실시간으로 받은 메시지는 남긴다.
+// latest의 첫 메시지가 목록에 있으면 서로 이어지므로 그보다 오래된 메시지도 남긴다.
 // 없으면 끊긴 동안 50개 넘게 쌓여 그 사이가 비었을 수 있으므로 latest보다 오래된 메시지를 버린다
+export function mergeLatestMessages<T extends { id: number }>(
+  messages: T[],
+  latest: T[],
+): T[] {
+  if (latest.length === 0) {
+    return messages
+  }
+  const firstId = latest[0].id
+  const kept = messages.some((message) => message.id === firstId)
+    ? messages
+    : messages.filter((message) => message.id >= firstId)
+  return latest.reduce(addChatMessage, kept)
+}
+
+// 조회 API로 받은 최신 메시지(latest)를 익명 전체 채팅 목록에 반영한다.
+// 불러온 이전 메시지(#264)를 남겼으면 cursor도 그대로 두고, 버렸으면 latest의 cursor로 바꾼다
 export function applyLatestMessages(
   history: ChatHistory,
   latest: CursorResponse<ChatMessage>,
@@ -35,16 +58,10 @@ export function applyLatestMessages(
     return history
   }
   const firstId = latest.items[0].id
-  if (history.messages.some((message) => message.id === firstId)) {
-    return {
-      messages: latest.items.reduce(addChatMessage, history.messages),
-      olderCursor: history.olderCursor,
-    }
-  }
-  const kept = history.messages.filter((message) => message.id >= firstId)
+  const isContinued = history.messages.some((message) => message.id === firstId)
   return {
-    messages: latest.items.reduce(addChatMessage, kept),
-    olderCursor: toOlderCursor(latest),
+    messages: mergeLatestMessages(history.messages, latest.items),
+    olderCursor: isContinued ? history.olderCursor : toOlderCursor(latest),
   }
 }
 
