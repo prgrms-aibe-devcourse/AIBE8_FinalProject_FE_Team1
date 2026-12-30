@@ -1,0 +1,5 @@
+/* 옆자리에서 눈에 띄지 않게 글자색은 그대로 두고 밑줄만 긋는다 */
+.link {
+  color: inherit;
+  text-decoration: underline;
+}
