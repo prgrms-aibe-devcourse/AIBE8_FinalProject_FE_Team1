@@ -18,6 +18,7 @@ export function AgentChat({ workbench }: AgentChatProps) {
       onSignIn={() => signInFlow.open()}
       onSignOut={() => void auth.signOut()}
       onOpenSettings={() => workbench.openSettings()}
+      onOpenShortcuts={workbench.menuActions.onOpenShortcuts}
     />
   ) : (
     <ClaudeCodeChat memberId={member?.id} onSignIn={() => signInFlow.open()} />

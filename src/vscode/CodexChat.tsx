@@ -20,13 +20,11 @@ import { ChatDateLine } from './ChatDateLine'
 import { CodexChatHeader } from './CodexChatHeader'
 import { CodexChatRow } from './CodexChatRow'
 import { CodexIcon } from './icons/CodexIcon'
+import { isAtBottom } from './isAtBottom'
 import styles from './CodexChat.module.css'
 
 // 대화 제목과 첫 질문 자리에 보이는 고정 문구. 실제 메시지가 아니다
 const QUESTION = 'What is everyone talking about?'
-
-// 맨 아래에서 이만큼(px) 떨어진 곳까지는 맨 아래를 보고 있다고 여긴다
-const BOTTOM_MARGIN = 40
 
 // 맨 위에서 이만큼(px) 떨어진 곳까지 올라오면 이전 메시지를 불러온다
 const TOP_MARGIN = 200
@@ -37,6 +35,8 @@ type CodexChatProps = {
   onSignIn: () => void
   onSignOut: () => void
   onOpenSettings: () => void
+  // Codex 톱니바퀴 메뉴의 Keyboard shortcuts → 단축키 안내 창
+  onOpenShortcuts: () => void
 }
 
 // AI agent 창의 Codex 탭 내용 (#256). SecondarySideBar가 Codex 탭이 열려 있을 때만 그린다.
@@ -46,6 +46,7 @@ export function CodexChat({
   onSignIn,
   onSignOut,
   onOpenSettings,
+  onOpenShortcuts,
 }: CodexChatProps) {
   const {
     messages,
@@ -115,11 +116,9 @@ export function CodexChat({
   const handleScroll = () => {
     const conversation = conversationRef.current
     if (conversation !== null) {
-      const { scrollHeight, scrollTop, clientHeight } = conversation
-      isAtBottomRef.current =
-        scrollHeight - scrollTop - clientHeight <= BOTTOM_MARGIN
+      isAtBottomRef.current = isAtBottom(conversation)
       // 창 너비가 바뀌면 줄바꿈이 달라져 길이도 바뀌므로 스크롤할 때마다 다시 잰다
-      scrollHeightRef.current = scrollHeight
+      scrollHeightRef.current = conversation.scrollHeight
       if (isNearTop(conversation)) {
         void loadOlderMessages()
       }
@@ -155,6 +154,7 @@ export function CodexChat({
         onSignIn={onSignIn}
         onSignOut={onSignOut}
         onOpenSettings={onOpenSettings}
+        onOpenShortcuts={onOpenShortcuts}
       />
       {/* [React] 조건 ? A : B: 처음 화면이면 Home을, 아니면 대화를 그린다 */}
       {isHome ? (

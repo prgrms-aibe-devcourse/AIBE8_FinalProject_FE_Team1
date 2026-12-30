@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { toErrorMessage } from '../api/client'
 import { Dialog } from './Dialog'
-import styles from './WithdrawDialog.module.css'
+import styles from './PasswordForm.module.css'
 
 type WithdrawDialogProps = {
   // 탈퇴를 요청한다. 이메일 회원은 비밀번호를, 구글 회원은 아무것도 넘기지 않는다. 실패하면 에러를 던진다

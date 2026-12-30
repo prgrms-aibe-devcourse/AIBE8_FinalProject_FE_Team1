@@ -1,4 +1,4 @@
-import { Fragment, type MouseEvent } from 'react'
+import { Fragment, useImperativeHandle, useState, type MouseEvent } from 'react'
 import { ContextMenu, type ContextMenuItem } from './ContextMenu'
 import { FileIcon, FolderIcon } from './FileIcon'
 import { IconButton } from './IconButton'
@@ -13,11 +13,24 @@ import type { WorkbenchState } from './useWorkbench'
 import { WORKSPACE_NAME } from './workspaceFiles'
 import styles from './ExplorerView.module.css'
 
+// 메뉴 File → New File이 탐색기에 이름 입력칸을 띄우는 손잡이
+export type ExplorerHandle = { startNewFile: () => void }
+
 type ExplorerViewProps = {
   workbench: WorkbenchState
 }
 
-const COLLAPSED_SECTIONS = ['Outline', 'Timeline']
+// 탐색기 아래쪽 구역. 펼치면 VSCode가 보여 줄 내용이 없을 때의 문장이 나온다
+const EXTRA_SECTIONS = [
+  {
+    name: 'Outline',
+    message: 'The active editor cannot provide outline information.',
+  },
+  {
+    name: 'Timeline',
+    message: 'The active editor cannot provide timeline information.',
+  },
+]
 const INDENT_PX = 12
 const ROW_PADDING_PX = 8
 
@@ -40,6 +53,21 @@ export function ExplorerView({ workbench }: ExplorerViewProps) {
     canChange,
     ...explorer
   } = useExplorerView(workbench)
+  // 펼친 아래쪽 구역 이름 (Outline·Timeline)
+  const [openSections, setOpenSections] = useState(new Set<string>())
+
+  const toggleSection = (name: string) => {
+    const nextSections = new Set(openSections)
+    if (!nextSections.delete(name)) {
+      nextSections.add(name)
+    }
+    setOpenSections(nextSections)
+  }
+
+  // [React] useImperativeHandle: useWorkbench의 메뉴 동작이 explorerHandleRef로 startNewFile을 부를 수 있게 한다
+  useImperativeHandle(workbench.explorerHandleRef, () => ({
+    startNewFile: () => startCreate('file', selectedPath),
+  }))
 
   const toContextMenuItems = (
     targetPath: string | undefined,
@@ -136,7 +164,11 @@ export function ExplorerView({ workbench }: ExplorerViewProps) {
               label="New Folder..."
               onClick={() => startCreate('folder', selectedPath)}
             />
-            <IconButton icon="refresh" label="Refresh Explorer" />
+            <IconButton
+              icon="refresh"
+              label="Refresh Explorer"
+              onClick={workbench.reloadNewsFiles}
+            />
             <IconButton
               icon="collapse-all"
               label="Collapse Folders in Explorer"
@@ -148,11 +180,22 @@ export function ExplorerView({ workbench }: ExplorerViewProps) {
         {isRootOpen && renderChildren(ROOT_PATH, 0)}
       </div>
 
-      {COLLAPSED_SECTIONS.map((section) => (
-        <button key={section} type="button" className={styles.sectionHeader}>
-          <i className="codicon codicon-chevron-right" />
-          {section}
-        </button>
+      {EXTRA_SECTIONS.map(({ name, message }) => (
+        <div key={name}>
+          <button
+            type="button"
+            className={styles.sectionHeader}
+            onClick={() => toggleSection(name)}
+          >
+            <i
+              className={`codicon codicon-chevron-${openSections.has(name) ? 'down' : 'right'}`}
+            />
+            {name}
+          </button>
+          {openSections.has(name) && (
+            <p className={styles.sectionMessage}>{message}</p>
+          )}
+        </div>
       ))}
 
       {contextMenu && (

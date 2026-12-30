@@ -12,6 +12,12 @@ type MyPageProps = {
   initialSection: MyPageSection
   // 닉네임 바꾸기. 실패하면 에러를 던진다 (예: 일주일 안에 또 바꿈, 중복)
   onNicknameChange: (nickname: string) => Promise<void>
+  // 비밀번호 바꾸기. 성공하면 로그아웃되고 마이페이지가 닫힌다. 실패하면 에러를 던진다
+  onPasswordChange: (
+    email: string,
+    currentPassword: string,
+    newPassword: string,
+  ) => Promise<void>
   // 회원 탈퇴. 실패하면 에러를 던진다 (예: 비밀번호가 틀림). 구글 회원은 password 없이 부른다
   onWithdraw: (password?: string) => Promise<void>
 }
@@ -22,6 +28,7 @@ export function MyPage({
   member,
   initialSection,
   onNicknameChange,
+  onPasswordChange,
   onWithdraw,
 }: MyPageProps) {
   // [React] useState: 고른 목차. 목차를 누를 때마다 바뀌고 오른쪽 항목이 그 목차 것으로 바뀐다
@@ -62,6 +69,7 @@ export function MyPage({
           member={member}
           section={selectedSection}
           onNicknameChange={onNicknameChange}
+          onPasswordChange={onPasswordChange}
           onWithdraw={onWithdraw}
         />
       </div>

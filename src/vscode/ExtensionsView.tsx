@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { GAME_PAGES, GAMES, type GamePage } from '../domains/game/games'
 import { GAME_LOGOS } from './gameLogos'
 import styles from './ExtensionsView.module.css'
@@ -11,21 +12,29 @@ type ExtensionsViewProps = {
 // 사이드바 Extensions 화면 (#143). VSCode 확장 목록 모양으로 미니게임 5개를 보여 준다.
 // 설치 단계가 없어서 Install 버튼 대신 칸을 누르면 바로 게임이 열린다 (비로그인도 가능)
 export function ExtensionsView({ onOpenGame }: ExtensionsViewProps) {
+  // [React] useState: 검색창에 쓴 글자. 바뀔 때마다 이름이나 설명에 그 글자가 든 게임만 다시 그린다
+  const [keyword, setKeyword] = useState('')
+  const matchedPages = GAME_PAGES.filter((page) =>
+    `${GAMES[page].name} ${GAMES[page].description}`
+      .toLowerCase()
+      .includes(keyword.trim().toLowerCase()),
+  )
   return (
     <div className={styles.extensionsView}>
-      {/* 검색창은 VSCode 모양만 보여 준다 (게임이 5개뿐이라 검색은 만들지 않는다) */}
       <input
         className={styles.input}
         placeholder="Search Extensions in Marketplace"
+        value={keyword}
+        onChange={(event) => setKeyword(event.target.value)}
       />
       <div className={styles.sectionTitle}>
         <i className="codicon codicon-chevron-down" />
         Installed
-        <span className={styles.count}>{GAME_PAGES.length}</span>
+        <span className={styles.count}>{matchedPages.length}</span>
       </div>
       <ul className={styles.list}>
         {/* [React] map: 게임 이름표 배열을 돌면서 한 칸씩 그린다. key는 React가 칸을 구분하는 값 */}
-        {GAME_PAGES.map((page) => {
+        {matchedPages.map((page) => {
           const game = GAMES[page]
           return (
             <li key={page}>
@@ -46,6 +55,9 @@ export function ExtensionsView({ onOpenGame }: ExtensionsViewProps) {
           )
         })}
       </ul>
+      {matchedPages.length === 0 && (
+        <p className={styles.empty}>No extensions found.</p>
+      )}
     </div>
   )
 }
