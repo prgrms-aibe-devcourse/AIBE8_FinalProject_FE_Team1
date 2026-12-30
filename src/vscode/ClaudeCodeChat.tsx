@@ -16,7 +16,7 @@ import {
   type FriendDraft,
 } from '../domains/chat/friendDrafts'
 import { toDateLine, toTimeLine } from '../domains/chat/friendChatLines'
-import { useChatRooms } from '../domains/chat/useChatRooms'
+import type { ChatRooms } from '../domains/chat/useChatRooms'
 import { useFriendChatMessages } from '../domains/chat/useFriendChatMessages'
 import { useFriendDrafts } from '../domains/chat/useFriendDrafts'
 import { useFriends } from '../domains/friend/useFriends'
@@ -32,13 +32,19 @@ import styles from './ClaudeCodeChat.module.css'
 type ClaudeCodeChatProps = {
   // 내 회원 번호. 로그인하지 않았으면 undefined
   memberId: number | undefined
+  // 내 1:1 대화방 목록과 목록을 다시 받는 함수
+  chatRooms: ChatRooms
   // 로그인 선택창을 연다
   onSignIn: () => void
 }
 
 // AI agent 창의 Claude Code 탭 내용 (#293). SecondarySideBar가 Claude Code 탭이 열려 있을 때만 그린다.
 // 친구와 1:1 채팅이다. 실제 Claude Code 창의 배치를 따른다
-export function ClaudeCodeChat({ memberId, onSignIn }: ClaudeCodeChatProps) {
+export function ClaudeCodeChat({
+  memberId,
+  chatRooms,
+  onSignIn,
+}: ClaudeCodeChatProps) {
   return (
     <>
       {/* [React] 조건 ? A : B: 로그인하지 않았으면 로그인 안내를, 아니면 1:1 채팅을 그린다.
@@ -49,7 +55,7 @@ export function ClaudeCodeChat({ memberId, onSignIn }: ClaudeCodeChatProps) {
           <Composer isLocked />
         </>
       ) : (
-        <FriendChat key={memberId} memberId={memberId} />
+        <FriendChat key={memberId} memberId={memberId} chatRooms={chatRooms} />
       )}
     </>
   )
@@ -155,12 +161,13 @@ function SignInGuide({ onSignIn }: SignInGuideProps) {
 
 type FriendChatProps = {
   memberId: number
+  chatRooms: ChatRooms
 }
 
 // 제목 줄과 내용과 입력창. 친구를 고르기 전에는 처음 화면을, 고르면 그 친구와 나눈 대화를 그린다
-function FriendChat({ memberId }: FriendChatProps) {
+function FriendChat({ memberId, chatRooms }: FriendChatProps) {
   const { friends, errorMessage: friendsErrorMessage, reload } = useFriends()
-  const { rooms, reloadRooms, readMessages } = useChatRooms()
+  const { rooms, reloadRooms, readMessages } = chatRooms
   const partners = friends && rooms ? toChatPartners(friends, rooms) : undefined
   // [React] useState: 고른 상대. 아직 고르지 않았으면 undefined
   const [friend, setFriend] = useState<ChatPartner>()
