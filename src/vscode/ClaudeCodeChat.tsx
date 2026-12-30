@@ -118,15 +118,13 @@ function Composer({
         )
       )}
       <div className={styles.inputRow}>
-        {/* [React] value + onChange: 입력창의 글을 state에 두고, 글자를 칠 때마다 state를 바꿔 다시 그린다.
-            readOnly: 보내는 동안 글을 못 고치게 한다. disabled와 달리 커서가 남아 이어서 쓸 수 있다 */}
+        {/* [React] value + onChange: 입력창의 글을 state에 두고, 글자를 칠 때마다 state를 바꿔 다시 그린다 */}
         <input
           className={styles.input}
           value={draft.content}
           placeholder="Ask a question or type / for commands"
           aria-label="Message"
           disabled={isLocked}
-          readOnly={draft.isSending}
           onChange={(event) => onChange?.(event.target.value)}
         />
         <i className="codicon codicon-mic" aria-hidden="true" />

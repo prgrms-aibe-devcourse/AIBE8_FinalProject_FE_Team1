@@ -16,6 +16,7 @@ import {
 import { isMyMessage } from '../domains/chat/chatMessageList'
 import type { FailedMessage } from '../domains/chat/failedMessages'
 import { toTimeLine } from '../domains/chat/friendChatLines'
+import { restoreUnsent } from '../domains/chat/friendDrafts'
 import { useChatMessages } from '../domains/chat/useChatMessages'
 import {
   toSuspendedUntil,
@@ -517,11 +518,13 @@ function Composer({
     }
     setIsSending(true)
     setErrorMessage(undefined)
+    // 보내는 동안에도 이어서 쓸 수 있게 먼저 비운다 (#346)
+    setDraft('')
     try {
       await onSend(content)
-      setDraft('')
     } catch (error) {
-      // 쓴 글(draft)은 지우지 않는다. 고치거나 그대로 다시 보낼 수 있다
+      // 보내려던 글을 되돌린다. 고치거나 그대로 다시 보낼 수 있다
+      setDraft((typed) => restoreUnsent(content, typed))
       // 금지 때문이면 notice가 이유를 보여 준다
       if (toSuspendedUntil(error) === undefined) {
         setErrorMessage(toErrorMessage(error))
@@ -549,7 +552,7 @@ function Composer({
           {errorMessage}
         </p>
       )}
-      {/* readOnly: 보내는 동안이나 로그인하기 전에 글을 못 쓰게 한다.
+      {/* readOnly: 로그인하기 전에 글을 못 쓰게 한다.
           disabled와 달리 커서가 남고, 누르거나 Tab으로 들어올 수 있어서 로그인 창을 열 수 있다 */}
       <input
         ref={inputRef}
@@ -558,7 +561,7 @@ function Composer({
         placeholder={placeholder}
         aria-label={isSignedIn ? 'Message' : 'Message (sign in to send)'}
         disabled={isLocked}
-        readOnly={isSending || !isSignedIn}
+        readOnly={!isSignedIn}
         onClick={isSignedIn ? undefined : handleSignIn}
         onChange={(event) => setDraft(event.target.value)}
       />

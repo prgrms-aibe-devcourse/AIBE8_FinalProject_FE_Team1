@@ -28,6 +28,11 @@ export function canSend(draft: FriendDraft): boolean {
   return draft.content.trim() !== '' && !draft.isSending
 }
 
+// 보내지 못한 글(sent)을 입력창에 되돌린다. 보내는 동안 쓴 글(typed)이 있으면 그 앞에 붙인다. CodexChat도 쓴다 (#346)
+export function restoreUnsent(sent: string, typed: string): string {
+  return typed === '' ? sent : `${sent} ${typed}`
+}
+
 // 한 친구의 값 가운데 changes에 적은 것만 바꾼다. 다른 친구에게 쓰던 글은 그대로 둔다
 export function changeDraft(
   drafts: FriendDrafts,
