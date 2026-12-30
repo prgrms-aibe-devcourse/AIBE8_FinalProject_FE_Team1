@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { ChatMessage } from '../../api/chat'
+import type { ChatMessage, FriendChatMessage } from '../../api/chat'
 import type { CursorResponse } from '../../api/cursorResponse'
 import {
   addChatMessage,
@@ -93,6 +93,33 @@ test('기다리는 동안 목록이 바뀌었으면 늦게 온 이전 메시지�
   const result = addOlderMessages(history, '3', pageOf([1, 2], false))
   // then
   assert.deepEqual(result, history)
+})
+
+test('1:1 대화에도 이전 메시지를 앞에 붙이고 이어 받을 위치를 바꾼다', () => {
+  // given
+  const toFriendMessage = (id: number): FriendChatMessage => ({
+    ...messagesOf(id)[0],
+    senderId: 1,
+    receiverId: 2,
+  })
+  const opened = applyLatestMessages(
+    { messages: [], olderCursor: undefined },
+    { items: [5, 6].map(toFriendMessage), nextCursor: '5', hasNext: true },
+  )
+
+  // when
+  const result = addOlderMessages(opened, '5', {
+    items: [3, 4].map(toFriendMessage),
+    nextCursor: '3',
+    hasNext: true,
+  })
+
+  // then
+  assert.deepEqual(
+    result.messages.map((message) => message.id),
+    [3, 4, 5, 6],
+  )
+  assert.equal(result.olderCursor, '3')
 })
 
 test('다시 연결하면서 또 받은 메시지는 읽지 않은 메시지로 한 번만 센다', () => {

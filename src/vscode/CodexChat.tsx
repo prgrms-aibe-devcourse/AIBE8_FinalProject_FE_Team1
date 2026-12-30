@@ -21,13 +21,11 @@ import { CodexChatHeader } from './CodexChatHeader'
 import { CodexChatRow } from './CodexChatRow'
 import { CodexIcon } from './icons/CodexIcon'
 import { isAtBottom } from './isAtBottom'
+import { isNearTop } from './isNearTop'
 import styles from './CodexChat.module.css'
 
 // 대화 제목과 첫 질문 자리에 보이는 고정 문구. 실제 메시지가 아니다
 const QUESTION = 'What is everyone talking about?'
-
-// 맨 위에서 이만큼(px) 떨어진 곳까지 올라오면 이전 메시지를 불러온다
-const TOP_MARGIN = 200
 
 type CodexChatProps = {
   isSignedIn: boolean
@@ -222,10 +220,6 @@ function ConnectionLost({ onReconnect }: ConnectionLostProps) {
       </button>
     </div>
   )
-}
-
-function isNearTop(conversation: HTMLDivElement): boolean {
-  return conversation.scrollTop <= TOP_MARGIN
 }
 
 type HomeProps = {
