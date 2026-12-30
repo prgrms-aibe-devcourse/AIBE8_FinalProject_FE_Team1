@@ -5,6 +5,7 @@ import {
   isWeekend,
   parseDate,
   toDateText,
+  toEarnedThisMonth,
   toEarnedToday,
   toOvertime,
 } from '../domains/salary/earnedToday'
@@ -24,7 +25,7 @@ type OvertimeDialogProps = {
   onClose: () => void
 }
 
-// 오늘 찬 월급을 보고 (#373), 오늘 야근을 켜고 끄고, 지난 날의 야근을 적는 창 (#362)
+// 오늘과 이번 달에 찬 월급을 보고 (#373, #379), 오늘 야근을 켜고 끄고, 지난 날의 야근을 적는 창 (#362)
 export function OvertimeDialog({
   setting,
   records,
@@ -38,6 +39,9 @@ export function OvertimeDialog({
   const today = toDateText(now)
   const todayRecord = records.find((record) => record.workDate === today)
   const isWorking = todayRecord?.endTime === null
+  const thisMonthOvertime = records
+    .filter((record) => record.workDate.startsWith(today.slice(0, 7)))
+    .reduce((sum, record) => sum + toOvertime(setting, record, now).amount, 0)
   const todayOvertime = todayRecord && toOvertime(setting, todayRecord, now)
   // [React] useState: 목록에 보일 달, 기록 입력 칸 세 개, 요청 중인지, 실패 문구
   const [month, setMonth] = useState(today.slice(0, 7))
@@ -135,6 +139,11 @@ export function OvertimeDialog({
         오늘 ₩{toEarnedToday(setting, now).toLocaleString('ko-KR')}
         {todayOvertime && todayOvertime.ms > 0 && (
           <> · 야근 ₩{todayOvertime.amount.toLocaleString('ko-KR')}</>
+        )}
+        <br />
+        이번 달 ₩{toEarnedThisMonth(setting, now).toLocaleString('ko-KR')}
+        {thisMonthOvertime > 0 && (
+          <> · 야근 ₩{thisMonthOvertime.toLocaleString('ko-KR')}</>
         )}
       </p>
       <div className={styles.today}>

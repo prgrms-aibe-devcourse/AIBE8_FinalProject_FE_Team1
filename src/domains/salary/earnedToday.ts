@@ -44,14 +44,17 @@ export function isWorkRecordList(value: unknown): value is WorkRecord[] {
 // 지금까지 찬 오늘 월급(원). 야근은 넣지 않는다. 하루 월급(연봉 ÷ 12 ÷ 이번 달 평일 수)이 근무 시간 동안 일정하게 찬다.
 // shortcut: 공휴일도 평일로 계산한다, 공휴일을 빼 달라는 요청이 오면 공휴일 목록을 넣는다
 export function toEarnedToday(setting: SalarySetting, now: Date): number {
-  if (isWeekend(now)) {
-    return 0
-  }
-  const startMs = toTimeMs(now, setting.workStartTime)
-  const endMs = toTimeMs(now, setting.workEndTime)
-  const workedRatio = (now.getTime() - startMs) / (endMs - startMs)
   const dailySalary = setting.annualSalary / 12 / countWeekdays(now)
-  return Math.floor(dailySalary * Math.min(Math.max(workedRatio, 0), 1))
+  return Math.floor(dailySalary * toWorkedRatio(setting, now))
+}
+
+// 이번 달 1일부터 지금까지 찬 월급(원) (#379). 야근은 넣지 않는다. 지난 평일은 하루를 모두 일한 것으로 본다
+export function toEarnedThisMonth(setting: SalarySetting, now: Date): number {
+  const workedDays =
+    countWeekdays(now, now.getDate() - 1) + toWorkedRatio(setting, now)
+  return Math.floor(
+    (setting.annualSalary / 12) * (workedDays / countWeekdays(now)),
+  )
 }
 
 // 하루 기록에서 야근한 시간과 금액(원). 입력한 근무 시간을 벗어난 시간을 시급의 1.5배로 계산한다.
@@ -101,11 +104,24 @@ function toTimeMs(day: Date, time: string): number {
   return new Date(day).setHours(hours, minutes, 0, 0)
 }
 
-function countWeekdays(now: Date): number {
+// 오늘 근무 시간이 지난 비율. 출근 전과 주말은 0이고 퇴근 뒤는 1이다
+function toWorkedRatio(setting: SalarySetting, now: Date): number {
+  if (isWeekend(now)) {
+    return 0
+  }
+  const startMs = toTimeMs(now, setting.workStartTime)
+  const endMs = toTimeMs(now, setting.workEndTime)
+  return Math.min(Math.max((now.getTime() - startMs) / (endMs - startMs), 0), 1)
+}
+
+// now가 있는 달의 1일부터 lastDate일까지 평일 수. lastDate를 넘기지 않으면 그 달 전체를 센다
+function countWeekdays(
+  now: Date,
+  // 다음 달의 0일은 이번 달의 마지막 날이다
+  lastDate = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate(),
+): number {
   const year = now.getFullYear()
   const month = now.getMonth()
-  // 다음 달의 0일은 이번 달의 마지막 날이다
-  const lastDate = new Date(year, month + 1, 0).getDate()
   let count = 0
   for (let date = 1; date <= lastDate; date += 1) {
     if (!isWeekend(new Date(year, month, date))) {
