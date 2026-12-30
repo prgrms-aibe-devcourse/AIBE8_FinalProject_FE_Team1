@@ -22,11 +22,13 @@ const TITLES: Record<ReportTargetType, string> = {
 
 type ReportDialogProps = {
   target: ReportTarget
+  // 신고할 채팅 메시지 (#376). 글과 댓글은 넘기지 않는다
+  message?: { nickname: string; content: string }
   onClose: () => void
 }
 
 // 글이나 댓글이나 채팅 메시지를 신고하는 창 (#320): 이유 고르기 → 접수했다는 안내
-export function ReportDialog({ target, onClose }: ReportDialogProps) {
+export function ReportDialog({ target, message, onClose }: ReportDialogProps) {
   // [React] useState: 고른 이유, 신고를 보냈는지
   const [reason, setReason] = useState<ReportReason>(REPORT_REASONS[0])
   const [isReported, setIsReported] = useState(false)
@@ -54,6 +56,12 @@ export function ReportDialog({ target, onClose }: ReportDialogProps) {
       }}
       onClose={onClose}
     >
+      {message !== undefined && (
+        <blockquote className={styles.quote}>
+          <strong>{message.nickname}</strong>
+          <span className={styles.quoteText}>{message.content}</span>
+        </blockquote>
+      )}
       {/* fieldset·legend: 화면을 읽어 주는 프로그램이 '신고 이유' 묶음이라고 알려 준다 */}
       <fieldset className={styles.reasons}>
         <legend>신고 이유를 골라 주세요.</legend>
