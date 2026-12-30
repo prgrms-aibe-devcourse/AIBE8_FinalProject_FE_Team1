@@ -273,6 +273,12 @@ export function Workbench() {
   // 작은 창 정보 (#143). 열린 탭 목록 밖에 따로 둔다. undefined면 창이 닫혀 있다
   const [gameWindow, setGameWindow] = useState<GameWindowState>()
   const openCommunity = () => editorTabs.openTab(toWebTabId('community'))
+  // community 줄을 누른 횟수. 늘어나면 자유게시판이 글 목록으로 돌아간다
+  const [communityListRequestCount, setCommunityListRequestCount] = useState(0)
+  const openCommunityList = () => {
+    openCommunity()
+    setCommunityListRequestCount((count) => count + 1)
+  }
 
   // Containers 아이콘은 사이드바를 열면서 자유게시판 탭도 연다. 다시 눌러 사이드바를 닫을 때는 탭을 건드리지 않는다
   const selectSideBarView = (view: SideBarView) => {
@@ -565,7 +571,7 @@ export function Workbench() {
                       />
                     }
                     containers={
-                      <ContainersView onOpenCommunity={openCommunity} />
+                      <ContainersView onOpenCommunity={openCommunityList} />
                     }
                   />
                   {/* 사이드바 | 에디터 경계. 오른쪽으로 끌면 사이드바가 넓어진다 */}
@@ -619,6 +625,7 @@ export function Workbench() {
                     <CommunityView
                       memberId={memberId}
                       isAdmin={member?.role === 'ADMIN'}
+                      listRequestCount={communityListRequestCount}
                       onSignInRequired={() => signInFlow.open()}
                       onError={notification.show}
                     />
