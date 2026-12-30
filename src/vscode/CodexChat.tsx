@@ -30,6 +30,8 @@ import { IconButton } from './IconButton'
 import { isAtBottom } from './isAtBottom'
 import { isNearTop } from './isNearTop'
 import { ReportDialog } from './ReportDialog'
+import { isTooLong } from '../domains/chat/messageLength'
+import { MessageInput, MessageLength } from './MessageInput'
 import styles from './CodexChat.module.css'
 
 // 대화 제목과 첫 질문 자리에 보이는 고정 문구. 실제 메시지가 아니다
@@ -510,7 +512,7 @@ function Composer({
   const [isSending, setIsSending] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string>()
   const content = draft.trim()
-  const inputRef = useRef<HTMLInputElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
   // 이 입력창을 눌러 로그인 창을 열었으면 true
   const isSigningInRef = useRef(false)
 
@@ -535,7 +537,7 @@ function Composer({
       handleSignIn()
       return
     }
-    if (content === '' || isSending) {
+    if (content === '' || isTooLong(content) || isSending) {
       return
     }
     setIsSending(true)
@@ -576,7 +578,7 @@ function Composer({
       )}
       {/* readOnly: 로그인하기 전에 글을 못 쓰게 한다.
           disabled와 달리 커서가 남고, 누르거나 Tab으로 들어올 수 있어서 로그인 창을 열 수 있다 */}
-      <input
+      <MessageInput
         ref={inputRef}
         className={styles.input}
         value={draft}
@@ -587,6 +589,7 @@ function Composer({
         onClick={isSignedIn ? undefined : handleSignIn}
         onChange={(event) => setDraft(event.target.value)}
       />
+      <MessageLength content={draft} />
       <div className={styles.composerActions}>
         {/* 실제 Codex 창의 모양만 흉내 낸 아이콘이라 화면 낭독기에서는 숨긴다 */}
         <i className="codicon codicon-add" aria-hidden="true" />
@@ -599,7 +602,10 @@ function Composer({
           className={styles.sendButton}
           aria-label="Send"
           // 로그인하기 전에는 켜 둔다. 보내기 버튼이 꺼져 있으면 입력창에서 Enter를 눌러도 폼이 보내지지 않는다
-          disabled={isSignedIn && (isLocked || isSending || content === '')}
+          disabled={
+            isSignedIn &&
+            (isLocked || isSending || content === '' || isTooLong(content))
+          }
         >
           <i className="codicon codicon-arrow-up" />
         </button>

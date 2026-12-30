@@ -1,3 +1,5 @@
+import { isTooLong } from './messageLength.ts'
+
 // 친구 한 명에게 쓰고 있는 메시지
 export type FriendDraft = {
   content: string
@@ -25,7 +27,9 @@ export function getDraft(
 
 // 빈 메시지는 보내지 않고, 보내는 중에는 같은 메시지를 다시 보내지 않는다
 export function canSend(draft: FriendDraft): boolean {
-  return draft.content.trim() !== '' && !draft.isSending
+  return (
+    draft.content.trim() !== '' && !isTooLong(draft.content) && !draft.isSending
+  )
 }
 
 // 보내지 못한 글(sent)을 입력창에 되돌린다. 보내는 동안 쓴 글(typed)이 있으면 그 앞에 붙인다. CodexChat도 쓴다 (#346)
