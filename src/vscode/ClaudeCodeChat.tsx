@@ -672,6 +672,7 @@ function MessageList({ memberId, messages, errorMessage }: MessageListProps) {
           className={[
             isMine ? styles.mine : styles.theirs,
             isLinked ? styles.linked : '',
+            message.hidden ? styles.hidden : '',
           ].join(' ')}
         >
           {/* [React] 조건 && <태그>: 조건이 참일 때만 그린다 */}

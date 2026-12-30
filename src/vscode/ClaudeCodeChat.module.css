@@ -303,6 +303,12 @@
   bottom: calc(-32px - 0.8em);
 }
 
+/* 관리자가 가린 메시지 */
+.hidden .content {
+  color: var(--vscode-descriptionForeground);
+  font-style: italic;
+}
+
 .screenReaderOnly {
   position: absolute;
   width: 1px;

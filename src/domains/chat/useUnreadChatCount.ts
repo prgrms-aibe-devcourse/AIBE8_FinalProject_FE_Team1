@@ -21,11 +21,17 @@ export function useUnreadChatCount(isChatOpen: boolean): number {
             ? { seenId: latest.items.at(-1)?.id ?? 0, messages: [] }
             : addUnreadMessages(current, latest.items),
         ),
-      // 처음 조회보다 먼저 온 메시지면 그 앞까지 본 것으로 여긴다
       onMessage: (message) =>
-        setUnread((current = { seenId: message.id - 1, messages: [] }) =>
-          addUnreadMessages(current, [message]),
-        ),
+        setUnread((current) => {
+          // 처음 조회보다 먼저 온 메시지면 그 앞까지 본 것으로 여긴다. 가려진 메시지는 새 메시지가 아니라서 조회를 기다린다
+          if (current === undefined && message.hidden) {
+            return undefined
+          }
+          return addUnreadMessages(
+            current ?? { seenId: message.id - 1, messages: [] },
+            [message],
+          )
+        }),
       // 배지는 덧붙이는 표시라서 실패해도 알리지 않는다. connectChat이 다시 연결하면서 또 조회한다
       onLoadError: () => undefined,
     })
