@@ -5,6 +5,7 @@ import { ClaudeCodeIcon } from './icons/ClaudeCodeIcon'
 import { useShortcutFormatter } from './usePlatform'
 import type { WorkbenchState } from './useWorkbench'
 import type { SideBarView } from './useWorkbenchLayout'
+import { SalaryStatus } from './SalaryStatus'
 import styles from './ActivityBar.module.css'
 
 type ActivityBarProps = {
@@ -119,6 +120,10 @@ export function ActivityBar({ workbench }: ActivityBarProps) {
           </span>
         </ActivityItem>
         {renderViewItem(CONTAINERS_ITEM)}
+        <SalaryStatus
+          authState={workbench.auth.authState}
+          className={styles.item}
+        />
       </div>
       <div className={styles.items}>
         <ActivityItem

@@ -1,28 +1,25 @@
-import { useEffect, useState } from 'react'
-import type { SalarySetting, WorkRecord } from '../api/salary'
+import { useState } from 'react'
 import type { AuthState } from '../domains/member/useAuth'
-import {
-  toDateText,
-  toEarnedToday,
-  toOvertime,
-} from '../domains/salary/earnedToday'
 import { useSalary } from '../domains/salary/useSalary'
 import { useWorkRecords } from '../domains/salary/useWorkRecords'
+import { Dialog } from './Dialog'
 import { OvertimeDialog } from './OvertimeDialog'
 import { SalaryDialog } from './SalaryDialog'
-import styles from './SalaryStatus.module.css'
+
+// 옆자리에서 봐도 월급인지 모르게 붙인 이름 (#373)
+const LABEL = 'Time Tracker'
 
 type SalaryStatusProps = {
   authState: AuthState
-  // 상태 표시줄 버튼 모양. VSCode와 IntelliJ가 다르다
+  // 왼쪽 아이콘 줄의 버튼 모양. VSCode와 IntelliJ가 다르다
   className: string
 }
 
-// 맨 아래 상태 표시줄의 오늘 찬 월급 (SAL-01, #359). 누르면 연봉과 근무 시간을 입력한다
+// 왼쪽 아이콘 줄의 시계 (SAL-01, #373). 누르면 월급 현황 창이나 연봉 입력 창이 열린다
 export function SalaryStatus({ authState, className }: SalaryStatusProps) {
   // 로그인했는지 알기 전에는 어디에 저장된 연봉을 보여 줄지 모른다
   if (authState.status === 'checking') {
-    return null
+    return <ClockButton className={className} />
   }
   const memberId =
     authState.status === 'signedIn' ? authState.member.id : undefined
@@ -36,6 +33,25 @@ export function SalaryStatus({ authState, className }: SalaryStatusProps) {
   )
 }
 
+type ClockButtonProps = {
+  className: string
+  onClick?: () => void
+}
+
+function ClockButton({ className, onClick }: ClockButtonProps) {
+  return (
+    <button
+      type="button"
+      className={className}
+      title={LABEL}
+      aria-label={LABEL}
+      onClick={onClick}
+    >
+      <i className="codicon codicon-clockface" />
+    </button>
+  )
+}
+
 type SalaryButtonProps = {
   isSignedIn: boolean
   className: string
@@ -44,59 +60,48 @@ type SalaryButtonProps = {
 function SalaryButton({ isSignedIn, className }: SalaryButtonProps) {
   const salary = useSalary(isSignedIn)
   const work = useWorkRecords(isSignedIn)
-  const [openDialog, setOpenDialog] = useState<'salary' | 'overtime'>()
+  const [openDialog, setOpenDialog] = useState<
+    'salary' | 'overtime' | 'loadFailed'
+  >()
   const { setting } = salary
-  const now = useNow(setting !== undefined)
-
-  // 받지 못했는데 입력 창을 열면 저장해 둔 값이 없는 것처럼 보이므로 다시 받기만 한다
-  if (salary.loadStatus === 'failed' || work.loadStatus === 'failed') {
-    return (
-      <button
-        type="button"
-        className={className}
-        title="월급 정보를 불러오지 못했습니다. 누르면 다시 불러옵니다"
-        onClick={() => {
-          void salary.reload()
-          void work.reload()
-        }}
-      >
-        Salary: Retry
-      </button>
-    )
-  }
-  if (salary.loadStatus === 'loading' || work.loadStatus === 'loading') {
-    return null
-  }
-
-  const today = toDateText(now)
-  const todayRecord = work.records.find((record) => record.workDate === today)
+  const loadStatuses = [salary.loadStatus, work.loadStatus]
   const closeDialog = () => setOpenDialog(undefined)
+
+  const open = () => {
+    // 받지 못했는데 입력 창을 열면 저장해 둔 값이 없는 것처럼 보이므로 다시 불러오게 한다
+    if (loadStatuses.includes('failed')) {
+      setOpenDialog('loadFailed')
+    } else if (!loadStatuses.includes('loading')) {
+      setOpenDialog(setting ? 'overtime' : 'salary')
+    }
+  }
+
+  const retry = () => {
+    closeDialog()
+    void salary.reload()
+    void work.reload()
+  }
 
   return (
     <>
-      <button
-        type="button"
-        className={className}
-        title={
-          setting
-            ? '오늘 찬 월급입니다. 누르면 야근을 기록하거나 연봉을 바꿉니다'
-            : '연봉을 넣으면 오늘 찬 월급이 보입니다'
-        }
-        onClick={() => setOpenDialog(setting ? 'overtime' : 'salary')}
-      >
-        {setting ? (
-          <span className={styles.amount}>
-            {toStatusText(setting, todayRecord, now)}
-          </span>
-        ) : (
-          'Salary'
-        )}
-      </button>
+      <ClockButton className={className} onClick={open} />
+      {openDialog === 'loadFailed' && (
+        <Dialog
+          icon="warning"
+          title="불러오지 못했습니다"
+          buttons={[
+            { label: '다시 불러오기', onClick: retry },
+            { label: '닫기', onClick: closeDialog },
+          ]}
+          onClose={closeDialog}
+        >
+          잠시 뒤에 다시 시도해 주세요.
+        </Dialog>
+      )}
       {openDialog === 'overtime' && setting && (
         <OvertimeDialog
           setting={setting}
           records={work.records}
-          now={now}
           onLoadMonth={work.loadMonth}
           onSave={work.save}
           onRemove={work.remove}
@@ -115,33 +120,4 @@ function SalaryButton({ isSignedIn, className }: SalaryButtonProps) {
       )}
     </>
   )
-}
-
-// 연봉에서 나온 금액과 야근 금액은 더하지 않고 나눠서 보여 준다
-function toStatusText(
-  setting: SalarySetting,
-  todayRecord: WorkRecord | undefined,
-  now: Date,
-): string {
-  const base = `Today: ₩${toEarnedToday(setting, now).toLocaleString('ko-KR')}`
-  const overtime = todayRecord && toOvertime(setting, todayRecord, now)
-  return overtime?.ms
-    ? `${base} + OT ₩${overtime.amount.toLocaleString('ko-KR')}`
-    : base
-}
-
-// 지금 시각. isTicking이면 1초마다 바뀐다
-function useNow(isTicking: boolean): Date {
-  const [now, setNow] = useState(() => new Date())
-
-  // [React] useEffect: 연봉이 있는 동안 1초마다 지금 시각을 바꾼다. 없어지면 멈춘다
-  useEffect(() => {
-    if (!isTicking) {
-      return
-    }
-    const timer = setInterval(() => setNow(new Date()), 1000)
-    return () => clearInterval(timer)
-  }, [isTicking])
-
-  return now
 }
