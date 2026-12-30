@@ -1,4 +1,6 @@
 import type { ReactElement } from 'react'
+import { countUnreadMessages } from '../domains/chat/chatPartners'
+import { useChatRooms } from '../domains/chat/useChatRooms'
 import { ClaudeCodeIcon } from './icons/ClaudeCodeIcon'
 import { CodexIcon } from './icons/CodexIcon'
 import { ClaudeCodeChat } from './ClaudeCodeChat'
@@ -65,6 +67,8 @@ export function SecondarySideBar({
 }: SecondarySideBarProps) {
   // 단축키를 지금 OS 모양(⌥⌘B / Ctrl+Alt+B)으로 바꿔 주는 함수
   const shortcut = useShortcutFormatter()
+  // 1:1 대화방 목록. 어느 탭을 보고 있어도 배지를 그려야 해서 여기서 받아 ClaudeCodeChat에 넘긴다 (#328)
+  const chatRooms = useChatRooms(memberId, activeTab === 'claude-code')
 
   return (
     <aside className={styles.secondarySideBar} style={{ width }}>
@@ -82,9 +86,13 @@ export function SecondarySideBar({
               {agentTab.icon}
               {agentTab.label}
               {/* 0이면 CountBadge가 아무것도 그리지 않는다 */}
-              {agentTab.tab === 'codex' && (
-                <CountBadge count={unreadChatCount} />
-              )}
+              <CountBadge
+                count={
+                  agentTab.tab === 'codex'
+                    ? unreadChatCount
+                    : countUnreadMessages(chatRooms.rooms)
+                }
+              />
             </button>
           ))}
         </div>
@@ -112,7 +120,11 @@ export function SecondarySideBar({
           onOpenShortcuts={onOpenShortcuts}
         />
       ) : (
-        <ClaudeCodeChat memberId={memberId} onSignIn={onSignIn} />
+        <ClaudeCodeChat
+          memberId={memberId}
+          chatRooms={chatRooms}
+          onSignIn={onSignIn}
+        />
       )}
     </aside>
   )
