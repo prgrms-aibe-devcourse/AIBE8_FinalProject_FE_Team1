@@ -4,6 +4,7 @@ import {
   canSend,
   changeDraft,
   getDraft,
+  restoreUnsent,
   type FriendDraft,
   type FriendDrafts,
 } from './friendDrafts'
@@ -14,7 +15,7 @@ import { toSuspendedUntil } from './useChatSanction'
 // onSend는 메시지를 서버에 보내는 함수다. 실패하면 에러를 던져야 한다
 // - draft: 고른 친구에게 쓰던 글과 보내는 상태
 // - changeContent: 고른 친구에게 쓰는 글을 바꾼다
-// - send: 고른 친구에게 쓴 글을 보낸다. 성공하면 글을 비우고, 실패하면 글을 남기고 이유를 draft에 넣는다
+// - send: 고른 친구에게 쓴 글을 보낸다. 입력창은 바로 비우고, 실패하면 글을 되돌리고 이유를 draft에 넣는다
 export function useFriendDrafts(
   friendId: number | undefined,
   onSend: (friendId: number, content: string) => Promise<void>,
@@ -38,19 +39,24 @@ export function useFriendDrafts(
     if (friendId === undefined || !canSend(draft)) {
       return
     }
-    change(friendId, { isSending: true, errorMessage: undefined })
+    const content = draft.content.trim()
+    // 보내는 동안에도 이어서 쓸 수 있게 먼저 비운다 (#346)
+    change(friendId, { content: '', isSending: true, errorMessage: undefined })
     try {
-      await onSend(friendId, draft.content.trim())
-      change(friendId, { content: '', isSending: false })
+      await onSend(friendId, content)
+      change(friendId, { isSending: false })
     } catch (error) {
-      change(friendId, {
-        isSending: false,
-        // 금지 때문이면 입력창 위에 따로 안내가 보인다
-        errorMessage:
-          toSuspendedUntil(error) === undefined
-            ? toErrorMessage(error)
-            : undefined,
-      })
+      setDrafts((current) =>
+        changeDraft(current, friendId, {
+          content: restoreUnsent(content, getDraft(current, friendId).content),
+          isSending: false,
+          // 금지 때문이면 입력창 위에 따로 안내가 보인다
+          errorMessage:
+            toSuspendedUntil(error) === undefined
+              ? toErrorMessage(error)
+              : undefined,
+        }),
+      )
     }
   }
 
