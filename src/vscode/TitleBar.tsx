@@ -13,7 +13,7 @@ type TitleBarProps = {
   isSideBarVisible: boolean
   isPanelVisible: boolean
   isSecondarySideBarVisible: boolean
-  // Codex 탭을 보고 있지 않을 때 온 메시지 개수
+  // 전체 채팅과 1:1 채팅에서 안 읽은 메시지 개수를 더한 값
   unreadChatCount: number
   onToggleSideBar: () => void
   onTogglePanel: () => void
@@ -51,7 +51,7 @@ export function TitleBar({
   onResetLayout,
   menuActions,
 }: TitleBarProps) {
-  // AI agent 창이 열려 있으면 Codex 탭에 배지가 보이므로 여는 버튼에는 닫혀 있을 때만 보인다
+  // AI agent 창이 열려 있으면 탭마다 배지가 보이므로 여는 버튼에는 닫혀 있을 때만 보인다
   const badgeCount = isSecondarySideBarVisible ? 0 : unreadChatCount
   // [React] 직접 만든 훅으로 Workbench가 정해 둔 OS를 꺼낸다 (usePlatform.ts 참고)
   const platform = usePlatform()

@@ -46,6 +46,7 @@ export function Workbench({ workbench }: WorkbenchProps) {
     isPanelMaximized,
     secondarySideBarWidth,
     unreadChatCount,
+    unreadFriendChatCount,
     workspaceLayout,
     terminalFileSystem,
     editorTabs,
@@ -93,7 +94,7 @@ export function Workbench({ workbench }: WorkbenchProps) {
               isSideBarVisible={layout.isSideBarVisible}
               isPanelVisible={layout.isPanelVisible}
               isSecondarySideBarVisible={layout.isSecondarySideBarVisible}
-              unreadChatCount={unreadChatCount}
+              unreadChatCount={unreadChatCount + unreadFriendChatCount}
               onToggleSideBar={layout.toggleSideBar}
               onTogglePanel={layout.togglePanel}
               onToggleSecondarySideBar={layout.toggleSecondarySideBar}

@@ -28,6 +28,8 @@ import { useNewsCategories } from '../domains/news/useNewsCategories'
 import { useSubscribedNews } from '../domains/news/useSubscribedNews'
 import { useKeywordFile } from '../domains/news/useKeywordFile'
 import { useNotification } from './useNotification'
+import { countUnreadMessages } from '../domains/chat/chatPartners'
+import { useChatRooms } from '../domains/chat/useChatRooms'
 import { useUnreadChatCount } from '../domains/chat/useUnreadChatCount'
 import { useAuth } from '../domains/member/useAuth'
 import { useSignInFlow } from '../domains/member/useSignInFlow'
@@ -230,6 +232,12 @@ export function useWorkbench() {
   const unreadChatCount = useUnreadChatCount(
     layout.isSecondarySideBarVisible && agentTab === 'codex',
   )
+  // 1:1 대화방 목록. AI agent 창을 닫아도 배지를 그려야 해서 창 밖인 여기서 받는다 (#348)
+  const chatRooms = useChatRooms(
+    memberId,
+    layout.isSecondarySideBarVisible && agentTab === 'claude-code',
+  )
+  const unreadFriendChatCount = countUnreadMessages(chatRooms.rooms)
   const [searchReveal, setSearchReveal] = useState<SearchReveal>()
   // 채용공고 필터 (#229). 여기서 들고 있어서 다른 채용공고 파일(다른 직무)로 가도 고른 칩이 남는다
   const [jobFilter, setJobFilter] = useState<JobFilter>(EMPTY_JOB_FILTER)
@@ -677,6 +685,8 @@ export function useWorkbench() {
     agentTab,
     setAgentTab,
     unreadChatCount,
+    chatRooms,
+    unreadFriendChatCount,
     openAgent,
     toggleClaudeCode,
 
