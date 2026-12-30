@@ -67,6 +67,8 @@
 .failedMessages li {
   position: relative;
   margin-bottom: 8px;
+  /* 메시지 안의 줄바꿈을 그대로 보여 준다 */
+  white-space: pre-wrap;
   /* 한국어는 띄어쓰기에서 줄을 바꾸고, 창보다 긴 주소만 중간에서 끊는다 */
   word-break: keep-all;
   overflow-wrap: anywhere;
@@ -204,8 +206,14 @@
   align-items: center;
   gap: 4px;
   margin: 8px 16px 0;
-  color: var(--vscode-errorForeground);
+  color: var(--vscode-descriptionForeground);
   font-size: 11px;
+}
+
+/* 옆자리에서 눈에 띄지 않게 버튼도 안내와 같은 회색으로 둔다 */
+.connectionLost button {
+  color: inherit;
+  text-decoration: underline;
 }
 
 .connectionLost :global(.codicon) {

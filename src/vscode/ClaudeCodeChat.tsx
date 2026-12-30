@@ -33,6 +33,7 @@ import { ClaudeCodeIcon } from './icons/ClaudeCodeIcon'
 import { isAtBottom } from './isAtBottom'
 import { isNearTop } from './isNearTop'
 import { ReportDialog } from './ReportDialog'
+import { MessageInput, MessageLength } from './MessageInput'
 import styles from './ClaudeCodeChat.module.css'
 
 type ClaudeCodeChatProps = {
@@ -119,7 +120,7 @@ function Composer({
       )}
       <div className={styles.inputRow}>
         {/* [React] value + onChange: 입력창의 글을 state에 두고, 글자를 칠 때마다 state를 바꿔 다시 그린다 */}
-        <input
+        <MessageInput
           className={styles.input}
           value={draft.content}
           placeholder="Ask a question or type / for commands"
@@ -129,6 +130,7 @@ function Composer({
         />
         <i className="codicon codicon-mic" aria-hidden="true" />
       </div>
+      <MessageLength content={draft.content} />
       <div className={styles.composerActions}>
         <i className="codicon codicon-add" aria-hidden="true" />
         <span className={styles.slash} aria-hidden="true">
