@@ -1,6 +1,8 @@
-import type { SalarySetting } from '../../api/salary'
+import type { SalarySetting, WorkRecord } from '../../api/salary'
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/
+const DATE_PATTERN = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
+const OVERTIME_RATE = 1.5
 
 // 브라우저에 저장된 값이 월급을 계산할 수 있는 값인지 확인한다
 export function isSalarySetting(value: unknown): value is SalarySetting {
@@ -22,7 +24,24 @@ export function isSalarySetting(value: unknown): value is SalarySetting {
   )
 }
 
-// 지금까지 찬 오늘 월급(원). 하루 월급(연봉 ÷ 12 ÷ 이번 달 평일 수)이 근무 시간 동안 일정하게 찬다.
+// 브라우저에 저장된 근무 기록이 쓸 수 있는 값인지 확인한다
+export function isWorkRecordList(value: unknown): value is WorkRecord[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (item: Partial<WorkRecord> | null) =>
+        typeof item?.workDate === 'string' &&
+        DATE_PATTERN.test(item.workDate) &&
+        typeof item.startTime === 'string' &&
+        TIME_PATTERN.test(item.startTime) &&
+        (item.endTime === null ||
+          (typeof item.endTime === 'string' &&
+            TIME_PATTERN.test(item.endTime))),
+    )
+  )
+}
+
+// 지금까지 찬 오늘 월급(원). 야근은 넣지 않는다. 하루 월급(연봉 ÷ 12 ÷ 이번 달 평일 수)이 근무 시간 동안 일정하게 찬다.
 // shortcut: 공휴일도 평일로 계산한다, 공휴일을 빼 달라는 요청이 오면 공휴일 목록을 넣는다
 export function toEarnedToday(setting: SalarySetting, now: Date): number {
   if (isWeekend(now)) {
@@ -35,7 +54,45 @@ export function toEarnedToday(setting: SalarySetting, now: Date): number {
   return Math.floor(dailySalary * Math.min(Math.max(workedRatio, 0), 1))
 }
 
-function isWeekend(date: Date): boolean {
+// 하루 기록에서 야근한 시간과 금액(원). 입력한 근무 시간을 벗어난 시간을 시급의 1.5배로 계산한다.
+// 퇴근을 적지 않았으면 지금까지 일한 것으로 보고, 지난 날이면 자정까지로 본다. 주말은 0이다
+export function toOvertime(
+  setting: SalarySetting,
+  record: WorkRecord,
+  now: Date,
+): { ms: number; amount: number } {
+  const day = parseDate(record.workDate)
+  if (isWeekend(day)) {
+    return { ms: 0, amount: 0 }
+  }
+  const baseStartMs = toTimeMs(day, setting.workStartTime)
+  const baseEndMs = toTimeMs(day, setting.workEndTime)
+  const startMs = toTimeMs(day, record.startTime)
+  const endMs =
+    record.endTime === null
+      ? Math.min(new Date(day).setHours(24, 0, 0, 0), now.getTime())
+      : toTimeMs(day, record.endTime)
+  const earlyMs = Math.max(Math.min(endMs, baseStartMs) - startMs, 0)
+  const lateMs = Math.max(endMs - Math.max(startMs, baseEndMs), 0)
+  const ms = earlyMs + lateMs
+  const salaryPerMs =
+    setting.annualSalary / 12 / countWeekdays(day) / (baseEndMs - baseStartMs)
+  return { ms, amount: Math.floor(salaryPerMs * OVERTIME_RATE * ms) }
+}
+
+// 내 컴퓨터 시각으로 '2026-12-31' 모양의 날짜를 만든다
+export function toDateText(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${date.getFullYear()}-${month}-${day}`
+}
+
+export function parseDate(dateText: string): Date {
+  const [year, month, date] = dateText.split('-').map(Number)
+  return new Date(year, month - 1, date)
+}
+
+export function isWeekend(date: Date): boolean {
   return date.getDay() === 0 || date.getDay() === 6
 }
 

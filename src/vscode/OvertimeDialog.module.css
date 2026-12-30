@@ -1,0 +1,94 @@
+.today,
+.month,
+.record {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.today {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--vscode-menu-border);
+  border-bottom: 1px solid var(--vscode-menu-border);
+}
+
+.form label {
+  display: grid;
+  gap: 4px;
+}
+
+.form input {
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--vscode-input-border);
+  border-radius: 2px;
+  background: var(--vscode-input-background);
+  color: var(--vscode-input-foreground);
+  font: inherit;
+}
+
+.button {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--vscode-menu-border);
+  border-radius: 2px;
+  background: var(--vscode-button-secondaryBackground);
+  color: var(--vscode-foreground);
+  font: inherit;
+  cursor: pointer;
+}
+
+.button:hover:enabled {
+  background: var(--vscode-button-secondaryHoverBackground);
+}
+
+.button:disabled,
+.linkButton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.month {
+  justify-content: center;
+  margin: 12px 0 4px;
+}
+
+.records {
+  max-height: 150px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.record {
+  padding: 2px 0;
+}
+
+/* 날짜와 시각이 남는 자리를 차지해서 금액과 버튼이 오른쪽에 붙는다 */
+.recordTime {
+  flex: 1;
+}
+
+.linkButton {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--vscode-textLink-foreground);
+  font: inherit;
+  cursor: pointer;
+}
+
+.errorText {
+  color: var(--vscode-errorForeground);
+}
