@@ -1,3 +1,5 @@
+import { countUnreadMessages } from '../domains/chat/chatPartners'
+import { useChatRooms } from '../domains/chat/useChatRooms'
 import { AgentChat } from './AgentChat'
 import { AGENT_TABS } from './agentTabs'
 import { CountBadge } from './CountBadge'
@@ -15,6 +17,11 @@ type SecondarySideBarProps = {
 export function SecondarySideBar({ workbench }: SecondarySideBarProps) {
   // 단축키를 지금 OS 모양(⌥⌘B / Ctrl+Alt+B)으로 바꿔 주는 함수
   const shortcut = useShortcutFormatter()
+  // 1:1 대화방 목록. 어느 탭을 보고 있어도 배지를 그려야 해서 여기서 받아 AgentChat에 넘긴다 (#328)
+  const chatRooms = useChatRooms(
+    workbench.member?.id,
+    workbench.agentTab === 'claude-code',
+  )
 
   return (
     <aside
@@ -36,10 +43,14 @@ export function SecondarySideBar({ workbench }: SecondarySideBarProps) {
             >
               {agentTab.icon}
               {agentTab.label}
-              {/* Codex 탭을 보고 있지 않을 때 온 메시지 개수. 0이면 CountBadge가 아무것도 그리지 않는다 */}
-              {agentTab.tab === 'codex' && (
-                <CountBadge count={workbench.unreadChatCount} />
-              )}
+              {/* 0이면 CountBadge가 아무것도 그리지 않는다 */}
+              <CountBadge
+                count={
+                  agentTab.tab === 'codex'
+                    ? workbench.unreadChatCount
+                    : countUnreadMessages(chatRooms.rooms)
+                }
+              />
             </button>
           ))}
         </div>
@@ -56,7 +67,7 @@ export function SecondarySideBar({ workbench }: SecondarySideBarProps) {
         />
       </div>
 
-      <AgentChat workbench={workbench} />
+      <AgentChat workbench={workbench} chatRooms={chatRooms} />
     </aside>
   )
 }

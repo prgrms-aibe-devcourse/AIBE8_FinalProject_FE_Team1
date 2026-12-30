@@ -11,6 +11,8 @@ import {
   type PostSummary,
 } from '../api/community'
 import { formatPostTime } from '../domains/community/postTime'
+import { toSanctionMessage } from '../domains/community/reportText'
+import { useMySanction } from '../domains/community/useMySanction'
 import { useNotices } from '../domains/community/useNotices'
 import { usePost } from '../domains/community/usePost'
 import { usePosts } from '../domains/community/usePosts'
@@ -20,21 +22,26 @@ import { IconButton } from './IconButton'
 import { PostComments } from './PostComments'
 import { PostForm } from './PostForm'
 import { PostImages } from './PostImages'
+import { ReportDialog } from './ReportDialog'
+import { ReportList } from './ReportList'
 import styles from './CommunityView.module.css'
 
-// 게시판 탭에 지금 보이는 화면: 글 목록 | 글 | 새 글 쓰기 | 글 고치기
+// 게시판 탭에 지금 보이는 화면: 글 목록 | 글 | 새 글 쓰기 | 글 고치기 | 신고 목록(관리자)
 type Page =
   | { kind: 'list' }
   | { kind: 'post'; postId: number }
   | { kind: 'new' }
   | { kind: 'edit'; post: Post }
+  | { kind: 'reports' }
 
 // [React] props: 부모(Workbench)가 넘겨주는 값
 type CommunityViewProps = {
   // 로그인한 회원 번호. 로그인하지 않았으면 undefined
   memberId: number | undefined
-  // 관리자면 공지 고정과 다른 회원의 글·댓글 지우기 버튼이 보인다
+  // 관리자면 공지 고정과 다른 회원의 글·댓글 지우기, 신고 목록 버튼이 보인다
   isAdmin: boolean
+  // Containers의 community를 누른 횟수. 늘어나면 보던 글을 닫고 글 목록을 보여 준다
+  listRequestCount: number
   // 로그인해야 하는 버튼을 누르면 로그인 선택창을 연다
   onSignInRequired: () => void
   // 실패한 이유를 오른쪽 아래 알림 창에 띄운다
@@ -46,6 +53,7 @@ type CommunityViewProps = {
 export function CommunityView({
   memberId,
   isAdmin,
+  listRequestCount,
   onSignInRequired,
   onError,
 }: CommunityViewProps) {
@@ -54,14 +62,31 @@ export function CommunityView({
   // 새로고침을 누른 횟수. 늘어나면 목록이나 글을 다시 받는다
   const [listReloadCount, setListReloadCount] = useState(0)
   const [postReloadCount, setPostReloadCount] = useState(0)
+  const [reportReloadCount, setReportReloadCount] = useState(0)
   // 열어 본 글의 최신 내용 (글 번호 → 글). 목록으로 돌아왔을 때 목록을 다시 받지 않고도 바뀐 제목과 숫자를 보여 준다
   const [viewedPosts, setViewedPosts] = useState<Record<number, Post>>({})
+
+  // 앞서 처리한 listRequestCount. 값이 달라졌으면 community를 새로 누른 것이다
+  const [previousListRequestCount, setPreviousListRequestCount] =
+    useState(listRequestCount)
+  // 내 제재 상태. 다른 화면으로 갈 때마다 다시 받아서, 그사이 받은 제재나 풀린 정지를 반영한다
+  const sanction = useMySanction(memberId, `${toPath(page)}/${postReloadCount}`)
+  const sanctionMessage = sanction && toSanctionMessage(sanction)
+  const isSuspended = sanction !== undefined && sanction.suspendedUntil !== null
 
   const openList = () => setPage({ kind: 'list' })
   const openPost = (postId: number) => setPage({ kind: 'post', postId })
   const reloadList = () => {
     setViewedPosts({})
     setListReloadCount((count) => count + 1)
+  }
+
+  // 글을 쓰거나 고치는 중에는 쓰던 글이 지워지지 않게 그대로 둔다
+  if (previousListRequestCount !== listRequestCount) {
+    setPreviousListRequestCount(listRequestCount)
+    if (page.kind === 'post' || page.kind === 'reports') {
+      openList()
+    }
   }
 
   // 고치던 중이면 그 글로, 아니면 목록으로 돌아간다
@@ -77,6 +102,8 @@ export function CommunityView({
   const reload = () => {
     if (page.kind === 'post') {
       setPostReloadCount((count) => count + 1)
+    } else if (page.kind === 'reports') {
+      setReportReloadCount((count) => count + 1)
     } else if (page.kind === 'list') {
       reloadList()
     }
@@ -116,6 +143,9 @@ export function CommunityView({
           memberId={memberId}
           onSelectPost={openPost}
           onWritePost={writePost}
+          onOpenReports={
+            isAdmin ? () => setPage({ kind: 'reports' }) : undefined
+          }
           viewedPosts={viewedPosts}
         />
       </div>
@@ -127,6 +157,8 @@ export function CommunityView({
             reloadCount={postReloadCount}
             memberId={memberId}
             isAdmin={isAdmin}
+            sanctionMessage={sanctionMessage}
+            isSuspended={isSuspended}
             onBack={openList}
             onSignInRequired={onSignInRequired}
             onError={onError}
@@ -150,11 +182,35 @@ export function CommunityView({
             <h1 className={styles.formTitle}>
               {page.kind === 'new' ? 'New Issue' : 'Edit Issue'}
             </h1>
-            <PostForm
-              post={page.kind === 'edit' ? page.post : undefined}
-              onSaved={showSavedPost}
-              onCancel={goBack}
-              onSignInRequired={onSignInRequired}
+            {sanctionMessage && (
+              <p className={styles.message} role="status">
+                {sanctionMessage}
+              </p>
+            )}
+            {/* 정지 중이면 쓰는 칸을 보여 주지 않는다 */}
+            {!isSuspended && (
+              <PostForm
+                post={page.kind === 'edit' ? page.post : undefined}
+                onSaved={showSavedPost}
+                onCancel={goBack}
+                onSignInRequired={onSignInRequired}
+              />
+            )}
+          </div>
+        </div>
+      )}
+      {page.kind === 'reports' && isAdmin && (
+        <div className={styles.page}>
+          <div className={styles.content}>
+            <Breadcrumb current="Reports" onBack={openList} />
+            <ReportList
+              reloadCount={reportReloadCount}
+              onHandled={() => {
+                // 같은 사람이 다음에 받을 제재가 달라지므로 신고 목록도 다시 받는다
+                setReportReloadCount((count) => count + 1)
+                reloadList()
+              }}
+              onError={onError}
             />
           </div>
         </div>
@@ -174,6 +230,8 @@ function toPath(page: Page): string {
       return 'community/new'
     case 'edit':
       return `community/${page.post.postId}/edit`
+    case 'reports':
+      return 'community/reports'
   }
 }
 
@@ -201,6 +259,8 @@ type PostListProps = {
   viewedPosts: Record<number, Post>
   onSelectPost: (postId: number) => void
   onWritePost: () => void
+  // 신고 목록을 연다. 관리자가 아니면 undefined라서 버튼이 보이지 않는다
+  onOpenReports: (() => void) | undefined
 }
 
 // 글 목록: 제목과 New Issue 버튼 | 검색창 | 고정한 공지 | 글 줄들 | Load more
@@ -210,6 +270,7 @@ function PostList({
   viewedPosts,
   onSelectPost,
   onWritePost,
+  onOpenReports,
 }: PostListProps) {
   // 입력 중인 글자(input)와 실제로 검색한 말(keyword). Enter를 눌러야 검색한다
   const [input, setInput] = useState('')
@@ -240,13 +301,24 @@ function PostList({
     <div className={styles.content}>
       <div className={styles.listHeader}>
         <h1 className={styles.listTitle}>Issues</h1>
-        <button
-          type="button"
-          className={styles.primaryButton}
-          onClick={onWritePost}
-        >
-          New Issue
-        </button>
+        <span className={styles.postButtons}>
+          {onOpenReports && (
+            <button
+              type="button"
+              className={styles.button}
+              onClick={onOpenReports}
+            >
+              Reports
+            </button>
+          )}
+          <button
+            type="button"
+            className={styles.primaryButton}
+            onClick={onWritePost}
+          >
+            New Issue
+          </button>
+        </span>
       </div>
       <form className={styles.searchBox} onSubmit={search}>
         <i className="codicon codicon-search" />
@@ -372,6 +444,9 @@ type PostDetailProps = {
   reloadCount: number
   memberId: number | undefined
   isAdmin: boolean
+  // 댓글 쓰는 칸 위에 보일 제재 안내와, 글쓰기가 정지됐는지
+  sanctionMessage: string | undefined
+  isSuspended: boolean
   onBack: () => void
   onSignInRequired: () => void
   onError: (message: string) => void
@@ -384,12 +459,14 @@ type PostDetailProps = {
   onDeleted: () => void
 }
 
-// 글 하나: 목록으로 가는 줄 | 제목 | 글쓴이와 숫자, 내 글이면 Edit·Delete, 관리자면 Pin·Delete | 본문 | 출처 링크 | 사진 | 좋아요 | 댓글
+// 글 하나: 목록으로 가는 줄 | 제목 | 글쓴이와 숫자, 내 글이면 Edit·Delete, 관리자면 Pin·Delete, 남의 글이면 Report | 본문 | 출처 링크 | 사진 | 좋아요 | 댓글
 function PostDetail({
   postId,
   reloadCount,
   memberId,
   isAdmin,
+  sanctionMessage,
+  isSuspended,
   onBack,
   onSignInRequired,
   onError,
@@ -405,6 +482,7 @@ function PostDetail({
   )
   // 지우기 전에 한 번 더 묻는 창이 열려 있는지
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
+  const [isReportDialogOpen, setIsReportDialogOpen] = useState(false)
   // 좋아요 요청을 보내는 중인지. 빨리 두 번 눌러 응답이 뒤바뀌는 것을 막는다
   const [isLiking, setIsLiking] = useState(false)
 
@@ -477,7 +555,7 @@ function PostDetail({
             <span className={styles.stats}>
               <Stat icon="eye" label="Views" count={post.viewCount} />
             </span>
-            {(post.isMine || isAdmin) && (
+            {(post.isMine || isAdmin || !post.isNotice) && (
               <span className={styles.postButtons}>
                 {isAdmin && (
                   <button
@@ -497,13 +575,29 @@ function PostDetail({
                     Edit
                   </button>
                 )}
-                <button
-                  type="button"
-                  className={styles.button}
-                  onClick={() => setIsDeleteDialogOpen(true)}
-                >
-                  Delete
-                </button>
+                {(post.isMine || isAdmin) && (
+                  <button
+                    type="button"
+                    className={styles.button}
+                    onClick={() => setIsDeleteDialogOpen(true)}
+                  >
+                    Delete
+                  </button>
+                )}
+                {/* 내 글과 공지는 신고할 수 없다 */}
+                {!post.isMine && !post.isNotice && (
+                  <button
+                    type="button"
+                    className={styles.button}
+                    onClick={
+                      memberId === undefined
+                        ? onSignInRequired
+                        : () => setIsReportDialogOpen(true)
+                    }
+                  >
+                    Report
+                  </button>
+                )}
               </span>
             )}
           </div>
@@ -541,6 +635,8 @@ function PostDetail({
             reloadCount={reloadCount}
             memberId={memberId}
             isAdmin={isAdmin}
+            sanctionMessage={sanctionMessage}
+            isSuspended={isSuspended}
             onCountChange={(difference) =>
               changePost((current) => ({
                 ...current,
@@ -550,6 +646,12 @@ function PostDetail({
             onSignInRequired={onSignInRequired}
           />
         </article>
+      )}
+      {isReportDialogOpen && (
+        <ReportDialog
+          target={{ targetType: 'POST', targetId: postId }}
+          onClose={() => setIsReportDialogOpen(false)}
+        />
       )}
       {isDeleteDialogOpen && (
         <ConfirmDialog

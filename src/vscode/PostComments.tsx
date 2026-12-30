@@ -5,6 +5,7 @@ import { formatPostTime } from '../domains/community/postTime'
 import { useComments } from '../domains/community/useComments'
 import { ConfirmDialog } from './ConfirmDialog'
 import { IconButton } from './IconButton'
+import { ReportDialog } from './ReportDialog'
 import { Counter, FieldError } from './PostForm'
 import styles from './PostComments.module.css'
 import formStyles from './PostForm.module.css'
@@ -20,6 +21,9 @@ type PostCommentsProps = {
   memberId: number | undefined
   // 관리자면 다른 회원의 댓글에도 지우기 버튼이 보인다
   isAdmin: boolean
+  // 쓰는 칸 위에 보일 제재 안내. 글쓰기가 정지됐으면(isSuspended) 쓰는 칸을 숨긴다
+  sanctionMessage: string | undefined
+  isSuspended: boolean
   // 댓글을 쓰면 1, 지우면 -1을 넘겨 글의 댓글 수를 맞춘다
   onCountChange: (difference: number) => void
   onSignInRequired: () => void
@@ -32,6 +36,8 @@ export function PostComments({
   reloadCount,
   memberId,
   isAdmin,
+  sanctionMessage,
+  isSuspended,
   onCountChange,
   onSignInRequired,
 }: PostCommentsProps) {
@@ -46,9 +52,10 @@ export function PostComments({
     editComment,
     removeComment,
   } = useComments(postId, reloadCount, memberId)
-  // [React] useState: 고치는 중인 댓글 번호와 지울지 묻고 있는 댓글. 없으면 undefined
+  // [React] useState: 고치는 중인 댓글 번호, 지울지 묻고 있는 댓글, 신고하는 중인 댓글 번호. 없으면 undefined
   const [editingId, setEditingId] = useState<number>()
   const [deleting, setDeleting] = useState<Comment>()
+  const [reportingId, setReportingId] = useState<number>()
 
   return (
     <section className={styles.comments}>
@@ -63,6 +70,11 @@ export function PostComments({
           canDelete={comment.isMine || isAdmin}
           onEdit={() => setEditingId(comment.commentId)}
           onDelete={() => setDeleting(comment)}
+          onReport={
+            memberId === undefined
+              ? onSignInRequired
+              : () => setReportingId(comment.commentId)
+          }
         >
           {comment.commentId === editingId ? (
             <CommentForm
@@ -98,17 +110,30 @@ export function PostComments({
           </button>
         </div>
       )}
-      <CommentForm
-        label="Leave a comment"
-        initialContent=""
-        submitLabel="Comment"
-        onSubmit={async (content) => {
-          await addComment(content)
-          onCountChange(1)
-        }}
-        isSignInRequired={memberId === undefined}
-        onSignInRequired={onSignInRequired}
-      />
+      {sanctionMessage && (
+        <p className={styles.message} role="status">
+          {sanctionMessage}
+        </p>
+      )}
+      {!isSuspended && (
+        <CommentForm
+          label="Leave a comment"
+          initialContent=""
+          submitLabel="Comment"
+          onSubmit={async (content) => {
+            await addComment(content)
+            onCountChange(1)
+          }}
+          isSignInRequired={memberId === undefined}
+          onSignInRequired={onSignInRequired}
+        />
+      )}
+      {reportingId !== undefined && (
+        <ReportDialog
+          target={{ targetType: 'COMMENT', targetId: reportingId }}
+          onClose={() => setReportingId(undefined)}
+        />
+      )}
       {deleting && (
         <ConfirmDialog
           title="이 코멘트를 삭제할까요?"
@@ -134,17 +159,19 @@ type CommentBoxProps = {
   canDelete: boolean
   onEdit: () => void
   onDelete: () => void
+  onReport: () => void
   // [React] children: 태그 사이에 넣은 것. 댓글 내용이거나 고치는 칸이다
   children: ReactNode
 }
 
-// 댓글 상자 하나: 쓴 사람과 시각, 내 댓글이면 고치기·지우기 버튼 | 내용
+// 댓글 상자 하나: 쓴 사람과 시각, 내 댓글이면 고치기·지우기, 남의 댓글이면 신고 버튼 | 내용
 function CommentBox({
   comment,
   now,
   canDelete,
   onEdit,
   onDelete,
+  onReport,
   children,
 }: CommentBoxProps) {
   return (
@@ -154,18 +181,24 @@ function CommentBox({
         <span className={styles.time}>
           commented {now && formatPostTime(comment.createdAt, now)}
         </span>
-        {canDelete && (
-          <span className={styles.commentButtons}>
-            {comment.isMine && (
-              <IconButton icon="edit" label="Edit comment" onClick={onEdit} />
-            )}
+        <span className={styles.commentButtons}>
+          {comment.isMine ? (
+            <IconButton icon="edit" label="Edit comment" onClick={onEdit} />
+          ) : (
+            <IconButton
+              icon="report"
+              label="Report comment"
+              onClick={onReport}
+            />
+          )}
+          {canDelete && (
             <IconButton
               icon="trash"
               label="Delete comment"
               onClick={onDelete}
             />
-          </span>
-        )}
+          )}
+        </span>
       </header>
       {children}
     </article>

@@ -70,14 +70,16 @@ export type FriendChatMessage = {
 }
 
 // GET /api/chat/friends/{memberId}/messages (BE #393). 로그인해야 부를 수 있다.
-// 최신 메시지 50개를 오래된 순으로 받는다. 나눈 대화가 없으면 빈 목록이 온다
+// 오래된 순으로 50개씩 받는다. cursor는 getChatMessages와 같다. 나눈 대화가 없으면 빈 목록이 온다
 export async function getFriendChatMessages(
   friendId: number,
-): Promise<FriendChatMessage[]> {
+  cursor?: string,
+): Promise<CursorResponse<FriendChatMessage>> {
   const response = await apiClient.get<CursorResponse<FriendChatMessage>>(
     `/api/chat/friends/${friendId}/messages`,
+    { params: { cursor } },
   )
-  return response.data.items
+  return response.data
 }
 
 // POST /api/chat/friends/{memberId}/messages (BE #393). 로그인해야 부를 수 있다. 저장한 메시지를 돌려받는다.
@@ -91,6 +93,33 @@ export async function sendFriendChatMessage(
     { content },
   )
   return response.data
+}
+
+// 내 1:1 대화방 하나 (백엔드 ChatRoomResponse)
+export type ChatRoom = {
+  // 상대의 회원 번호와 지금 닉네임. 탈퇴했으면 nickname이 null이다
+  memberId: number
+  nickname: string | null
+  unreadCount: number
+}
+
+// GET /api/chat/rooms (BE #419). 최근에 대화한 순서로 온다. 친구를 끊은 상대와 나눈 대화방도 온다
+export async function getChatRooms(): Promise<ChatRoom[]> {
+  const response = await apiClient.get<ChatRoom[]>('/api/chat/rooms')
+  return response.data
+}
+
+// PUT /api/chat/friends/{memberId}/read (BE #419). messageId까지 읽은 것으로 저장한다. 상대에게는 알리지 않는다
+export async function readFriendChat(
+  friendId: number,
+  messageId: number,
+): Promise<void> {
+  await apiClient.put(`/api/chat/friends/${friendId}/read`, { messageId })
+}
+
+// DELETE /api/chat/friends/{memberId}/room (BE #420). 지난 대화가 나에게만 사라진다. 새 메시지가 오면 방이 다시 생긴다
+export async function leaveChatRoom(friendId: number): Promise<void> {
+  await apiClient.delete(`/api/chat/friends/${friendId}/room`)
 }
 
 // WS /api/chat/friends/ws?token= (BE #410). 로그인해야 연결할 수 있다. 받기만 하고 보내기는 sendFriendChatMessage를 쓴다.

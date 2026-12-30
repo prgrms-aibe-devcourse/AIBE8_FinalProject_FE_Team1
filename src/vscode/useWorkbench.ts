@@ -307,6 +307,12 @@ export function useWorkbench() {
 
   // 자유게시판 탭을 연다 (#278)
   const openCommunity = () => editorTabs.openTab(toWebTabId('community'))
+  // community 줄을 누른 횟수. 늘어나면 자유게시판이 글 목록으로 돌아간다
+  const [communityListRequestCount, setCommunityListRequestCount] = useState(0)
+  const openCommunityList = () => {
+    openCommunity()
+    setCommunityListRequestCount((count) => count + 1)
+  }
 
   // 왼쪽 막대의 아이콘을 누르면 부른다.
   // Containers 아이콘은 사이드바를 열면서 자유게시판 탭도 연다. 다시 눌러 사이드바를 닫을 때는 탭을 건드리지 않는다
@@ -618,7 +624,8 @@ export function useWorkbench() {
     closeEditorTab,
     closeTabsExcept,
     editorHandleRef,
-    openCommunity,
+    openCommunityList,
+    communityListRequestCount,
     dirtyFiles,
     disguiseEdits,
     isNewsRevealed,
