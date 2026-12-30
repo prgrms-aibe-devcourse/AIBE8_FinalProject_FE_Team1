@@ -97,17 +97,19 @@ vscode/Workbench.tsx     받은 뉴스를 탐색기·에디터·시작 화면·C
 | `useWorkbench.ts` | 화면 전체의 상태와 동작: 열린 탭, 탐색기, 뉴스, 구독, 로그인, 설정, 모달, 알림. `App.tsx`가 한 번 부른다 |
 | `Workbench.tsx` | 전체 배치. `useWorkbench`의 결과를 받아 그리기만 한다 |
 | `TitleBar.tsx` | 맨 위 줄. 가운데 검색창(누르면 Command Palette), 오른쪽 레이아웃 버튼 |
-| `MacWindowButtons.tsx` | 맥 모양 창 버튼(빨강, 노랑, 초록) |
+| `MacWindowButtons.tsx` | 맥 모양 창 버튼(빨강, 노랑, 초록). IntelliJ 화면도 같이 쓴다 |
 | `ActivityBar.tsx` | 맨 왼쪽 아이콘 줄 |
 | `SideBar.tsx`, `ExplorerView.tsx` | 왼쪽 사이드바, 탐색기 (파일·폴더 만들기, 우클릭 메뉴) |
-| `useExplorerView.ts`, `NameInput.tsx` | 파일 트리의 상태와 동작(펼치기, 만들기, 이름 바꾸기, 우클릭), 이름 적는 칸. 탐색기가 쓴다 |
+| `useExplorerView.ts`, `NameInput.tsx` | 파일 트리의 상태와 동작(펼치기, 만들기, 이름 바꾸기, 우클릭), 이름 적는 칸. 탐색기와 IntelliJ의 Project 창이 같이 쓴다 |
+| `ideMode.ts` | VSCode 화면과 IntelliJ 화면 중 어느 것인지 |
 | `EditorArea.tsx`, `EditorTabs.tsx`, `NewsEditor.tsx` | 가운데 에디터, 탭, Monaco 에디터 |
 | `useFileEditor.ts`, `FilePopovers.tsx` | 파일 탭에 보일 내용, 구독 점, 기사 창을 정하는 훅과 기사 창 |
 | `WelcomePage.tsx` | 처음 열리는 Welcome 탭 |
 | `Panel.tsx`, `NewsTerminal.tsx` | 아래 패널, xterm.js 터미널 (글자 입력, ↑↓ 이전 명령, 결과 표시) |
+| `useTerminals.ts` | 열려 있는 터미널 목록과 지금 보는 터미널. VSCode 화면의 패널과 IntelliJ 화면의 Terminal 창이 같이 쓴다 |
 | `terminalCommand.ts` | 터미널 명령어 하나의 모양(`TerminalCommand`)과 결과 함수 `success`·`failure` |
 | `terminalCommandRegistry.ts` | 등록된 명령어 목록, 입력을 알맞은 명령으로 보내는 실행기, `help`·`clear` |
-| `AgentChat.tsx`, `agentTabs.tsx` | AI agent 창의 대화와 탭 목록. 보조 사이드바가 쓴다 |
+| `AgentChat.tsx`, `agentTabs.tsx` | AI agent 창의 대화와 탭 목록. 보조 사이드바와 IntelliJ의 AI Chat 창이 같이 쓴다 |
 | `SecondarySideBar.tsx` | 오른쪽 AI agent 창 (채팅 자리) |
 | `CodexChat.tsx` | AI agent 창의 Codex 탭 내용 (익명 전체 채팅 조회와 이전 메시지 더 보기와 보내기와 다시 보내기와 실시간 받기와 연결 끊김 표시와 Chats 처음 화면) |
 | `CodexChatHeader.tsx` | Codex 탭의 제목 줄 (메뉴 아이콘 네 개) |
@@ -125,6 +127,38 @@ vscode/Workbench.tsx     받은 뉴스를 탐색기·에디터·시작 화면·C
 | `use*.ts` | 레이아웃 열고 닫기, 탭, 탐색기 트리, 저장 안 한 파일 상태 |
 
 외부 UI 라이브러리는 감싸는 파일 하나에서만 쓴다: Monaco는 `NewsEditor.tsx`, xterm.js는 `NewsTerminal.tsx`, cmdk는 `CommandPalette.tsx`.
+
+## `intellij/` 파일 안내
+
+IntelliJ처럼 보이는 화면이다. 설정의 IDE에서 IntelliJ를 고르면 열린다.
+상태와 동작은 `vscode/useWorkbench.ts`에서 받아 쓰고, `intellij/`에는 그리는 코드만 둔다.
+새 기능을 넣을 때는 `useWorkbench`에 동작을 넣고 두 화면에 버튼을 하나씩 붙인다.
+
+| 파일 | 하는 일 |
+| --- | --- |
+| `IntellijWorkbench.tsx` | 전체 배치. `vscode/Workbench.tsx`와 짝이다. 색 변수(`--ide-…`)와, 같이 쓰는 부품의 색을 바꾸는 `--vscode-…` 값도 여기 CSS에 있다 |
+| `IdeToolbar.tsx`, `AccountButton.tsx` | 맨 위 도구 줄과 계정 버튼. 계정 메뉴 항목은 `vscode/accountMenu.ts`를 같이 쓴다 |
+| `ToolbarMenuButton.tsx` | 누르면 메뉴가 열리는 버튼(메인 메뉴, 계정, 설정). 메인 메뉴 항목은 `vscode/appMenus.ts`를 같이 쓴다 |
+| `SearchEverywhere.tsx`, `FindToolWindow.tsx` | 전체 검색 창(`vscode/CommandPalette.tsx`의 모양만 바꿈)과 아래쪽 Find 창(`vscode/useNewsSearch.ts`로 찾음) |
+| `useIdeShortcuts.ts` | IntelliJ 화면에만 있는 단축키(Shift 두 번, Option+F12) |
+| `useTerminalFocus.ts` | 터미널을 열면 바로 입력할 수 있게 포커스를 옮길지 정한다 |
+| `useMaximizedTerminal.ts` | Terminal 창을 크게 볼지 정한다. 다른 탭이나 옆 창을 열면 원래 크기로 돌아온다 |
+| `useRoomForAiChat.ts` | AI Chat 창을 열 때 에디터 자리가 거의 없으면 왼쪽 창을 닫는다 |
+| `SettingsDialog.tsx` | Settings 창. 설정 항목은 `vscode/settingItems.tsx`, 마이페이지 내용은 `vscode/MyPageContent.tsx`를 같이 쓴다 |
+| `PluginList.tsx` | Settings 창의 Plugins(게임 목록). 게임 화면은 VSCode 화면과 같은 것을 쓴다 |
+| `NotificationBalloon.tsx` | 오른쪽 아래 알림 풍선 |
+| `StepDialog.tsx` | 로그인과 회원가입 창. 단계별 동작은 `vscode/useQuickInputStep.ts`를 같이 쓴다 |
+| `ToolStripe.tsx` | 왼쪽과 오른쪽 가장자리의 아이콘 줄 |
+| `RunToolWindow.tsx`, `useRunProcess.ts` | 아래쪽 Run 창과, 도구 줄이 같이 쓰는 실행 상태와 로그. 실제로 실행하지 않고 보이기만 한다 |
+| `runConfigurations.ts`, `runLogs.ts` | 폴더 구조 테마마다 보여 줄 실행 설정 이름과 로그 내용 |
+| `ServicesToolWindow.tsx` | 아래쪽 Services 창. VSCode 화면의 Containers와 짝이고, community를 더블 클릭하면 자유게시판이 열린다 |
+| `CommitToolWindow.tsx` | 왼쪽 Commit 창. 게임 목록을 커밋할 파일 목록처럼 보여 준다. 열린 창은 VSCode 화면의 Extensions와 이어진다 |
+| `ProjectToolWindow.tsx`, `projectTree.ts` | 왼쪽 Project 창과, 폴더와 파일을 줄로 바꾸는 함수 |
+| `doubleClick.ts` | 이어서 누른 횟수로 더블 클릭인지 판단하는 함수 |
+| `EditorPane.tsx`, `IdeFileEditor.tsx` | 탭과 에디터. 파일에 보여 줄 내용은 `vscode/useFileEditor.ts`가 정한다 |
+| `TerminalToolWindow.tsx` | 아래쪽 Terminal 창 |
+| `IdeStatusBar.tsx` | 파일 경로가 보이는 상태 바 |
+| `ideIcons.ts`, `IdeIcon.tsx`, `fileKinds.ts`, `ideFileIcons.ts` | 아이콘. 새 아이콘은 `icons/`에 넣고 `ideIcons.ts`와 `LICENSES.md`에 적는다 |
 
 ## 지금 동작하는 것
 

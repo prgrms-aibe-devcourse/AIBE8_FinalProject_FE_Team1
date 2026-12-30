@@ -5,6 +5,7 @@ import {
   type ColorTheme,
 } from './colorThemes'
 import { FontSizeInput } from './FontSizeInput'
+import { IDE_MODE_LABELS, IDE_MODES, type IdeMode } from './ideMode'
 import { ICON_THEME_LABELS, ICON_THEMES, type IconTheme } from './useIconTheme'
 import {
   FOLDER_STRUCTURE_THEMES,
@@ -18,6 +19,8 @@ import styles from './SettingsPage.module.css'
 
 // 설정 모달에서 바꿀 수 있는 값과 바꾸는 함수. 값은 Workbench가 가지고 있다
 export type SettingsValues = {
+  ideMode: IdeMode
+  onIdeModeChange: (ideMode: IdeMode) => void
   colorTheme: ColorTheme
   onColorThemeChange: (colorTheme: ColorTheme) => void
   iconTheme: IconTheme
@@ -42,6 +45,8 @@ export type SettingItem = {
   title: string
   description: string
   control: ReactNode
+  // IntelliJ 화면에서는 색과 아이콘이 정해져 있어 골라도 바뀌는 것이 없는 설정
+  isVscodeOnly?: boolean
 }
 
 export const SETTING_SECTIONS: SettingSection[] = [
@@ -51,9 +56,11 @@ export const SETTING_SECTIONS: SettingSection[] = [
   'Editor',
 ]
 
-// useWorkbench의 결과에서 설정에 필요한 값만 모은다.
+// useWorkbench의 결과에서 설정에 필요한 값만 모은다. VSCode 화면과 IntelliJ 화면의 설정 창이 같이 쓴다
 export function toSettingsValues(workbench: WorkbenchState): SettingsValues {
   return {
+    ideMode: workbench.ideMode,
+    onIdeModeChange: workbench.changeIdeMode,
     colorTheme: workbench.colorTheme,
     onColorThemeChange: workbench.setColorTheme,
     iconTheme: workbench.iconTheme,
@@ -73,13 +80,13 @@ export function toSettingsValues(workbench: WorkbenchState): SettingsValues {
 // 검색어가 있으면 모든 목차에서 제목·설명으로 찾고, 없으면 고른 목차의 설정만 돌려준다
 export function findSettingItems(
   settings: SettingsValues,
-  section: SettingSection,
+  section: SettingSection | undefined,
   query: string,
 ): SettingItem[] {
   const keyword = query.trim().toLowerCase()
   return getSettingItems(settings).filter((item) =>
     keyword === ''
-      ? item.sections.includes(section)
+      ? section !== undefined && item.sections.includes(section)
       : `${item.title} ${item.description}`.toLowerCase().includes(keyword),
   )
 }
@@ -88,7 +95,12 @@ function getSettingItems(settings: SettingsValues): SettingItem[] {
   const fontSize: SettingItem = {
     sections: ['Commonly Used', 'Editor'],
     title: 'Font Size',
-    description: 'Controls the font size in pixels. (에디터 글자 크기)',
+    // IntelliJ 화면은 Terminal과 Run 창도 이 크기를 따라간다
+    description: `Controls the font size in pixels. (${
+      settings.ideMode === 'intellij'
+        ? '에디터, 터미널, Run 창 글자 크기'
+        : '에디터 글자 크기'
+    })`,
     control: (
       <FontSizeInput
         fontSize={settings.fontSize}
@@ -101,6 +113,7 @@ function getSettingItems(settings: SettingsValues): SettingItem[] {
     title: 'Color Theme',
     description:
       'Specifies the color theme used in the workbench. (화면·에디터·터미널 색)',
+    isVscodeOnly: true,
     control: (
       <select
         className={styles.select}
@@ -152,6 +165,28 @@ function getSettingItems(settings: SettingsValues): SettingItem[] {
       </select>
     ),
   }
+  const ideMode: SettingItem = {
+    sections: ['Commonly Used', 'Appearance'],
+    title: 'IDE',
+    description:
+      '화면 전체 모양을 고릅니다. 열린 탭과 로그인은 그대로이고 기능도 같습니다.',
+    control: (
+      <select
+        className={styles.select}
+        value={settings.ideMode}
+        onChange={(event) =>
+          settings.onIdeModeChange(event.target.value as IdeMode)
+        }
+      >
+        {/* [React] 배열.map: 화면 모양마다 <option>을 하나씩 만든다 */}
+        {IDE_MODES.map((mode) => (
+          <option key={mode} value={mode}>
+            {IDE_MODE_LABELS[mode]}
+          </option>
+        ))}
+      </select>
+    ),
+  }
   const resetLayout: SettingItem = {
     sections: ['Window'],
     title: 'Reset Layout',
@@ -172,6 +207,7 @@ function getSettingItems(settings: SettingsValues): SettingItem[] {
     title: 'File Icon Theme',
     description:
       'Specifies the file icon theme used in the workbench. (Seti: 파일에만 아이콘 / Material: 폴더에도 아이콘)',
+    isVscodeOnly: true,
     control: (
       <select
         className={styles.select}
@@ -220,6 +256,7 @@ function getSettingItems(settings: SettingsValues): SettingItem[] {
     fontSize,
     revealMode,
     titleBarStyle,
+    ideMode,
     resetLayout,
   ]
 }

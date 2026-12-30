@@ -1,0 +1,18 @@
+.tab,
+.activeTab {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.tab:hover {
+  background: var(--ide-hover);
+}
+
+.activeTab {
+  background: var(--ide-selection-inactive);
+}

@@ -25,7 +25,7 @@ export function EditorArea({ workbench }: EditorAreaProps) {
   // 보고 있는 탭이 웹 페이지 탭이면 { kind: 'web', page }, 아니면 undefined
   const webTab = toWebTab(activeTabId)
   // 보고 있는 탭이 도움말 탭이면 그 도움말(개발자용 또는 비개발자용), 아니면 undefined
-  const welcomeGuide = findWelcomeGuide(activeTabId)
+  const welcomeGuide = findWelcomeGuide(activeTabId, 'vscode')
   return (
     // 터미널을 크게 볼 때는 쓰던 글이 남게 지우지 않고 숨긴다
     <section className={styles.editorArea} hidden={workbench.isPanelMaximized}>

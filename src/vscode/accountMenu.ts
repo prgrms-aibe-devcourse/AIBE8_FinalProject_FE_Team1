@@ -2,7 +2,7 @@ import { startGoogleLogin } from '../domains/member/googleLogin'
 import type { ContextMenuItem } from './ContextMenu'
 import type { WorkbenchState } from './useWorkbench'
 
-// 계정 메뉴 (와이어프레임 P-08). 액티비티 바의 계정 아이콘이 쓴다.
+// 계정 메뉴 (와이어프레임 P-08). VSCode 화면의 액티비티 바와 IntelliJ 화면의 계정 버튼이 같이 쓴다.
 // - 비로그인(P-08a): Sign in with Email / Google / Sign Up
 // - 로그인(P-08b): VSCode Accounts 메뉴의 '계정 (GitHub) >'처럼 닉네임 줄 하나, 마우스를 올리면 하위 메뉴.
 //   Subscribed Keywords는 키워드 파일을 연다 (#177)

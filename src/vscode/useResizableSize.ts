@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { isNumber, useStoredState } from '../shared/useStoredState'
 
 // 크기를 바꿀 수 있는 패널의 처음·최소·최대 크기(px)와 브라우저에 저장할 이름
@@ -35,4 +36,39 @@ export function useResizableSize({
   const reset = () => setSize(initial)
 
   return { size, resize, reset }
+}
+
+// 창 높이의 비율로 처음 높이를 정하는 패널의 설정. 최소와 최대는 px이다
+export type RatioHeightLimits = {
+  storageKey: string
+  initialRatio: number
+  min: number
+  max: number
+}
+
+// useResizableSize와 같지만, 처음 높이를 px이 아니라 창 높이의 비율로 정한다.
+// 끌어서 바꾸기 전에는 저장하는 값이 null이라, 다음에 다른 크기의 창에서 열면 그 창에 맞는 높이로 시작한다
+export function useResizableRatioHeight({
+  storageKey,
+  initialRatio,
+  min,
+  max,
+}: RatioHeightLimits) {
+  const clamp = (height: number) => Math.min(max, Math.max(min, height))
+  // [React] useState에 함수를 넣으면 처음 그릴 때 한 번만 계산한다. 그래서 쓰는 도중에 높이가 저절로 바뀌지 않는다
+  const [initialHeight] = useState(() =>
+    clamp(Math.round(window.innerHeight * initialRatio)),
+  )
+  const [draggedHeight, setDraggedHeight] = useStoredState<number | null>(
+    storageKey,
+    null,
+    (value): value is number | null =>
+      value === null || (isNumber(value) && value >= min && value <= max),
+  )
+
+  return {
+    size: draggedHeight ?? initialHeight,
+    resize: (newHeight: number) => setDraggedHeight(clamp(newHeight)),
+    reset: () => setDraggedHeight(null),
+  }
 }

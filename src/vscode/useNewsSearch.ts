@@ -16,6 +16,7 @@ type FileMatches = {
 }
 
 // 화면에 받아 둔 기사에서 검색어를 찾아 파일별로 묶는다. Command Palette와 같은 함수로 찾는다.
+// VSCode 화면의 Search와 IntelliJ 화면의 Find 창이 같이 쓴다
 export function useNewsSearch(newsCategories: NewsCategory[], input: string) {
   // [React] useState: 접어 둔 파일 경로들. 파일 줄을 누르면 접고 펼친다
   const [collapsedPaths, setCollapsedPaths] = useState<Set<string>>(new Set())

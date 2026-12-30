@@ -2,7 +2,7 @@ import { useState, type KeyboardEvent } from 'react'
 import type { QuickInputStep } from './quickInputStep'
 
 // 로그인·회원가입 선택창의 단계별 동작(키보드, 고르기, 체크).
-// 모양은 QuickInput이 그린다
+// VSCode 모양의 QuickInput과 IntelliJ 모양의 StepDialog가 같이 쓴다. 모양은 각자 그린다
 
 // [React] Extract<A, B>: A 중에서 B 모양인 것만 고른 타입. 'pick'을 넣으면 pick 단계만 뜻한다
 export type StepProps<Kind extends QuickInputStep['kind']> = {

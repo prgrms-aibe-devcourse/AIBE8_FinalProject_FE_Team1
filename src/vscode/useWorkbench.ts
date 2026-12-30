@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { IDE_MODES, type IdeMode } from './ideMode'
 import { detectPlatform, PLATFORMS } from './platform'
 import type { MyPageSection } from './myPageSections'
 import type { SettingSection } from './settingItems'
@@ -44,10 +45,20 @@ import {
   PRIVACY_POLICY_TAB_ID,
   TERMS_OF_SERVICE_TAB_ID,
 } from '../domains/policy/policyDocuments'
-import { useResizableSize, type SizeLimits } from './useResizableSize'
+import {
+  useResizableRatioHeight,
+  useResizableSize,
+  type RatioHeightLimits,
+  type SizeLimits,
+} from './useResizableSize'
 import { REVEAL_MODES, useRevealKey, type RevealMode } from './useRevealKey'
 import { useDisguiseEdits } from './useDisguiseEdits'
-import { isNumber, isOneOf, useStoredState } from '../shared/useStoredState'
+import {
+  isBoolean,
+  isNumber,
+  isOneOf,
+  useStoredState,
+} from '../shared/useStoredState'
 import { useWorkbenchLayout, type SideBarView } from './useWorkbenchLayout'
 import type { CursorPosition, EditorHandle, SearchReveal } from './NewsEditor'
 import { moveFileContents, restoreFileContent } from './editorModels'
@@ -73,6 +84,7 @@ import { findWelcomeGuide } from './welcomeGuide'
 const START_CURSOR_POSITION: CursorPosition = { lineNumber: 1, column: 1 }
 // 에디터 처음 글자 크기 (설정 탭 Font Size)
 const DEFAULT_FONT_SIZE = 16
+const INTELLIJ_DEFAULT_FOLDER_STRUCTURE_THEME: FolderStructureTheme = 'spring'
 
 // 저장된 글자 크기가 설정 탭에서 고를 수 있는 범위인지
 function isFontSize(value: unknown): value is number {
@@ -92,6 +104,13 @@ const PANEL_HEIGHT: SizeLimits = {
   min: 100,
   max: 600,
 }
+// IntelliJ 화면의 아래쪽 창 높이. 진짜 IntelliJ처럼 창 높이의 33%로 시작하고, VSCode 화면과 따로 기억한다
+const INTELLIJ_PANEL_HEIGHT: RatioHeightLimits = {
+  storageKey: 'intellijPanelHeight',
+  initialRatio: 0.33,
+  min: PANEL_HEIGHT.min,
+  max: PANEL_HEIGHT.max,
+}
 const SECONDARY_SIDE_BAR_WIDTH: SizeLimits = {
   storageKey: 'secondarySideBarWidth',
   initial: 380,
@@ -104,17 +123,37 @@ const SECONDARY_SIDE_BAR_WIDTH: SizeLimits = {
 // App이 한 번 부르고 결과를 화면 컴포넌트(Workbench)에 넘긴다. 화면을 그리는 코드는 두지 않는다
 // [React] 훅: 이름이 use로 시작하는 함수. 안에서 부른 useState들의 값은 이 훅을 부른 컴포넌트(App)가 기억한다
 export function useWorkbench() {
+  // 어느 화면으로 볼지. App이 이 값을 보고 VSCode 화면이나 IntelliJ 화면을 그린다.
+  // 설정에서 고르고, 브라우저에 저장한다
+  const [ideMode, setIdeMode] = useStoredState<IdeMode>(
+    'ideMode',
+    'vscode',
+    isOneOf(IDE_MODES),
+  )
   const news = useNewsCategories()
   const techBlog = useTechBlog()
   const techFeed = useTechFeed()
   const layout = useWorkbenchLayout()
   const editorTabs = useEditorTabs()
   // 폴더 구조 테마 (#70). 설정 모달 Appearance에서 고르고, 브라우저에 저장한다
-  const [folderStructureTheme, setFolderStructureTheme] = useStoredState(
-    'folderStructureTheme',
-    DEFAULT_FOLDER_STRUCTURE_THEME,
-    isOneOf(FOLDER_STRUCTURE_THEMES),
-  )
+  const [storedFolderStructureTheme, setStoredFolderStructureTheme] =
+    useStoredState(
+      'folderStructureTheme',
+      DEFAULT_FOLDER_STRUCTURE_THEME,
+      isOneOf(FOLDER_STRUCTURE_THEMES),
+    )
+  // 폴더 구조 테마를 직접 고른 적이 있는지. 저장된 값이 기본값이면 골라서 그런 건지 알 수 없어서 따로 기억한다
+  const [hasPickedFolderStructureTheme, setHasPickedFolderStructureTheme] =
+    useStoredState('hasPickedFolderStructureTheme', false, isBoolean)
+  const isFolderStructureThemeUntouched =
+    !hasPickedFolderStructureTheme &&
+    storedFolderStructureTheme === DEFAULT_FOLDER_STRUCTURE_THEME
+  // IntelliJ 화면은 고른 적이 없으면 Spring으로 보여 준다. 저장된 값은 그대로라 VSCode 화면은 바뀌지 않는다
+  const toFolderStructureTheme = (mode: IdeMode) =>
+    mode === 'intellij' && isFolderStructureThemeUntouched
+      ? INTELLIJ_DEFAULT_FOLDER_STRUCTURE_THEME
+      : storedFolderStructureTheme
+  const folderStructureTheme = toFolderStructureTheme(ideMode)
   const workspaceLayout = WORKSPACE_LAYOUTS[folderStructureTheme]
   const explorerTree = useExplorerTree(
     news.categories,
@@ -250,20 +289,27 @@ export function useWorkbench() {
   const disguiseEdits = useDisguiseEdits()
   // 사이드바 너비, 터미널 높이, AI agent 창 너비. 경계선(Sash)을 끌면 바뀐다
   const sideBarWidth = useResizableSize(SIDE_BAR_WIDTH)
-  const panelHeight = useResizableSize(PANEL_HEIGHT)
+  const vscodePanelHeight = useResizableSize(PANEL_HEIGHT)
+  const intellijPanelHeight = useResizableRatioHeight(INTELLIJ_PANEL_HEIGHT)
+  const panelHeight =
+    ideMode === 'intellij' ? intellijPanelHeight : vscodePanelHeight
   const secondarySideBarWidth = useResizableSize(SECONDARY_SIDE_BAR_WIDTH)
 
   // 지금 열린 모달 (#134). 설정·마이페이지는 에디터 탭이 아니라 화면 위에 뜨는 모달로 연다
   // - settings: section은 처음 보여 줄 목차 (톱니바퀴 메뉴 Themes → Appearance)
   // - myPage: 마이페이지
+  // - plugins: 게임 목록. IntelliJ 화면의 Settings 창에만 있다 (VSCode 화면은 사이드바 Extensions)
   // undefined면 모달이 닫혀 있다. 한 번에 하나만 열린다
   const [openModal, setOpenModal] = useState<
     | { kind: 'settings'; section: SettingSection }
     | { kind: 'myPage'; section: MyPageSection }
+    | { kind: 'plugins'; section: 'Plugins' }
   >()
   const openSettings = (section: SettingSection = 'Commonly Used') => {
     setOpenModal({ kind: 'settings', section })
   }
+  const openPlugins = () =>
+    setOpenModal({ kind: 'plugins', section: 'Plugins' })
   const closeModal = () => setOpenModal(undefined)
   // 마이페이지에서 비밀번호 바꾸기. 성공하면 마이페이지를 닫고 새 비밀번호로 로그인하는 선택창을 연다.
   // 실패하면 에러가 그대로 던져져 비밀번호 변경 창에 메시지가 보인다
@@ -325,7 +371,12 @@ export function useWorkbench() {
   }
 
   // 메뉴 View에서 고른 화면을 보여 준다. 활동 막대 아이콘과 달리 이미 보고 있으면 닫지 않고 그대로 둔다
+  // IntelliJ 화면은 왼쪽에 검색 창이 없어서, 검색을 고르면 아래쪽 Find 창을 연다
   const showSideBarView = (view: SideBarView) => {
+    if (ideMode === 'intellij' && view === 'search') {
+      layout.showPanelTool('find')
+      return
+    }
     if (!layout.isSideBarVisible || layout.activeView !== view) {
       selectSideBarView(view)
     }
@@ -376,13 +427,31 @@ export function useWorkbench() {
 
   const changeFolderStructureTheme = (nextTheme: FolderStructureTheme) => {
     openWorkspace(nextTheme)
-    setFolderStructureTheme(nextTheme)
+    setStoredFolderStructureTheme(nextTheme)
+    setHasPickedFolderStructureTheme(true)
+  }
+
+  // VSCode 화면 ↔ IntelliJ 화면. 열린 탭, 로그인, 검색어는 App이 들고 있는 값이라 그대로 남는다.
+  // 폴더 구조 테마를 고른 적이 없으면 두 화면의 처음 테마가 달라서(React, Spring) 탭도 새 테마의 파일로 옮긴다.
+  // 직접 만든 파일이나 저장하지 않은 내용이 있으면 옮기면서 사라지므로, 지금 테마를 고른 것으로 보고 그대로 둔다
+  const changeIdeMode = (nextMode: IdeMode) => {
+    const nextTheme = toFolderStructureTheme(nextMode)
+    if (nextTheme !== folderStructureTheme) {
+      if (explorerTree.hasCreatedNodes || dirtyFiles.dirtyPaths.size > 0) {
+        setStoredFolderStructureTheme(folderStructureTheme)
+        setHasPickedFolderStructureTheme(true)
+      } else {
+        openWorkspace(nextTheme)
+      }
+    }
+    setIdeMode(nextMode)
   }
 
   // 설정 탭 Reset Layout: 끌어서 바꾼 크기를 처음으로, 닫은 영역은 다시 연다
   const resetLayout = () => {
     sideBarWidth.reset()
-    panelHeight.reset()
+    vscodePanelHeight.reset()
+    intellijPanelHeight.reset()
     secondarySideBarWidth.reset()
     layout.showAllParts()
   }
@@ -428,7 +497,7 @@ export function useWorkbench() {
         await loadAllNewsFileSources(path),
         workspaceLayout,
       ) ??
-      findWelcomeGuide(path)?.toMarkdown(workspaceLayout) ??
+      findWelcomeGuide(path, ideMode)?.toMarkdown(workspaceLayout) ??
       workspaceLayout.findProjectFile(path)?.content ??
       dirtyFiles.getSavedContent(path),
     readLoadedNewsFile: (path) =>
@@ -556,13 +625,11 @@ export function useWorkbench() {
     onGoBack: editorTabs.goBack,
     onGoForward: editorTabs.goForward,
     onRun: () => setIsServiceIntroOpen(true),
-    // 패널이 닫혀 있으면 여는 것만으로 새 터미널이 생긴다
+    // 패널이 닫혀 있으면 손잡이가 없다. 이때는 여는 것만으로 새 터미널이 생긴다.
+    // IntelliJ 화면에서는 Find나 Run 창에 가려져 있을 수 있어서, 터미널을 더한 뒤에도 보여 준다
     onNewTerminal: () => {
-      if (panelHandleRef.current) {
-        panelHandleRef.current.addTerminal()
-      } else {
-        layout.showPanel()
-      }
+      panelHandleRef.current?.addTerminal()
+      layout.showPanel()
     },
     onOpenWelcome: () => editorTabs.openTab(WELCOME_TAB_ID),
     onOpenEasyWelcome: () => editorTabs.openTab(EASY_WELCOME_TAB_ID),
@@ -581,6 +648,8 @@ export function useWorkbench() {
   }
 
   return {
+    ideMode,
+    changeIdeMode,
     news,
     techBlog,
     techFeed,
@@ -652,6 +721,7 @@ export function useWorkbench() {
 
     openModal,
     openSettings,
+    openPlugins,
     openMyPage,
     closeModal,
     changePassword,

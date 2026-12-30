@@ -1,0 +1,157 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  /* VSCode 화면의 설정 창처럼 메뉴(100)보다 위, 로그인 창(200)보다 아래 */
+  z-index: 150;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(940px, 92vw);
+  height: min(660px, 88vh);
+  overflow: hidden;
+  border: 1px solid #43454a;
+  border-radius: 10px;
+  outline: none;
+  background: var(--ide-frame-background);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 55%);
+}
+
+.titleBar {
+  flex-shrink: 0;
+  height: 40px;
+  font-weight: 600;
+  line-height: 40px;
+  text-align: center;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  border: solid var(--ide-border);
+  border-width: 1px 0;
+}
+
+.toc {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  width: 220px;
+  padding: 10px 8px;
+  overflow-y: auto;
+  border-right: 1px solid var(--ide-border);
+}
+
+.search {
+  display: flex;
+  flex-shrink: 0;
+  gap: 6px;
+  align-items: center;
+  height: 28px;
+  box-sizing: border-box;
+  margin-bottom: 8px;
+  padding: 0 8px;
+  border: 1px solid #4e5157;
+  border-radius: 4px;
+  background: var(--ide-island-background);
+}
+
+.search:focus-within {
+  border-color: var(--ide-accent);
+  box-shadow: 0 0 0 1px var(--ide-accent);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: none;
+  color: var(--ide-text);
+  font: inherit;
+}
+
+.tocItem,
+.selectedTocItem {
+  flex-shrink: 0;
+  height: 24px;
+  padding: 0 12px;
+  border-radius: 4px;
+  text-align: left;
+}
+
+.tocItem:hover {
+  background: var(--ide-hover);
+}
+
+.selectedTocItem {
+  background: var(--ide-selection);
+}
+
+.tocGroup {
+  padding: 14px 12px 6px;
+  color: var(--ide-text-secondary);
+  font-size: 12px;
+}
+
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 14px 10px 0;
+}
+
+.heading {
+  flex-shrink: 0;
+  margin: 0 0 4px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.signInMessage {
+  margin: 12px 14px;
+  color: var(--ide-text-secondary);
+}
+
+/* 가져다 쓰는 설정 항목의 입력칸과 버튼을 IntelliJ 크기로 맞춘다 */
+.content input,
+.content select,
+.content button {
+  box-sizing: border-box;
+  height: 28px;
+  border-radius: 4px;
+}
+
+/* 제목 앞의 'Editor: '는 VSCode 표기다. IntelliJ는 목차 이름을 위에 한 번만 적는다 */
+.content h3 > span {
+  display: none;
+}
+
+.buttons {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: flex-end;
+  padding: 14px 20px;
+}
+
+.primaryButton {
+  min-width: 72px;
+  height: 28px;
+  border-radius: 4px;
+  background: var(--ide-accent);
+  color: #fff;
+}
+
+.primaryButton:focus-visible {
+  outline: 2px solid var(--ide-accent);
+  outline-offset: 2px;
+}

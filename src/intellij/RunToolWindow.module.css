@@ -1,0 +1,82 @@
+.configurationTab {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  height: 22px;
+  padding: 0 4px 0 7px;
+  margin-left: 14px;
+  background: var(--ide-selection-inactive);
+  border: 1px solid #40434a;
+  border-radius: 4px;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.actions {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  width: 32px;
+  padding-top: 5px;
+  border-right: 1px solid var(--ide-frame-background);
+}
+
+.console {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 10px;
+  overflow: auto;
+  font-family: var(--vscode-editor-font-family);
+  color: #bcbec4;
+  outline: none;
+}
+
+.console:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--ide-accent);
+}
+
+/* 빈 줄도 한 줄 높이(1lh)를 차지한다. 긴 줄은 접지 않고 옆으로 스크롤한다 */
+.line {
+  width: max-content;
+  min-height: 1lh;
+  white-space: pre;
+}
+
+.guide {
+  margin: 0;
+  color: var(--ide-text-secondary);
+}
+
+/* 로그 글자 색. 이름은 runLogs.ts의 ConsoleStyle과 맞춘다 */
+.command,
+.faint {
+  color: #868a91;
+}
+
+.level,
+.success {
+  color: #6aab73;
+}
+
+.pid {
+  color: #c77dbb;
+}
+
+.logger {
+  color: #2aacb8;
+}
+
+.link {
+  color: var(--ide-link);
+  text-decoration: underline;
+}
+
+.strong {
+  font-weight: 700;
+}

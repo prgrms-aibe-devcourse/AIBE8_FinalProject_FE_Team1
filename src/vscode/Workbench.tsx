@@ -257,7 +257,10 @@ export function Workbench({ workbench }: WorkbenchProps) {
               />
             )}
             {isShortcutsOpen && (
-              <ShortcutsDialog onClose={() => setIsShortcutsOpen(false)} />
+              <ShortcutsDialog
+                ideMode="vscode"
+                onClose={() => setIsShortcutsOpen(false)}
+              />
             )}
             {isContactOpen && (
               <ContactDialog onClose={() => setIsContactOpen(false)} />
