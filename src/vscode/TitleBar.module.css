@@ -50,32 +50,11 @@
   padding-right: 0;
 }
 
-/* Mac 신호등: 지름 12px 동그라미 3개. 색은 macOS 창 버튼 색 */
+/* Mac 신호등: 지름 12px 동그라미 3개 (MacWindowButtons.tsx) */
 .trafficLights {
-  display: flex;
-  align-items: center;
+  --window-button-size: 12px;
   gap: 8px;
   margin: 0 12px 0 4px;
-}
-
-.closeLight,
-.minimizeLight,
-.maximizeLight {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-}
-
-.closeLight {
-  background: #ff5f57;
-}
-
-.minimizeLight {
-  background: #febc2e;
-}
-
-.maximizeLight {
-  background: #28c840;
 }
 
 /* Windows 앱 로고와 메뉴바 */

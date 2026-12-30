@@ -12,6 +12,11 @@
   cursor: pointer;
 }
 
-.iconButton:hover {
+.iconButton:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.iconButton:hover:not(:disabled) {
   background: var(--vscode-toolbar-hoverBackground);
 }

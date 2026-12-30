@@ -1,13 +1,21 @@
-import { useState } from 'react'
+import { useImperativeHandle, useState, type Ref } from 'react'
 import type { NewsCategory } from '../domains/news/useNewsCategories'
 import { IconButton } from './IconButton'
 import { NewsTerminal } from './NewsTerminal'
 import { useShortcutFormatter } from './usePlatform'
+import { useTerminals } from './useTerminals'
 import type { TerminalFileSystem } from './fileCommands'
 import type { TerminalColors } from './colorThemes'
 import styles from './Panel.module.css'
 
+// 메뉴 Terminal → New Terminal이 패널에 터미널을 더하는 손잡이
+export type PanelHandle = { addTerminal: () => void }
+
 type PanelProps = {
+  handleRef: Ref<PanelHandle>
+  // 패널이 에디터 자리까지 크게 보이는지
+  isMaximized: boolean
+  onToggleMaximized: () => void
   // 터미널 패널 높이(px). Workbench가 경계선을 끈 만큼 바꿔서 넘겨준다
   height: number
   newsCategories: NewsCategory[]
@@ -42,6 +50,9 @@ const PANEL_TABS: { tab: PanelTab; label: string; emptyMessage: string }[] = [
 
 // 다른 탭을 보고 와도 터미널 내용이 남도록, 터미널은 숨기기만 하고 계속 띄워 둔다
 export function Panel({
+  handleRef,
+  isMaximized,
+  onToggleMaximized,
   height,
   newsCategories,
   fileSystem,
@@ -49,6 +60,17 @@ export function Panel({
   onClose,
 }: PanelProps) {
   const [activeTab, setActiveTab] = useState<PanelTab>('terminal')
+  const terminals = useTerminals(onClose)
+  const { terminalIds, activeTerminalId } = terminals
+
+  const addTerminal = () => {
+    terminals.addTerminal()
+    setActiveTab('terminal')
+  }
+
+  // [React] useImperativeHandle: Workbench가 handleRef로 addTerminal을 부를 수 있게 한다
+  useImperativeHandle(handleRef, () => ({ addTerminal }))
+
   // 단축키를 지금 OS 모양(⌘J / Ctrl+J)으로 바꿔 주는 함수
   const shortcut = useShortcutFormatter()
   const activeTabInfo = PANEL_TABS.find(
@@ -56,7 +78,10 @@ export function Panel({
   )
 
   return (
-    <section className={styles.panel} style={{ height }}>
+    <section
+      className={styles.panel}
+      style={{ height: isMaximized ? '100%' : height }}
+    >
       <div className={styles.header}>
         <div className={styles.tabs}>
           {PANEL_TABS.map((panelTab) => (
@@ -82,16 +107,20 @@ export function Panel({
               <IconButton
                 icon="add"
                 label={`New Terminal (${shortcut('Ctrl+Shift+`')})`}
+                onClick={addTerminal}
               />
               <IconButton
-                icon="split-horizontal"
-                label={`Split Terminal (${shortcut('Cmd+\\')})`}
+                icon="trash"
+                label="Kill Terminal"
+                onClick={() => terminals.killTerminal(activeTerminalId)}
               />
-              <IconButton icon="trash" label="Kill Terminal" />
             </>
           )}
-          <IconButton icon="ellipsis" label="Views and More Actions..." />
-          <IconButton icon="screen-full" label="Maximize Panel Size" />
+          <IconButton
+            icon={isMaximized ? 'screen-normal' : 'screen-full'}
+            label={isMaximized ? 'Restore Panel Size' : 'Maximize Panel Size'}
+            onClick={onToggleMaximized}
+          />
           <IconButton
             icon="close"
             label={`Hide Panel (${shortcut('Cmd+J')})`}
@@ -102,11 +131,41 @@ export function Panel({
 
       <div className={styles.body}>
         <div className={styles.terminal} hidden={activeTab !== 'terminal'}>
-          <NewsTerminal
-            newsCategories={newsCategories}
-            fileSystem={fileSystem}
-            terminalColors={terminalColors}
-          />
+          {/* [React] 배열.map: 터미널마다 하나씩 그린다. 보지 않는 터미널은 숨기기만 해서 내용이 남는다 */}
+          {terminalIds.map((id) => (
+            <div
+              key={id}
+              className={styles.terminalScreen}
+              hidden={id !== activeTerminalId}
+            >
+              <NewsTerminal
+                newsCategories={newsCategories}
+                fileSystem={fileSystem}
+                terminalColors={terminalColors}
+              />
+            </div>
+          ))}
+          {/* 터미널이 둘 이상일 때만 오른쪽에 목록을 보여 준다 (VSCode와 같다) */}
+          {terminalIds.length > 1 && (
+            <ul className={styles.terminalList}>
+              {terminalIds.map((id) => (
+                <li key={id}>
+                  <button
+                    type="button"
+                    className={
+                      id === activeTerminalId
+                        ? styles.activeTerminalItem
+                        : styles.terminalItem
+                    }
+                    onClick={() => terminals.selectTerminal(id)}
+                  >
+                    <i className="codicon codicon-terminal" />
+                    zsh {id}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
         {activeTab !== 'terminal' && (
           <p className={styles.emptyMessage}>{activeTabInfo?.emptyMessage}</p>

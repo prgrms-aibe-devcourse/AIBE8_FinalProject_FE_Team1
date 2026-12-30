@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Command } from 'cmdk'
 import type { NewsCategory } from '../domains/news/useNewsCategories'
 import {
@@ -20,6 +20,9 @@ type CommandPaletteProps = {
   onOpenFileKeepingPalette: (path: string) => void
   onSelectMatch: (match: NewsLineMatch, keyword: string) => void
   onClose: () => void
+  // 모양(CSS 클래스 묶음)과 입력창 위에 넣을 것. IntelliJ 화면이 Search Everywhere 모양으로 바꿀 때만 넘긴다
+  classNames?: Record<string, string>
+  header?: ReactNode
 }
 
 // cmdk는 이 컴포넌트에서만 쓴다 (CLEAN_CODE.md 6. 외부 코드와의 경계).
@@ -30,6 +33,8 @@ export function CommandPalette({
   onOpenFileKeepingPalette,
   onSelectMatch,
   onClose,
+  classNames = styles,
+  header,
 }: CommandPaletteProps) {
   // 지금 폴더 구조 테마의 파일 배치 (파일 경로·이름을 여기서 계산한다)
   const layout = useWorkspaceLayout()
@@ -60,9 +65,9 @@ export function CommandPalette({
   }
 
   return (
-    <div className={styles.overlay} onMouseDown={onClose}>
+    <div className={classNames.overlay} onMouseDown={onClose}>
       <Command
-        className={styles.palette}
+        className={classNames.palette}
         shouldFilter={false}
         label="Search news"
         onMouseDown={(event) => event.stopPropagation()}
@@ -72,15 +77,16 @@ export function CommandPalette({
           }
         }}
       >
+        {header}
         <Command.Input
-          className={styles.input}
+          className={classNames.input}
           value={input}
           onValueChange={setInput}
           placeholder="Search news by keyword or path (news/ai:keyword)"
           autoFocus
         />
-        <Command.List className={styles.list}>
-          <Command.Empty className={styles.empty}>
+        <Command.List className={classNames.list}>
+          <Command.Empty className={classNames.empty}>
             No matching results
           </Command.Empty>
 
@@ -89,13 +95,13 @@ export function CommandPalette({
               <Command.Item
                 key={category.fileName}
                 value={category.fileName}
-                className={styles.item}
+                className={classNames.item}
                 onSelect={() => onOpenFile(layout.newsFilePath(category))}
               >
                 <FileIcon fileName={layout.newsFileName(category)} />
                 <span>{layout.newsFileName(category)}</span>
                 {/* VSCode처럼 파일이 있는 폴더 경로를 흐리게 보여 준다 */}
-                <span className={styles.description}>
+                <span className={classNames.description}>
                   {layout.newsFolderPath}
                 </span>
               </Command.Item>
@@ -105,12 +111,12 @@ export function CommandPalette({
             <Command.Item
               key={category.fileName}
               value={toNewsSearchPath(category)}
-              className={styles.item}
+              className={classNames.item}
               onSelect={() => selectPathCandidate(category)}
             >
               <FileIcon fileName={layout.newsFileName(category)} />
               <span>{toNewsSearchPath(category)}</span>
-              <span className={styles.description}>{category.name}</span>
+              <span className={classNames.description}>{category.name}</span>
             </Command.Item>
           ))}
 
@@ -118,12 +124,12 @@ export function CommandPalette({
             <Command.Item
               key={`${match.path}:${match.lineNumber}`}
               value={`${match.path}:${match.lineNumber}`}
-              className={styles.item}
+              className={classNames.item}
               onSelect={() => onSelectMatch(match, keyword)}
             >
               <FileIcon fileName={match.fileName} />
-              <span className={styles.lineText}>{match.lineText}</span>
-              <span className={styles.description}>
+              <span className={classNames.lineText}>{match.lineText}</span>
+              <span className={classNames.description}>
                 {match.path} · Ln {match.lineNumber}
               </span>
             </Command.Item>

@@ -9,6 +9,11 @@
   background: var(--vscode-editor-background);
 }
 
+/* 위의 display: flex가 hidden 속성을 덮어쓰지 않게 따로 둔다 */
+.editorArea[hidden] {
+  display: none;
+}
+
 .breadcrumbs {
   display: flex;
   align-items: center;

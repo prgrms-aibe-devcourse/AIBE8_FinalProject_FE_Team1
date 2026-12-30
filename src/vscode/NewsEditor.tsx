@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import {
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type Ref,
+} from 'react'
 import Editor, { loader, type OnMount } from '@monaco-editor/react'
 import { shikiToMonaco } from '@shikijs/monaco'
 import * as monaco from 'monaco-editor'
@@ -11,8 +17,9 @@ import { createHighlighter, type ThemeRegistration } from 'shiki'
 import { bundledLanguages } from 'shiki/langs'
 import {
   EXTRA_COLOR_THEMES,
+  ISLANDS_DARK_THEME,
   toEditorThemeName,
-  type ColorTheme,
+  type EditorColorTheme,
 } from './colorThemes'
 import { bundledThemes } from 'shiki/themes'
 import styles from './NewsEditor.module.css'
@@ -70,6 +77,20 @@ export type HotspotAnchor = {
   bottom: number
 }
 
+// 줄 번호 칸과 그 오른쪽 여백의 너비
+export type EditorGutterSize = {
+  // 줄 번호 칸을 최소 몇 자리 너비로 둘지
+  lineNumberDigits: number
+  // 줄 번호와 코드 사이 여백(px). 접기 화살표 자리 16px은 Monaco가 여기에 더한다
+  gapWidth: number
+}
+
+// 줄 번호와 코드 사이에 그릴 그림. 모양은 넘기는 쪽의 CSS 클래스가 정한다
+export type EditorGutterIcon = {
+  lineNumber: number
+  className: string
+}
+
 type NewsEditorProps = {
   path: string
   languageId: string
@@ -77,7 +98,7 @@ type NewsEditorProps = {
   isReadOnly: boolean
   // 설정 탭의 Font Size·Color Theme
   fontSize: number
-  colorTheme: ColorTheme
+  colorTheme: EditorColorTheme
   searchReveal: SearchReveal | undefined
   onCursorChange: (position: CursorPosition) => void
   onContentChange: (path: string, content: string) => void
@@ -92,6 +113,18 @@ type NewsEditorProps = {
   // 마우스를 올리거나 누를 수 있는 글자 자리. 구독한 키워드 블록 파일(keywordBlocksFile.ts)에서만 넘긴다.
   // 넘기면 Monaco 기본 hover(타입 설명 창)는 끈다. 두 창이 겹쳐 뜨지 않게 하려고
   hotspots?: EditorHotspots
+  // 에디터 글꼴. 안 넘기면 VSCode와 같은 기본 글꼴을 쓴다
+  fontFamily?: string
+  // 오른쪽 미니맵을 보여 줄지. 안 넘기면 보여 준다
+  hasMinimap?: boolean
+  // 한 줄의 높이(px). 안 넘기면 VSCode처럼 글자 크기의 1.5배
+  lineHeight?: number
+  // 안 넘기면 Monaco 기본 너비
+  gutterSize?: EditorGutterSize
+  // 안 넘기면 아무것도 그리지 않는다
+  gutterIcons?: EditorGutterIcon[]
+  // 메뉴가 쓸 손잡이를 넣을 곳. 에디터가 준비되기 전에는 undefined
+  handleRef?: Ref<EditorHandle | undefined>
 }
 
 // 마지막 줄에서 이 줄 수 안쪽이 화면에 보이면 "끝에 닿았다"고 본다. 딱 끝에 닿기 전에 미리 불러오기 위해서다
@@ -228,6 +261,7 @@ async function createThemes(): Promise<ThemeRegistration[]> {
 
   return [
     ...extraThemes,
+    ISLANDS_DARK_THEME,
     {
       ...darkPlus,
       name: toEditorThemeName('dark-modern'),
@@ -291,14 +325,25 @@ function useEditorReady() {
 
 const EDITOR_OPTIONS: monaco.editor.IStandaloneEditorConstructionOptions = {
   automaticLayout: true,
-  fontFamily: FONT_FAMILY,
-  minimap: { enabled: true },
   // VSCode 기본값: 괄호를 짝마다 다른 색으로, 들여쓰기 안내선 표시
   bracketPairColorization: { enabled: true },
   guides: { indentation: true, highlightActiveIndentation: true },
   // 크롬에서는 기본으로 새 입력 방식(EditContext)을 쓰는데, 이 방식은 아래 domReadOnly를 따르지 않는다.
   // 예전 입력 방식(textarea)으로 두어야 읽기 전용 파일에서 한글 조합이 막힌다 (#109)
   editContext: false,
+  // 뉴스 제목의 ‘ ’ 같은 글자에 노란 네모를 치지 않는다. 영어 코드에 섞인 비슷한 글자를 찾는 기능이라 한글 기사에는 맞지 않다
+  unicodeHighlight: {
+    ambiguousCharacters: false,
+    invisibleCharacters: false,
+    nonBasicASCII: false,
+  },
+}
+
+// 메뉴(Edit·Selection·Go)가 에디터에 일을 시키는 손잡이
+export type EditorHandle = {
+  // Monaco 명령을 이름으로 실행한다. 예) 'undo', 'actions.find'
+  runCommand: (commandId: string) => void
+  save: () => void
 }
 
 // Monaco Editor는 이 컴포넌트와 editorModels.ts에서만 쓴다 (CLEAN_CODE.md 6. 외부 코드와의 경계)
@@ -317,6 +362,12 @@ export function NewsEditor({
   wordWrap = false,
   breakpoints,
   hotspots,
+  fontFamily = FONT_FAMILY,
+  hasMinimap = true,
+  lineHeight = Math.round(fontSize * 1.5),
+  gutterSize,
+  gutterIcons,
+  handleRef,
 }: NewsEditorProps) {
   const isEditorReady = useEditorReady()
   // Monaco 이벤트는 처음 띄울 때 한 번만 등록하므로, 탭을 바꿔도 지금 경로와 콜백을 쓰도록 ref에 둔다
@@ -345,6 +396,24 @@ export function NewsEditor({
     useRef<monaco.editor.IEditorDecorationsCollection>(undefined)
   // 다른 탭을 보고 돌아왔을 때 같은 검색 결과로 다시 이동하지 않게 한다
   const handledRequestIdRef = useRef<number>(undefined)
+  // [React] useImperativeHandle: 부모가 handleRef로 에디터에 직접 일을 시킬 수 있게 손잡이를 넣어 준다.
+  // 에디터가 화면에서 사라지면 React가 handleRef를 비운다
+  useImperativeHandle(
+    handleRef,
+    () =>
+      editor && {
+        runCommand: (commandId) => {
+          // 메뉴를 누르느라 빠져나간 포커스를 되돌려야 명령이 에디터에 먹는다
+          editor.focus()
+          editor.trigger('menu', commandId, null)
+        },
+        save: () => {
+          const latest = latestRef.current
+          latest.onSave(latest.path, editor.getValue())
+        },
+      },
+    [editor],
+  )
   // [React] useState: 마우스가 올라가 있는 점 자리의 줄 번호. 이 줄에 흐린 점을 찍는다 (누를 수 있는 줄일 때만)
   const [hoveredLineNumber, setHoveredLineNumber] = useState<number>()
   // 지금 에디터에 찍혀 있는 점들. 다시 찍기 전에 지운다
@@ -377,6 +446,24 @@ export function NewsEditor({
     ])
     return () => breakpointDecorationsRef.current?.clear()
   }, [editor, path, breakpointLinesKey, hoveredLineNumber])
+
+  // 줄 번호와 코드 사이의 그림을 그린다.
+  // 부모가 그릴 때마다 새 배열을 넘겨도 내용이 같으면 effect가 다시 돌지 않게 글자로 바꿔 둔다
+  const gutterIconsKey = JSON.stringify(gutterIcons ?? [])
+  // [React] useEffect: 파일이나 그림 목록이 바뀔 때마다 다시 그린다. return 함수가 앞에 그린 것을 지운다
+  useEffect(() => {
+    const icons = JSON.parse(gutterIconsKey) as EditorGutterIcon[]
+    if (editor === undefined || icons.length === 0) {
+      return
+    }
+    const decorations = editor.createDecorationsCollection(
+      icons.map(({ lineNumber, className }) => ({
+        range: new monaco.Range(lineNumber, 1, lineNumber, 1),
+        options: { linesDecorationsClassName: className },
+      })),
+    )
+    return () => decorations.clear()
+  }, [editor, path, gutterIconsKey])
 
   // 검색한 줄로 이동해 줄 전체를 강조하고, 찾기 창(⌘F)에 키워드를 넣어 다음 일치로 이동할 수 있게 한다
   useEffect(() => {
@@ -551,9 +638,15 @@ export function NewsEditor({
         ...EDITOR_OPTIONS,
         readOnly: isReadOnly,
         domReadOnly: isReadOnly,
+        fontFamily,
+        minimap: { enabled: hasMinimap },
         fontSize,
-        // 줄 높이는 VSCode처럼 글자 크기의 1.5배
-        lineHeight: Math.round(fontSize * 1.5),
+        lineHeight,
+        // [React] 조건 && 객체를 펼치면(...) 조건이 거짓일 때는 아무 설정도 더하지 않는다
+        ...(gutterSize && {
+          lineNumbersMinChars: gutterSize.lineNumberDigits,
+          lineDecorationsWidth: gutterSize.gapWidth,
+        }),
         wordWrap: wordWrap ? 'on' : 'off',
         // 줄 번호 왼쪽 점 자리. 브레이크포인트를 쓰는 파일(키워드 파일)에서만 연다. 다른 파일은 지금처럼 없다
         glyphMargin: breakpoints !== undefined,

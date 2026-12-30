@@ -25,6 +25,10 @@
   border-color: var(--vscode-focusBorder);
 }
 
+.empty {
+  margin: 8px 20px;
+}
+
 /* VSCode 확장 목록의 INSTALLED 접기 줄 모양 */
 .sectionTitle {
   display: flex;

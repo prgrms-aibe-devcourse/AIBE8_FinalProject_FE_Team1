@@ -1,0 +1,172 @@
+/* 색은 이 화면 안에서만 쓰는 변수로 둔다. 기존 화면의 theme.css 변수(--vscode-*)는 바꾸지 않는다 */
+.window {
+  --ide-frame-background: #26282c;
+  --ide-island-background: #191a1c;
+  --ide-border: #33353b;
+  --ide-separator: #ffffff21;
+  --ide-hover: #ffffff17;
+  /* 섬 색 바탕 위에 놓이는 입력칸과 게임 칸. 바탕보다 밝아야 구별된다 */
+  --ide-raised: #303236;
+  --ide-text: #d1d3d9;
+  --ide-text-muted: #9fa2a8;
+  --ide-text-secondary: #73767c;
+  --ide-icon: #ced0d6;
+  --ide-selection: #2a4371;
+  --ide-selection-inactive: #33353b;
+  --ide-tab-selected: #233558;
+  --ide-tab-selected-border: #2e4d89;
+  --ide-accent: #3871e1;
+  --ide-green: #4e9d6c;
+  --ide-red: #f75464;
+  --ide-link: #71a1fe;
+  --ide-island-radius: 8px;
+
+  /* 가져다 쓰는 부품(메뉴, 기사 창, 채용공고, 게임, 도움말, 경계선)이 이 화면 안에서만 이 화면의 색으로 보이게 한다 */
+  --vscode-foreground: var(--ide-text);
+  --vscode-descriptionForeground: var(--ide-text-secondary);
+  --vscode-disabledForeground: var(--ide-text-secondary);
+  --vscode-icon-foreground: var(--ide-icon);
+  --vscode-focusBorder: var(--ide-accent);
+  --vscode-sash-hoverBorder: var(--ide-accent);
+  --vscode-widget-border: var(--ide-border);
+  --vscode-toolbar-hoverBackground: var(--ide-hover);
+  --vscode-editorWidget-background: var(--ide-frame-background);
+  --vscode-quickInput-background: var(--ide-frame-background);
+  --vscode-quickInputList-focusBackground: var(--ide-selection);
+  --vscode-quickInputList-focusForeground: var(--ide-text);
+  --vscode-input-background: var(--ide-island-background);
+  --vscode-menu-background: var(--ide-frame-background);
+  --vscode-menu-border: var(--ide-border);
+  --vscode-menu-separatorBackground: var(--ide-border);
+  --vscode-menu-selectionBackground: var(--ide-selection);
+  --vscode-menu-selectionForeground: var(--ide-text);
+  --vscode-font-family:
+    Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --vscode-editor-font-family: 'JetBrains Mono', Menlo, Monaco, monospace;
+  --vscode-editor-background: var(--ide-island-background);
+  --vscode-editor-foreground: #bcbec4;
+  --vscode-sideBar-background: var(--ide-island-background);
+  --vscode-panel-background: var(--ide-island-background);
+  --vscode-editorGroupHeader-tabsBackground: var(--ide-frame-background);
+  --vscode-panel-border: var(--ide-border);
+  --vscode-button-background: var(--ide-accent);
+  --vscode-button-foreground: #fff;
+  --vscode-button-hoverBackground: #4a80e8;
+  --vscode-button-secondaryBackground: var(--ide-border);
+  --vscode-button-secondaryHoverBackground: #43454a;
+  --vscode-input-border: #4e5157;
+  --vscode-input-placeholderForeground: var(--ide-text-secondary);
+  --vscode-inputValidation-errorBackground: #402929;
+  --vscode-inputValidation-errorBorder: var(--ide-red);
+  --vscode-errorForeground: var(--ide-red);
+  --vscode-textLink-foreground: var(--ide-link);
+  --vscode-list-hoverBackground: #ffffff10;
+  --vscode-list-activeSelectionBackground: var(--ide-selection);
+  --vscode-list-activeSelectionForeground: var(--ide-text);
+  --vscode-list-inactiveSelectionBackground: var(--ide-selection-inactive);
+  --vscode-testing-iconPassed: var(--ide-green);
+  --vscode-activityBarBadge-background: var(--ide-accent);
+  --vscode-activityBarBadge-foreground: #fff;
+
+  /* 오목 돌 모양. VSCode 화면에서 밝은 테마를 골랐어도 여기는 어두워서 theme.css의 어두운 테마 값을 쓴다 */
+  --omok-black-thick: 0;
+  --omok-black-line: dashed;
+  --omok-black-dash: 3.5 3;
+  --omok-black-mark: '◌';
+  --omok-white-thick: 1;
+  --omok-white-line: solid;
+  --omok-white-dash: none;
+  --omok-white-mark: '◉';
+
+  /* 기사 창 안의 코드 색 */
+  --code-font-family: 'JetBrains Mono', Menlo, Monaco, monospace;
+  --code-popover-border: var(--ide-border);
+  --code-keyword: #cf8e6d;
+  --code-variable: #c77dbb;
+  --code-type: #bcbec4;
+  --code-comment: #7a7e85;
+  --code-brace: #bcbec4;
+  --code-property: #c77dbb;
+  --code-string: #6aab73;
+
+  /* 선택 상자와 스크롤바도 어두운 모양으로 그리게 한다. VSCode 화면에서 밝은 테마를 골랐어도 여기는 어둡다 */
+  color-scheme: dark;
+
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  /* index.css의 antialiased는 맥에서 글자를 얇게 그린다. 진짜 IntelliJ는 얇게 하지 않으므로 이 화면 안에서만 되돌린다 */
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
+  font-family: var(--vscode-font-family);
+  /* 13px가 기본이고, 도구 줄, 탭, 창 머리글, 상태 바는 각 파일에서 1px 작게 한다 (IntelliJ의 Compact 밀도) */
+  font-size: 13px;
+  color: var(--ide-text);
+  background: var(--ide-frame-background);
+}
+
+/* :where()는 우선순위를 0으로 만든다. 가져다 쓰는 부품이 자기 버튼에 준 모양을 덮어쓰지 않게 한다 */
+:where(.window) button {
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: 0;
+}
+
+:where(.window) button:focus-visible {
+  outline: 2px solid var(--ide-accent);
+  outline-offset: -2px;
+}
+
+/* 가로와 세로 스크롤바가 만나는 모서리. 정하지 않으면 흰 네모로 보인다 */
+.window ::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.center {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.upper {
+  display: flex;
+  flex: 1;
+  /* 두 섬 사이 4px. 가운데에 두께 0인 경계선이 있어 양쪽으로 2px씩 나눈다 */
+  gap: 2px;
+  min-height: 0;
+  margin-bottom: 1px;
+}
+
+/* 터미널을 크게 볼 때 숨긴다. display: flex가 hidden 속성을 덮지 않게 한다 */
+.upper[hidden] {
+  display: none;
+}
+
+/* 게임을 띄운 작은 창. display: contents라 자리는 차지하지 않고 색 변수만 넘긴다 */
+.gameWindow {
+  --vscode-input-background: var(--ide-raised);
+
+  display: contents;
+}
+
+/* 오른쪽 아이콘 줄과 상태 바를 가리지 않게 에디터 안쪽 구석에 띄운다. 알림이 여럿이면 위로 쌓인다 */
+.notifications {
+  position: fixed;
+  right: 48px;
+  bottom: 40px;
+  /* 게임 창(50)보다 위, 메뉴(100)보다 아래 */
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 360px;
+  max-width: calc(100vw - 60px);
+}

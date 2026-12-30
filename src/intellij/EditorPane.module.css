@@ -1,0 +1,120 @@
+.pane {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--ide-island-background);
+  border-radius: var(--ide-island-radius);
+}
+
+.tabBar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: 30px;
+  padding: 0 8px 0 4px;
+  font-size: 12px;
+  border-bottom: 1px solid var(--ide-frame-background);
+}
+
+.tabs {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tab,
+.activeTab {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: 22px;
+  padding-right: 3px;
+  color: var(--ide-text-muted);
+  border: 1px solid transparent;
+  border-radius: 4px;
+}
+
+.tab:hover {
+  background: var(--ide-hover);
+}
+
+.activeTab {
+  color: var(--ide-text);
+  background: var(--ide-tab-selected);
+  border-color: var(--ide-tab-selected-border);
+}
+
+.tabs .tabName {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  height: 100%;
+  padding: 0 3px 0 5px;
+}
+
+.tabs .closeButton {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  opacity: 0;
+}
+
+/* 마우스를 올리면 원래 X를 숨기고, 동그란 배경이 있는 X를 버튼 배경으로 보여 준다 */
+.tabs .closeButton:hover {
+  background: url('./icons/closeSmallHovered.svg');
+}
+
+.closeButton:hover img {
+  visibility: hidden;
+}
+
+.tab:hover .closeButton,
+.activeTab .closeButton,
+.tabs .closeButton:focus-visible {
+  opacity: 1;
+}
+
+/* 탭 종류에 따라 에디터, 도움말, 게임, 채용공고 화면 중 하나가 들어간다 */
+.content {
+  --vscode-input-background: var(--ide-raised);
+
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* 자유게시판. hidden이면 자리도 차지하지 않는다 */
+.community {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.community[hidden] {
+  display: none;
+}
+
+.empty {
+  display: grid;
+  gap: 14px;
+  margin: auto;
+  color: var(--ide-text-muted);
+}
+
+.empty div {
+  display: flex;
+  gap: 8px;
+}
+
+.empty dd {
+  margin: 0;
+  color: var(--ide-link);
+}

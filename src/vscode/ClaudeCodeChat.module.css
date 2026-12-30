@@ -88,6 +88,40 @@
   cursor: pointer;
 }
 
+.friendRow {
+  position: relative;
+}
+
+/* 줄 끝의 화살표 자리에 겹쳐 두고, 마우스를 올리거나 키보드로 이동했을 때만 화살표 대신 보인다 */
+.leave {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  opacity: 0;
+  transform: translateY(-50%);
+}
+
+.friendRow:hover .leave,
+.leave:focus-within {
+  opacity: 1;
+}
+
+.friendRow:has(.leave):hover :global(.codicon-chevron-right),
+.friendRow:has(.leave:focus-within) :global(.codicon-chevron-right) {
+  visibility: hidden;
+}
+
+/* 터치 화면에는 마우스를 올리는 동작이 없어서 늘 보인다 */
+@media (hover: none) {
+  .leave {
+    opacity: 1;
+  }
+
+  .friendRow:has(.leave) :global(.codicon-chevron-right) {
+    visibility: hidden;
+  }
+}
+
 .friend:hover {
   background: var(--vscode-list-hoverBackground);
 }
@@ -105,6 +139,12 @@
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.pastChat {
+  flex-shrink: 0;
+  color: var(--vscode-descriptionForeground);
+  font-size: 11px;
 }
 
 .note {
@@ -160,12 +200,34 @@
   min-height: 0;
   padding: 12px 18px 20px;
   overflow-y: auto;
+  /* 이전 메시지가 앞에 붙을 때의 스크롤 위치는 ClaudeCodeChat이 맞춘다. 브라우저도 맞추면 두 번 움직인다 */
+  overflow-anchor: none;
   line-height: 1.6;
   user-select: text;
 }
 
 .messages p {
   margin: 0;
+}
+
+.messages .olderStatus {
+  margin-bottom: 12px;
+  color: var(--vscode-descriptionForeground);
+  text-align: center;
+}
+
+.retry {
+  margin-left: 8px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--vscode-textLink-foreground);
+  font: inherit;
+  cursor: pointer;
+}
+
+.retry:hover {
+  text-decoration: underline;
 }
 
 .mine,
@@ -241,6 +303,34 @@
   bottom: calc(-32px - 0.8em);
 }
 
+/* 메시지 오른쪽에 겹쳐 두고, 마우스를 올리거나 키보드로 이동했을 때만 보인다 */
+.report {
+  position: absolute;
+  top: -1px;
+  right: 0;
+  border-radius: 5px;
+  background: var(--vscode-sideBar-background);
+  opacity: 0;
+}
+
+.theirs:hover .report,
+.report:focus-within {
+  opacity: 1;
+}
+
+/* 터치 화면에는 마우스를 올리는 동작이 없어서 늘 보인다 */
+@media (hover: none) {
+  .report {
+    opacity: 1;
+  }
+}
+
+/* 관리자가 가린 메시지 */
+.hidden .content {
+  color: var(--vscode-descriptionForeground);
+  font-style: italic;
+}
+
 .screenReaderOnly {
   position: absolute;
   width: 1px;
@@ -263,6 +353,13 @@
   margin: 0;
   padding: 10px 12px 0;
   color: var(--vscode-errorForeground);
+  font-size: 12px;
+}
+
+.lockedReason {
+  margin: 0;
+  padding: 10px 12px 0;
+  color: var(--vscode-descriptionForeground);
   font-size: 12px;
 }
 

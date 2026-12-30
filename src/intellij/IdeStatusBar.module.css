@@ -1,0 +1,41 @@
+.statusBar {
+  display: flex;
+  flex-shrink: 0;
+  gap: 17px;
+  align-items: center;
+  height: 25px;
+  padding: 0 14px 2px;
+  font-size: 12px;
+  color: var(--ide-text-muted);
+  white-space: nowrap;
+}
+
+.error {
+  color: var(--ide-red);
+}
+
+.statusBar .widget {
+  padding: 2px 8px;
+  margin: 0 -8px;
+  border-radius: 4px;
+}
+
+.statusBar .widget:hover {
+  color: var(--ide-text);
+  background: var(--ide-hover);
+}
+
+.path {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.indent {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}

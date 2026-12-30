@@ -8,7 +8,13 @@ import {
 } from './chatMessageGroups.ts'
 
 function messageAt(createdAt: string): ChatMessage {
-  return { id: 1, nickname: '졸린 자바', content: '안녕하세요', createdAt }
+  return {
+    id: 1,
+    nickname: '졸린 자바',
+    content: '안녕하세요',
+    hidden: false,
+    createdAt,
+  }
 }
 
 function groupSizes(...times: string[]): number[] {

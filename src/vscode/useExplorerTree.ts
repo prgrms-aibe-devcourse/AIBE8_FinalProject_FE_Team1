@@ -183,6 +183,8 @@ export function useExplorerTree(
   const clearCreatedNodes = () => setCreatedNodes([])
 
   return {
+    // 직접 만든 파일·폴더가 하나라도 있는지
+    hasCreatedNodes: createdNodes.length > 0,
     getChildren,
     createNode,
     renameNode,

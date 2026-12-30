@@ -1,11 +1,12 @@
 import type { MouseEvent } from 'react'
+import { NOT_READY_LABEL } from './notReady'
 import { useCloseOnOutsideClick } from './useCloseOnOutsideClick'
 import styles from './ContextMenu.module.css'
 
 // 메뉴 한 줄. 'separator'는 항목 사이 구분선
 // - shortcut: 오른쪽에 흐리게 보이는 단축키 글자 (이미 OS 모양으로 바꾼 글자를 넣는다)
 // - submenu: 있으면 오른쪽에 > 표시가 붙고, 마우스를 올리면 옆으로 하위 메뉴가 열린다
-// - onSelect: 눌렀을 때 할 일. 없으면 모양만 있는 항목이고, 눌러도 메뉴만 닫힌다
+// - onSelect: 눌렀을 때 할 일. submenu도 없이 비어 있으면 아직 만들지 않은 항목이라 누를 수 없다
 export type ContextMenuItem =
   | {
       label: string
@@ -25,6 +26,8 @@ type ContextMenuProps = {
   // Codex 탭의 메뉴일 때 true. 모서리가 크게 둥글고, x가 메뉴 오른쪽 끝 위치이며, 하위 메뉴가 왼쪽으로 열린다.
   // Codex 탭은 화면 오른쪽 끝에 있어서 오른쪽으로 열면 메뉴가 화면 밖으로 나간다
   isCodexMenu?: boolean
+  // 화면 오른쪽 끝 버튼의 메뉴일 때 true. x가 메뉴 오른쪽 끝 위치가 된다
+  alignsRight?: boolean
   items: ContextMenuItem[]
   onClose: () => void
 }
@@ -36,6 +39,7 @@ export function ContextMenu({
   y,
   opensUpward = false,
   isCodexMenu = false,
+  alignsRight = isCodexMenu,
   items,
   onClose,
 }: ContextMenuProps) {
@@ -54,7 +58,7 @@ export function ContextMenu({
         .filter(Boolean)
         .join(' ')}
       style={{
-        ...(isCodexMenu ? { right: window.innerWidth - x } : { left: x }),
+        ...(alignsRight ? { right: window.innerWidth - x } : { left: x }),
         ...(opensUpward ? { bottom: window.innerHeight - y } : { top: y }),
       }}
       role="menu"
@@ -62,6 +66,11 @@ export function ContextMenu({
       <MenuItems items={items} />
     </ul>
   )
+}
+
+// 할 일도 하위 메뉴도 없으면 아직 만들지 않은 항목이다. isDisabled로 일부러 막은 항목은 빼고 본다
+function isNotReady(item: Exclude<ContextMenuItem, 'separator'>): boolean {
+  return !item.onSelect && !item.submenu && !item.isDisabled
 }
 
 // 메뉴 항목 목록. 하위 메뉴도 같은 컴포넌트로 그린다
@@ -82,7 +91,8 @@ function MenuItems({ items }: { items: ContextMenuItem[] }) {
             <button
               type="button"
               className={styles.item}
-              disabled={item.isDisabled}
+              title={isNotReady(item) ? NOT_READY_LABEL : undefined}
+              disabled={item.isDisabled || isNotReady(item)}
               onClick={(event: MouseEvent) => {
                 // 하위 메뉴가 있는 줄을 눌렀을 때는 메뉴를 닫지 않는다.
                 // 클릭이 window까지 올라가면 위 useCloseOnOutsideClick이 메뉴를 닫으므로 여기서 멈춘다

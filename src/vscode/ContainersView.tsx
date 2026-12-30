@@ -1,7 +1,7 @@
 import styles from './ContainersView.module.css'
 
 type ContainersViewProps = {
-  // community 줄을 누르면 게시판 탭을 연다
+  // community 줄을 누르면 게시판 탭을 열고 글 목록을 보여 준다
   onOpenCommunity: () => void
 }
 

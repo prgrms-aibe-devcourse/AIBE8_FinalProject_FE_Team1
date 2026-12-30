@@ -7,6 +7,7 @@ import {
   type FriendDraft,
   type FriendDrafts,
 } from './friendDrafts'
+import { toSuspendedUntil } from './useChatSanction'
 
 // 친구마다 따로 보관하는 쓰던 글 (#297). Claude Code 탭(ClaudeCodeChat)이 쓴다.
 // friendId는 지금 고른 친구다. 고르지 않았으면 undefined다
@@ -44,7 +45,11 @@ export function useFriendDrafts(
     } catch (error) {
       change(friendId, {
         isSending: false,
-        errorMessage: toErrorMessage(error),
+        // 금지 때문이면 입력창 위에 따로 안내가 보인다
+        errorMessage:
+          toSuspendedUntil(error) === undefined
+            ? toErrorMessage(error)
+            : undefined,
       })
     }
   }

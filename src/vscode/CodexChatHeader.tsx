@@ -14,7 +14,7 @@ type OpenMenu = {
 // 메뉴와 버튼 사이의 간격(px)
 const MENU_GAP = 4
 
-// 점 세 개 메뉴. 실제 Codex 창의 모양만 있어서 onSelect가 없다. 누르면 메뉴만 닫힌다
+// 점 세 개 메뉴. 실제 Codex 창의 모양만 있어서 onSelect가 없고, 누를 수 없다
 const MORE_MENU_ITEMS: ContextMenuItem[] = [
   { label: 'Rename' },
   'separator',
@@ -41,6 +41,7 @@ type CodexChatHeaderProps = {
   onSignIn: () => void
   onSignOut: () => void
   onOpenSettings: () => void
+  onOpenShortcuts: () => void
 }
 
 // Codex 탭의 제목 줄 (#296). 왼쪽에 대화 제목이, 오른쪽에 메뉴를 여는 아이콘이 있다
@@ -55,6 +56,7 @@ export function CodexChatHeader({
   onSignIn,
   onSignOut,
   onOpenSettings,
+  onOpenShortcuts,
 }: CodexChatHeaderProps) {
   // [React] useState: 열린 메뉴. 바뀌면 화면이 다시 그려진다. 닫혀 있으면 undefined
   const [openMenu, setOpenMenu] = useState<OpenMenu>()
@@ -118,6 +120,7 @@ export function CodexChatHeader({
                   onSignIn,
                   onSignOut,
                   onOpenSettings,
+                  onOpenShortcuts,
                 })
           }
           onClose={() => setOpenMenu(undefined)}
@@ -136,19 +139,20 @@ export function CodexChatHeader({
 }
 
 // 톱니바퀴 메뉴. 실제 Codex 창에는 맨 위에 이메일이 있지만 옆 사람이 볼 수 있어서 넣지 않는다.
-// Keyboard shortcuts는 모양만 있다. 로그인하지 않았으면 계정 줄을 빼고 Log out 대신 Log in을 보여 준다
+// 로그인하지 않았으면 계정 줄을 빼고 Log out 대신 Log in을 보여 준다
 function getSettingsMenuItems({
   isSignedIn,
   onSignIn,
   onSignOut,
   onOpenSettings,
+  onOpenShortcuts,
 }: Pick<
   CodexChatHeaderProps,
-  'isSignedIn' | 'onSignIn' | 'onSignOut' | 'onOpenSettings'
+  'isSignedIn' | 'onSignIn' | 'onSignOut' | 'onOpenSettings' | 'onOpenShortcuts'
 >): ContextMenuItem[] {
   const settingsItems: ContextMenuItem[] = [
     { label: 'Codex settings', onSelect: onOpenSettings },
-    { label: 'Keyboard shortcuts' },
+    { label: 'Keyboard shortcuts', onSelect: onOpenShortcuts },
   ]
   if (!isSignedIn) {
     return [...settingsItems, { label: 'Log in', onSelect: onSignIn }]

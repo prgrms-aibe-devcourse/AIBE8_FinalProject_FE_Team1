@@ -33,10 +33,10 @@ export function useDirtyFiles() {
   }
 
   // 저장하지 않고 탭을 닫으면 고친 내용을 버린다 (에디터 내용은 NewsEditor가 되돌린다)
-  const discardChanges = (path: string) => {
-    const nextPaths = new Set(dirtyPaths)
-    nextPaths.delete(path)
-    setDirtyPaths(nextPaths)
+  const discardChanges = (paths: string[]) => {
+    setDirtyPaths(
+      new Set([...dirtyPaths].filter((path) => !paths.includes(path))),
+    )
   }
 
   // 모든 파일의 저장 기록을 지운다. 고칠 수 있는 파일은 탐색기에서 직접 만든 파일뿐이라,

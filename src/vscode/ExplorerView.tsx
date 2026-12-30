@@ -1,191 +1,130 @@
-import { Fragment, useRef, useState, type MouseEvent } from 'react'
+import { Fragment, useImperativeHandle, useState, type MouseEvent } from 'react'
 import { ContextMenu, type ContextMenuItem } from './ContextMenu'
 import { FileIcon, FolderIcon } from './FileIcon'
 import { IconButton } from './IconButton'
+import { NameInput } from './NameInput'
 import {
   ROOT_PATH,
-  getParentPath,
   type ExplorerNode,
   type ExplorerNodeKind,
 } from './useExplorerTree'
+import { useExplorerView } from './useExplorerView'
+import type { WorkbenchState } from './useWorkbench'
 import { WORKSPACE_NAME } from './workspaceFiles'
-import { useWorkspaceLayout } from './workspaceLayout'
 import styles from './ExplorerView.module.css'
 
+// 메뉴 File → New File이 탐색기에 이름 입력칸을 띄우는 손잡이
+export type ExplorerHandle = { startNewFile: () => void }
+
 type ExplorerViewProps = {
-  activeTabId: string | undefined
-  getChildren: (parentPath: string) => ExplorerNode[]
-  isProtected: (path: string) => boolean
-  onOpenFile: (path: string) => void
-  onCreateNode: (
-    parentPath: string,
-    name: string,
-    kind: ExplorerNodeKind,
-  ) => void
-  onRenameNode: (path: string, newName: string) => void
-  onDeleteNode: (path: string) => void
+  workbench: WorkbenchState
 }
 
-// 트리 안에 이름 입력칸을 띄운 상태: 새로 만들기 또는 이름 바꾸기
-type Editing =
-  | { mode: 'create'; parentPath: string; kind: ExplorerNodeKind }
-  | { mode: 'rename'; path: string }
-
-type ContextMenuState = { x: number; y: number; targetPath: string | undefined }
-
-// Copy Path로 복사되는 경로 앞부분 (예: ~/teum/src/news/ai.tsx)
-const WORKSPACE_PATH_PREFIX = `~/${WORKSPACE_NAME}/`
-const COLLAPSED_SECTIONS = ['Outline', 'Timeline']
+// 탐색기 아래쪽 구역. 펼치면 VSCode가 보여 줄 내용이 없을 때의 문장이 나온다
+const EXTRA_SECTIONS = [
+  {
+    name: 'Outline',
+    message: 'The active editor cannot provide outline information.',
+  },
+  {
+    name: 'Timeline',
+    message: 'The active editor cannot provide timeline information.',
+  },
+]
 const INDENT_PX = 12
 const ROW_PADDING_PX = 8
 
 // VSCode 탐색기처럼 파일·폴더를 만들고, 이름을 바꾸고, 지운다
-export function ExplorerView({
-  activeTabId,
-  getChildren,
-  isProtected,
-  onOpenFile,
-  onCreateNode,
-  onRenameNode,
-  onDeleteNode,
-}: ExplorerViewProps) {
-  // 지금 폴더 구조 테마의 파일 배치 (처음에 펼쳐 둘 폴더)
-  const layout = useWorkspaceLayout()
-  const [isWorkspaceOpen, setIsWorkspaceOpen] = useState(true)
-  const [openFolderPaths, setOpenFolderPaths] = useState(
-    () => new Set(layout.initiallyOpenFolderPaths),
-  )
-  const [selectedPath, setSelectedPath] = useState<string>()
-  const [editing, setEditing] = useState<Editing>()
-  const [contextMenu, setContextMenu] = useState<ContextMenuState>()
+export function ExplorerView({ workbench }: ExplorerViewProps) {
+  const { getChildren } = workbench.explorerTree
+  const {
+    isRootOpen,
+    openFolderPaths,
+    selectedPath,
+    highlightedPath,
+    clickNode,
+    editing,
+    startCreate,
+    startRename,
+    submitEditing,
+    cancelEditing,
+    contextMenu,
+    openContextMenu,
+    canChange,
+    ...explorer
+  } = useExplorerView(workbench)
+  // 펼친 아래쪽 구역 이름 (Outline·Timeline)
+  const [openSections, setOpenSections] = useState(new Set<string>())
 
-  const toggleFolder = (path: string) => {
-    const nextPaths = new Set(openFolderPaths)
-    if (nextPaths.has(path)) {
-      nextPaths.delete(path)
-    } else {
-      nextPaths.add(path)
+  const toggleSection = (name: string) => {
+    const nextSections = new Set(openSections)
+    if (!nextSections.delete(name)) {
+      nextSections.add(name)
     }
-    setOpenFolderPaths(nextPaths)
+    setOpenSections(nextSections)
   }
 
-  const handleClickNode = (node: ExplorerNode) => {
-    setSelectedPath(node.path)
-    if (node.kind === 'folder') {
-      toggleFolder(node.path)
-      return
-    }
-    onOpenFile(node.path)
-  }
-
-  // 선택한 것이 폴더면 그 안에, 파일이면 같은 폴더에, 없으면 맨 위에 만든다
-  const startCreate = (
-    kind: ExplorerNodeKind,
-    targetPath: string | undefined,
-  ) => {
-    const parentPath = toCreateParentPath(targetPath)
-    setIsWorkspaceOpen(true)
-    if (parentPath !== ROOT_PATH) {
-      setOpenFolderPaths(new Set(openFolderPaths).add(parentPath))
-    }
-    setEditing({ mode: 'create', parentPath, kind })
-  }
-
-  const toCreateParentPath = (targetPath: string | undefined) => {
-    if (targetPath === undefined) {
-      return ROOT_PATH
-    }
-    const isFolder = getChildren(getParentPath(targetPath)).some(
-      (node) => node.path === targetPath && node.kind === 'folder',
-    )
-    return isFolder ? targetPath : getParentPath(targetPath)
-  }
-
-  const submitEditing = (name: string) => {
-    if (editing?.mode === 'create') {
-      onCreateNode(editing.parentPath, name, editing.kind)
-    }
-    if (editing?.mode === 'rename') {
-      onRenameNode(editing.path, name)
-    }
-    setEditing(undefined)
-  }
-
-  const openContextMenu = (
-    event: MouseEvent,
-    targetPath: string | undefined,
-  ) => {
-    event.preventDefault()
-    event.stopPropagation()
-    setSelectedPath(targetPath)
-    setContextMenu({ x: event.clientX, y: event.clientY, targetPath })
-  }
+  // [React] useImperativeHandle: useWorkbench의 메뉴 동작이 explorerHandleRef로 startNewFile을 부를 수 있게 한다
+  useImperativeHandle(workbench.explorerHandleRef, () => ({
+    startNewFile: () => startCreate('file', selectedPath),
+  }))
 
   const toContextMenuItems = (
     targetPath: string | undefined,
-  ): ContextMenuItem[] => {
-    const canChange = targetPath !== undefined && !isProtected(targetPath)
-    const relativePath = targetPath ?? ''
-
-    return [
-      { label: 'New File...', onSelect: () => startCreate('file', targetPath) },
-      {
-        label: 'New Folder...',
-        onSelect: () => startCreate('folder', targetPath),
-      },
-      'separator',
-      {
-        label: 'Copy Path',
-        onSelect: () =>
-          navigator.clipboard.writeText(WORKSPACE_PATH_PREFIX + relativePath),
-      },
-      {
-        label: 'Copy Relative Path',
-        onSelect: () => navigator.clipboard.writeText(relativePath),
-      },
-      'separator',
-      {
-        label: 'Rename...',
-        isDisabled: !canChange,
-        onSelect: () =>
-          targetPath && setEditing({ mode: 'rename', path: targetPath }),
-      },
-      {
-        label: 'Delete',
-        isDisabled: !canChange,
-        onSelect: () => targetPath && onDeleteNode(targetPath),
-      },
-    ]
-  }
+  ): ContextMenuItem[] => [
+    { label: 'New File...', onSelect: () => startCreate('file', targetPath) },
+    {
+      label: 'New Folder...',
+      onSelect: () => startCreate('folder', targetPath),
+    },
+    'separator',
+    { label: 'Copy Path', onSelect: () => explorer.copyPath(targetPath) },
+    {
+      label: 'Copy Relative Path',
+      onSelect: () => explorer.copyRelativePath(targetPath),
+    },
+    'separator',
+    {
+      label: 'Rename...',
+      isDisabled: !canChange(targetPath),
+      onSelect: () => canChange(targetPath) && startRename(targetPath),
+    },
+    {
+      label: 'Delete',
+      isDisabled: !canChange(targetPath),
+      onSelect: () =>
+        canChange(targetPath) && workbench.deleteExplorerNode(targetPath),
+    },
+  ]
 
   const renderChildren = (parentPath: string, depth: number) => (
     <>
       {editing?.mode === 'create' && editing.parentPath === parentPath && (
-        <NameInput
+        <NameInputRow
           depth={depth}
           kind={editing.kind}
           initialName=""
           onSubmit={submitEditing}
-          onCancel={() => setEditing(undefined)}
+          onCancel={cancelEditing}
         />
       )}
       {getChildren(parentPath).map((node) => (
         <Fragment key={node.path}>
           {editing?.mode === 'rename' && editing.path === node.path ? (
-            <NameInput
+            <NameInputRow
               depth={depth}
               kind={node.kind}
               initialName={node.name}
               onSubmit={submitEditing}
-              onCancel={() => setEditing(undefined)}
+              onCancel={cancelEditing}
             />
           ) : (
             <TreeRow
               node={node}
               depth={depth}
               isOpen={openFolderPaths.has(node.path)}
-              isSelected={node.path === (selectedPath ?? activeTabId)}
-              onClick={() => handleClickNode(node)}
+              isSelected={node.path === highlightedPath}
+              onClick={() => clickNode(node)}
               onContextMenu={(event) => openContextMenu(event, node.path)}
             />
           )}
@@ -207,10 +146,10 @@ export function ExplorerView({
           <button
             type="button"
             className={styles.sectionHeader}
-            onClick={() => setIsWorkspaceOpen(!isWorkspaceOpen)}
+            onClick={explorer.toggleRoot}
           >
             <i
-              className={`codicon codicon-chevron-${isWorkspaceOpen ? 'down' : 'right'}`}
+              className={`codicon codicon-chevron-${isRootOpen ? 'down' : 'right'}`}
             />
             {WORKSPACE_NAME}
           </button>
@@ -225,23 +164,38 @@ export function ExplorerView({
               label="New Folder..."
               onClick={() => startCreate('folder', selectedPath)}
             />
-            <IconButton icon="refresh" label="Refresh Explorer" />
+            <IconButton
+              icon="refresh"
+              label="Refresh Explorer"
+              onClick={workbench.reloadNewsFiles}
+            />
             <IconButton
               icon="collapse-all"
               label="Collapse Folders in Explorer"
-              onClick={() => setOpenFolderPaths(new Set())}
+              onClick={explorer.collapseAllFolders}
             />
           </div>
         </div>
 
-        {isWorkspaceOpen && renderChildren(ROOT_PATH, 0)}
+        {isRootOpen && renderChildren(ROOT_PATH, 0)}
       </div>
 
-      {COLLAPSED_SECTIONS.map((section) => (
-        <button key={section} type="button" className={styles.sectionHeader}>
-          <i className="codicon codicon-chevron-right" />
-          {section}
-        </button>
+      {EXTRA_SECTIONS.map(({ name, message }) => (
+        <div key={name}>
+          <button
+            type="button"
+            className={styles.sectionHeader}
+            onClick={() => toggleSection(name)}
+          >
+            <i
+              className={`codicon codicon-chevron-${openSections.has(name) ? 'down' : 'right'}`}
+            />
+            {name}
+          </button>
+          {openSections.has(name) && (
+            <p className={styles.sectionMessage}>{message}</p>
+          )}
+        </div>
       ))}
 
       {contextMenu && (
@@ -249,7 +203,7 @@ export function ExplorerView({
           x={contextMenu.x}
           y={contextMenu.y}
           items={toContextMenuItems(contextMenu.targetPath)}
-          onClose={() => setContextMenu(undefined)}
+          onClose={explorer.closeContextMenu}
         />
       )}
     </div>
@@ -287,7 +241,7 @@ function TreeRow({
   )
 }
 
-type NameInputProps = {
+type NameInputRowProps = {
   depth: number
   kind: ExplorerNodeKind
   initialName: string
@@ -295,46 +249,24 @@ type NameInputProps = {
   onCancel: () => void
 }
 
-// Enter·포커스 이동은 확정, Esc는 취소. 확정 뒤 입력칸이 사라질 때 blur가 한 번 더 오는 것을 막는다
-function NameInput({
+function NameInputRow({
   depth,
   kind,
   initialName,
   onSubmit,
   onCancel,
-}: NameInputProps) {
-  const isFinishedRef = useRef(false)
-
-  const finish = (action: () => void) => {
-    if (isFinishedRef.current) {
-      return
-    }
-    isFinishedRef.current = true
-    action()
-  }
-
+}: NameInputRowProps) {
   return (
     <div
       className={styles.inputRow}
       style={{ paddingLeft: ROW_PADDING_PX + depth * INDENT_PX }}
     >
       <NodeIcon kind={kind} name={initialName} isOpen={false} />
-      <input
+      <NameInput
         className={styles.nameInput}
-        defaultValue={initialName}
-        autoFocus
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') {
-            finish(() => onSubmit(event.currentTarget.value))
-          }
-          if (event.key === 'Escape') {
-            finish(onCancel)
-          }
-        }}
-        onBlur={(event) => {
-          const name = event.currentTarget.value
-          finish(() => onSubmit(name))
-        }}
+        initialName={initialName}
+        onSubmit={onSubmit}
+        onCancel={onCancel}
       />
     </div>
   )
