@@ -36,3 +36,29 @@
   gap: 8px;
   margin-top: 8px;
 }
+
+/* 신고된 1:1 메시지와 앞뒤 대화 */
+.messages {
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.messages li {
+  padding: 4px 8px;
+  border-left: 2px solid transparent;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.messages .reported {
+  border-left-color: var(--vscode-focusBorder);
+  background: var(--vscode-list-inactiveSelectionBackground);
+}
+
+.sender {
+  display: block;
+  color: var(--vscode-descriptionForeground);
+  font-size: 12px;
+}

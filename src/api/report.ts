@@ -1,3 +1,4 @@
+import type { FriendChatMessage } from './chat'
 import { apiClient } from './client'
 import type { PostAuthor, PostImage } from './community'
 import type { CursorResponse } from './cursorResponse'
@@ -29,8 +30,8 @@ export type Report = ReportTarget & {
   images: PostImage[]
   reasons: ReportReason[]
   reportCount: number
-  // 승인하면 작성자가 받을 제재
-  nextSanction: SanctionType
+  // 승인하면 작성자가 받을 제재. 채팅 메시지는 채팅 제재를 따로 세어서 null이다
+  nextSanction: SanctionType | null
   createdAt: string
 }
 
@@ -63,6 +64,17 @@ export async function getPendingReports(
   const response = await apiClient.get<CursorResponse<Report>>(
     '/api/admin/reports',
     { params: { cursor } },
+  )
+  return response.data
+}
+
+// GET /api/admin/reports/{reportId}/messages (BE #437). 신고된 1:1 메시지와 앞뒤 10개씩을 오래된 것부터 준다.
+// 이미 처리한 신고면 409
+export async function getReportedMessages(
+  reportId: number,
+): Promise<FriendChatMessage[]> {
+  const response = await apiClient.get<FriendChatMessage[]>(
+    `/api/admin/reports/${reportId}/messages`,
   )
   return response.data
 }
