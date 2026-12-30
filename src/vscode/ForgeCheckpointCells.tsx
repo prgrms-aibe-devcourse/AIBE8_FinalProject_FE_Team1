@@ -18,7 +18,7 @@ type CellProps = {
 
 // 무기고 셀 (#212): ckpts = list_checkpoints() 의 출력이 DataFrame 표.
 // 한 줄이 무기 하나. 누르면 그 무기를 골라 아래 셀(그림·강화)이 그 무기를 가리키고, 줄 끝의 Delete로 바로 판다.
-// 자물쇠를 누르면 잠기고, 잠근 무기는 팔 수 없다
+// *를 누르면 대표 무기가 되고, 자물쇠를 누르면 잠긴다. 잠근 무기는 팔 수 없다
 export function ForgeCheckpointsCell({ forge }: CellProps) {
   const { weapons, selectedWeapon, catalog } = forge
   const weaponLimit = catalog?.weaponLimit ?? 0
@@ -87,11 +87,32 @@ export function ForgeCheckpointsCell({ forge }: CellProps) {
                 </td>
                 <td>{weapon.level}</td>
                 <td>{weapon.power}</td>
-                <td>{weapon.representative ? 'True' : 'False'}</td>
                 <td>
                   <button
                     type="button"
-                    className={`${styles.rowLock} ${weapon.locked ? styles.locked : ''}`}
+                    className={`${styles.rowToggle} ${weapon.representative ? styles.on : ''}`}
+                    // 대표 무기는 다른 무기를 골라야 바뀐다. 끄는 동작은 없다
+                    disabled={weapon.representative || forge.isBusy}
+                    title={
+                      weapon.representative
+                        ? '지금 대표 무기'
+                        : '대표 무기로 설정'
+                    }
+                    aria-label={`${toCheckpointName(weapon)} 대표 무기`}
+                    aria-pressed={weapon.representative}
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      selling.disarmSell()
+                      void forge.changeRepresentative(weapon)
+                    }}
+                  >
+                    *
+                  </button>
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    className={`${styles.rowToggle} ${weapon.locked ? styles.on : ''}`}
                     disabled={forge.isBusy}
                     // 아이콘만 있는 버튼이라 누르면 무엇을 하는지 글자로도 알려 준다
                     title={weapon.locked ? '잠금 풀기' : '잠그기 (팔기 방지)'}
