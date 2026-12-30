@@ -106,6 +106,7 @@ vscode/Workbench.tsx     받은 뉴스를 탐색기·에디터·시작 화면·C
 | `useFileEditor.ts`, `FilePopovers.tsx` | 파일 탭에 보일 내용, 구독 점, 기사 창을 정하는 훅과 기사 창 |
 | `WelcomePage.tsx` | 처음 열리는 Welcome 탭 |
 | `Panel.tsx`, `NewsTerminal.tsx` | 아래 패널, xterm.js 터미널 (글자 입력, ↑↓ 이전 명령, 결과 표시) |
+| `useTerminals.ts` | 열려 있는 터미널 목록과 지금 보는 터미널. VSCode 화면의 패널과 IntelliJ 화면의 Terminal 창이 같이 쓴다 |
 | `terminalCommand.ts` | 터미널 명령어 하나의 모양(`TerminalCommand`)과 결과 함수 `success`·`failure` |
 | `terminalCommandRegistry.ts` | 등록된 명령어 목록, 입력을 알맞은 명령으로 보내는 실행기, `help`·`clear` |
 | `AgentChat.tsx`, `agentTabs.tsx` | AI agent 창의 대화와 탭 목록. 보조 사이드바와 IntelliJ의 AI Chat 창이 같이 쓴다 |
@@ -140,6 +141,7 @@ IntelliJ처럼 보이는 화면이다. 설정의 IDE에서 IntelliJ를 고르면
 | `SearchEverywhere.tsx`, `FindToolWindow.tsx` | 전체 검색 창(`vscode/CommandPalette.tsx`의 모양만 바꿈)과 아래쪽 Find 창(`vscode/useNewsSearch.ts`로 찾음) |
 | `useIdeShortcuts.ts` | IntelliJ 화면에만 있는 단축키(Shift 두 번, Option+F12) |
 | `useTerminalFocus.ts` | 터미널을 열면 바로 입력할 수 있게 포커스를 옮길지 정한다 |
+| `useMaximizedTerminal.ts` | Terminal 창을 크게 볼지 정한다. 다른 탭이나 옆 창을 열면 원래 크기로 돌아온다 |
 | `useRoomForAiChat.ts` | AI Chat 창을 열 때 에디터 자리가 거의 없으면 왼쪽 창을 닫는다 |
 | `SettingsDialog.tsx` | Settings 창. 설정 항목은 `vscode/settingItems.tsx`, 마이페이지 내용은 `vscode/MyPageContent.tsx`를 같이 쓴다 |
 | `PluginList.tsx` | Settings 창의 Plugins(게임 목록). 게임 화면은 VSCode 화면과 같은 것을 쓴다 |

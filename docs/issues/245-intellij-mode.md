@@ -14,6 +14,9 @@
 | 새 컴포넌트 | `IntellijWorkbench`: IntelliJ 화면의 전체 배치 |
 | 새 컴포넌트 | `IdeFileEditor`: 뉴스와 코드를 IntelliJ 모양의 에디터로 보여 준다 |
 | 새 컴포넌트 | `ServicesToolWindow`: 컨테이너 목록처럼 보이고, `community` 줄이 자유게시판을 연다 |
+| 메뉴 | 메인 메뉴, 단축키 안내, 문의하기가 VSCode 화면과 같은 `workbench.menuActions`로 동작한다 |
+| 창 | Terminal 탭 여러 개와 크게 보기, Project 창 새로고침, 에디터 탭의 Close Other Tabs와 Close All Tabs, Plugins 검색, 비밀번호 변경 |
+| 새 함수 | `useTerminals`: 터미널 목록. 두 화면이 같이 쓴다 |
 | 새 함수 | `isDoubleClick`: 이어서 누른 클릭이 더블 클릭인지 판단한다 |
 | 바뀐 것 | `useWorkbench`: 고른 화면(`ideMode`)을 브라우저에 저장한다 |
 | 바뀐 것 | `App`: `ideMode`를 보고 두 화면 중 하나를 그린다 |
@@ -73,11 +76,14 @@ return clickCount > 0 && clickCount % 2 === 0
 
 - 새 상태와 동작은 `useWorkbench.ts`에 넣는다. 그러면 두 화면에서 모두 쓸 수 있다.
 - 새 화면을 만들면 VSCode 쪽(`Workbench.tsx`)과 IntelliJ 쪽(`IntellijWorkbench.tsx`)에 각각 놓는다. 한쪽에만 놓으면 다른 화면에서는 보이지 않는다.
+- 단축키를 더하면 `shortcuts.ts`의 화면별 목록에 적는다. 도움말과 단축키 안내 창에 같이 나온다.
+- 도구 줄이나 창 머리글의 버튼에 `onClick`을 넣지 않으면 저절로 눌리지 않고, 마우스를 올리면 "개발 중"이 보인다. 위장이 깨지지 않게 색은 흐리게 하지 않는다.
 - 새 아이콘과 글꼴을 가져오면 `src/intellij/LICENSES.md`에 출처를 적는다.
 
 ## 헷갈리기 쉬운 것
 
 - `App.tsx`에서 `IntellijWorkbench`는 `Workbench` 아래에서 import한다. CSS가 import한 순서대로 실려서, 순서를 바꾸면 VSCode 화면의 아이콘 크기가 달라진다.
+- 메뉴 View의 Search는 아래쪽 Find 창을, Extensions는 왼쪽 Commit 창(게임)을 연다. IntelliJ 화면에는 그 이름의 창이 없어서다.
 - 이슈에는 주소에 `?ide=intellij`를 붙인다고 적혀 있지만, 지금은 설정에서 고른다.
 
 ## 한계·다음 이슈
