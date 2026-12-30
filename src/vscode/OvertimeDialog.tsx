@@ -5,6 +5,7 @@ import {
   isWeekend,
   parseDate,
   toDateText,
+  toEarnedToday,
   toOvertime,
 } from '../domains/salary/earnedToday'
 import { Dialog } from './Dialog'
@@ -16,8 +17,6 @@ const MINUTE_MS = 60_000
 type OvertimeDialogProps = {
   setting: SalarySetting
   records: WorkRecord[]
-  // 상태 표시줄이 1초마다 바꾸는 지금 시각
-  now: Date
   onLoadMonth: (month: string) => Promise<void>
   onSave: (record: WorkRecord) => Promise<void>
   onRemove: (workDate: string) => Promise<void>
@@ -25,20 +24,21 @@ type OvertimeDialogProps = {
   onClose: () => void
 }
 
-// 오늘 야근을 켜고 끄고, 지난 날의 야근을 적는 창 (#362)
+// 오늘 찬 월급을 보고 (#373), 오늘 야근을 켜고 끄고, 지난 날의 야근을 적는 창 (#362)
 export function OvertimeDialog({
   setting,
   records,
-  now,
   onLoadMonth,
   onSave,
   onRemove,
   onEditSalary,
   onClose,
 }: OvertimeDialogProps) {
+  const now = useNow()
   const today = toDateText(now)
   const todayRecord = records.find((record) => record.workDate === today)
   const isWorking = todayRecord?.endTime === null
+  const todayOvertime = todayRecord && toOvertime(setting, todayRecord, now)
   // [React] useState: 목록에 보일 달, 기록 입력 칸 세 개, 요청 중인지, 실패 문구
   const [month, setMonth] = useState(today.slice(0, 7))
   const [workDate, setWorkDate] = useState(today)
@@ -123,13 +123,20 @@ export function OvertimeDialog({
   return (
     <Dialog
       icon="info"
-      title="야근 기록"
+      title="월급 현황"
       buttons={[
         { label: '닫기', onClick: onClose },
         { label: '연봉 수정', onClick: onEditSalary },
       ]}
       onClose={onClose}
     >
+      {/* 연봉에서 나온 금액과 야근 금액은 더하지 않고 나눠서 보여 준다 */}
+      <p className={styles.earned}>
+        오늘 ₩{toEarnedToday(setting, now).toLocaleString('ko-KR')}
+        {todayOvertime && todayOvertime.ms > 0 && (
+          <> · 야근 ₩{todayOvertime.amount.toLocaleString('ko-KR')}</>
+        )}
+      </p>
       <div className={styles.today}>
         {toTodayText(setting, now, isWorking)}
         <button
@@ -245,6 +252,19 @@ function canStartOvertime(setting: SalarySetting, now: Date): boolean {
   return !isWeekend(now) && toTimeText(now) >= setting.workEndTime
 }
 
+// 지금 시각. 창이 열려 있는 동안 1초마다 바뀐다
+function useNow(): Date {
+  const [now, setNow] = useState(() => new Date())
+
+  // [React] useEffect + []: 창이 열릴 때 타이머를 켜고 닫힐 때 끈다
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+
+  return now
+}
+
 function toTodayText(
   setting: SalarySetting,
   now: Date,
@@ -258,7 +278,7 @@ function toTodayText(
   }
   return canStartOvertime(setting, now)
     ? `누르면 ${setting.workEndTime}부터 계산합니다.`
-    : `${setting.workEndTime}이 지나면 켤 수 있습니다.`
+    : `야근은 ${setting.workEndTime}이 지나면 켤 수 있습니다.`
 }
 
 // 적은 기록이 틀렸으면 알려 줄 문구를 돌려준다. 맞으면 undefined

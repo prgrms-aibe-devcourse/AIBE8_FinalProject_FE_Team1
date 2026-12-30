@@ -1,3 +1,4 @@
+import { SalaryStatus } from '../vscode/SalaryStatus'
 import { ContactDialog } from '../vscode/ContactDialog'
 import { GameWindow } from '../vscode/GameWindow'
 import { OmokInviteToasts } from '../vscode/OmokInviteToasts'
@@ -131,6 +132,12 @@ export function IntellijWorkbench({ workbench }: IntellijWorkbenchProps) {
                   { icon: 'structure', label: 'Structure' },
                   { icon: 'moreHorizontal', label: 'More tool windows' },
                 ]}
+                renderTopExtra={(className) => (
+                  <SalaryStatus
+                    authState={workbench.auth.authState}
+                    className={className}
+                  />
+                )}
                 bottomButtons={[
                   {
                     icon: 'find',
