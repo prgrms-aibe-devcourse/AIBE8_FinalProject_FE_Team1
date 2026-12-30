@@ -86,15 +86,16 @@ function Composer({
   return (
     // [React] onSubmit: 입력창에서 Enter를 누르거나 type="submit" 버튼을 누르면 실행된다
     <form className={styles.composer} onSubmit={handleSubmit}>
-      {draft.errorMessage !== undefined && (
-        <p role="alert" className={styles.sendError}>
-          {draft.errorMessage}
+      {isUnfriended ? (
+        <p role="alert" className={styles.unfriended}>
+          친구가 아니어서 보낼 수 없습니다
         </p>
-      )}
-      {isUnfriended && (
-        <p className={styles.unfriended}>
-          친구가 아니라서 메시지를 보낼 수 없습니다.
-        </p>
+      ) : (
+        draft.errorMessage !== undefined && (
+          <p role="alert" className={styles.sendError}>
+            {draft.errorMessage}
+          </p>
+        )
       )}
       <div className={styles.inputRow}>
         {/* [React] value + onChange: 입력창의 글을 state에 두고, 글자를 칠 때마다 state를 바꿔 다시 그린다.
@@ -179,9 +180,19 @@ function FriendChat({ memberId }: FriendChatProps) {
     loadOlderMessages,
     sendMessage,
   } = useFriendChatMessages(friend?.memberId, reloadRooms)
+  // 대화 중에 친구가 끊기거나 상대가 탈퇴하면 보낼 때 거절되어 알게 된다 (#329).
+  // 친구 목록을 다시 받으면 위의 isUnfriended가 true가 되어 입력창이 꺼진다
+  const sendOrReload = async (receiverId: number, content: string) => {
+    try {
+      await sendMessage(receiverId, content)
+    } catch (error) {
+      void reload()
+      throw error
+    }
+  }
   const { draft, changeContent, send } = useFriendDrafts(
     friend?.memberId,
-    sendMessage,
+    sendOrReload,
   )
   // [React] useRef: 대화의 맨 아래를 보고 있으면 true. 스크롤할 때마다 바뀌는데 화면에 그리는 값이 아니라서 state 대신 ref에 둔다
   const isAtBottomRef = useRef(true)
@@ -532,7 +543,7 @@ function Conversation({
 
   return (
     <div ref={messagesRef} className={styles.messages} onScroll={handleScroll}>
-      {messages !== undefined && (
+      {messages !== undefined && messages.length > 0 && (
         <OlderStatus
           hasOlder={hasOlder}
           olderErrorMessage={olderErrorMessage}
@@ -548,7 +559,7 @@ function Conversation({
   )
 }
 
-// 메시지 목록 맨 위의 한 줄 (#317). 다 받았으면 그리지 않는다.
+// 메시지 목록 맨 위의 한 줄 (#317).
 // 받기 시작할 때 줄이 생기면 화면이 밀리므로 이전 메시지가 있으면 늘 Loading...을 그려 둔다
 function OlderStatus({
   hasOlder,
@@ -569,7 +580,11 @@ function OlderStatus({
       </p>
     )
   }
-  return hasOlder && <p className={styles.olderStatus}>Loading...</p>
+  return (
+    <p className={styles.olderStatus}>
+      {hasOlder ? 'Loading...' : '이전 메시지가 없습니다'}
+    </p>
+  )
 }
 
 // 실패 문구, 받는 중 표시, 빈 대화 안내, 메시지 가운데 하나를 그린다
