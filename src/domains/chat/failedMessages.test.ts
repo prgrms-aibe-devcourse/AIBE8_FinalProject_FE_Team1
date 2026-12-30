@@ -19,6 +19,7 @@ function messageOf(id: number, nickname: string): ChatMessage {
     nickname,
     content: '안녕하세요',
     hidden: false,
+    mine: false,
     createdAt: '2026-12-27T09:00:00',
   }
 }

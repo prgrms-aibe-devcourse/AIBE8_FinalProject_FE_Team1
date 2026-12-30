@@ -11,6 +11,8 @@ export type ChatMessage = {
   content: string
   // true면 신고로 가려진 메시지다. content에 원래 내용 대신 안내 문구가 온다
   hidden: boolean
+  // 내가 쓴 메시지면 true. 실시간으로 받은 메시지는 내가 쓴 것이어도 false다 (BE #445)
+  mine: boolean
   // 한국 시각이고 시간대 표시가 없다 (예: 2026-12-26T09:12:30)
   createdAt: string
 }
