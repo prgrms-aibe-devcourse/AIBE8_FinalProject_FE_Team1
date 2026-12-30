@@ -2,7 +2,7 @@ import {
   toComment,
   type ArticleField,
   type NewsCodeStyle,
-} from './newsCodeStyles'
+} from './newsCodeStyles.ts'
 
 // 구독한 키워드마다 배열 하나(블록)로 나눠 보여 주는 파일 (테크 피드 구독한 글 파일 #185, 뉴스 구독한 기사 파일).
 // 블록마다 최신 글 몇 개와 "더 보기" 주석 줄이 있고, 배열 변수 이름과 "더 보기" 줄에 마우스를 올리면

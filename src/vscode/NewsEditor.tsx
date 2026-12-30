@@ -49,6 +49,20 @@ export type EditorBreakpoints = {
   onToggle: (lineNumber: number) => void
 }
 
+// 빨간 밑줄을 긋고 줄 끝에 이유를 보여 줄 줄 (#349)
+export type EditorLineError = {
+  lineNumber: number
+  message: string
+}
+
+// 사용자가 고치고 있는 글의 맨 아래에 한 번 덧붙일 글 (#349)
+export type EditorAppend = {
+  // 지금 글을 받아 덧붙일 글을 돌려준다. 덧붙일 것이 없으면 빈 글
+  toText: (currentText: string) => string
+  // 덧붙인 뒤의 글 전체를 알린다. 덧붙일 것이 없었을 때도 부른다
+  onAppended: (text: string) => void
+}
+
 // 마우스를 올리거나 누를 수 있는 글자 자리 (구독한 키워드 블록 파일의 배열 변수 이름, "더 보기" 줄).
 // 에디터는 어느 자리에 마우스가 들어오고 나갔는지, 어디를 눌렀는지만 알린다. 그 뒤에 무엇을 띄우는지는 모른다
 export type EditorHotspot = {
@@ -110,6 +124,9 @@ type NewsEditorProps = {
   wordWrap?: boolean
   // 브레이크포인트. 키워드 파일에서만 넘긴다. 없으면 줄 번호 옆을 눌러도 아무 일도 없다
   breakpoints?: EditorBreakpoints
+  lineErrors?: EditorLineError[]
+  // 덧붙일 글이 없으면 undefined
+  pendingAppend?: EditorAppend
   // 마우스를 올리거나 누를 수 있는 글자 자리. 구독한 키워드 블록 파일(keywordBlocksFile.ts)에서만 넘긴다.
   // 넘기면 Monaco 기본 hover(타입 설명 창)는 끈다. 두 창이 겹쳐 뜨지 않게 하려고
   hotspots?: EditorHotspots
@@ -129,6 +146,9 @@ type NewsEditorProps = {
 
 // 마지막 줄에서 이 줄 수 안쪽이 화면에 보이면 "끝에 닿았다"고 본다. 딱 끝에 닿기 전에 미리 불러오기 위해서다
 const SCROLL_END_THRESHOLD_LINES = 10
+
+// 줄 오류 마커의 주인 이름. Monaco는 이 이름으로 우리가 그은 밑줄만 골라 지운다
+const LINE_ERROR_OWNER = 'line-error'
 
 const FONT_FAMILY = 'Menlo, Monaco, "Courier New", monospace'
 const HIGHLIGHT_LANGUAGES = [
@@ -361,6 +381,8 @@ export function NewsEditor({
   onScrollToEnd,
   wordWrap = false,
   breakpoints,
+  lineErrors,
+  pendingAppend,
   hotspots,
   fontFamily = FONT_FAMILY,
   hasMinimap = true,
@@ -378,6 +400,7 @@ export function NewsEditor({
     onSave,
     onScrollToEnd,
     breakpoints,
+    pendingAppend,
     hotspots,
   })
   useEffect(() => {
@@ -388,6 +411,7 @@ export function NewsEditor({
       onSave,
       onScrollToEnd,
       breakpoints,
+      pendingAppend,
       hotspots,
     }
   })
@@ -420,6 +444,29 @@ export function NewsEditor({
   const breakpointDecorationsRef =
     useRef<monaco.editor.IEditorDecorationsCollection>(undefined)
 
+  // [React] useRef: 지금 한글을 조합하는 중인지. 화면에 보일 값이 아니라 ref에 둔다
+  const isComposingRef = useRef(false)
+  const hasPendingAppend = pendingAppend !== undefined
+  // [React] useEffect: 덧붙일 글이 생기거나 그 파일을 열면 실행된다.
+  // 한글을 조합하는 중에 글을 넣으면 쓰던 글자가 깨지므로 조합이 끝난 뒤에 넣는다
+  useEffect(() => {
+    if (editor === undefined || !hasPendingAppend) {
+      return
+    }
+    const append = () => {
+      const pending = latestRef.current.pendingAppend
+      if (pending) {
+        appendToEnd(editor, pending)
+      }
+    }
+    if (!isComposingRef.current) {
+      append()
+      return
+    }
+    const listener = editor.onDidCompositionEnd(append)
+    return () => listener.dispose()
+  }, [editor, path, hasPendingAppend])
+
   // 점 찍힌 줄(빨간 원)과 마우스를 올린 줄(흐린 원)을 그린다. 브레이크포인트가 없는 파일이면 아무것도 안 찍는다.
   // [React] useEffect: 점 찍힌 줄이나 마우스 위치가 바뀔 때마다 다시 그린다.
   // return 함수가 지금 점을 지워서, 다른 파일로 바꿔도 앞 파일의 점이 남지 않는다
@@ -445,7 +492,56 @@ export function NewsEditor({
       ),
     ])
     return () => breakpointDecorationsRef.current?.clear()
-  }, [editor, path, breakpointLinesKey, hoveredLineNumber])
+    // content: 글을 고치면 Monaco가 점을 다른 줄로 옮길 수 있어, 줄 번호가 그대로여도 다시 찍는다
+  }, [editor, path, content, breakpointLinesKey, hoveredLineNumber])
+
+  // [React] useEffect: 잘못된 줄이나 글이 바뀔 때마다 밑줄과 이유를 다시 그린다. return 함수가 앞에 그린 것을 지운다.
+  // 부모가 그릴 때마다 새 배열을 넘겨도 내용이 같으면 effect가 다시 돌지 않게 글자로 바꿔 둔다
+  const lineErrorsKey = JSON.stringify(lineErrors ?? [])
+  useEffect(() => {
+    const model = editor?.getModel()
+    const errors = JSON.parse(lineErrorsKey) as EditorLineError[]
+    if (!editor || !model || errors.length === 0) {
+      return
+    }
+    // 마커(marker): Monaco가 밑줄을 긋고, 마우스를 올리면 이유를 띄운다
+    monaco.editor.setModelMarkers(
+      model,
+      LINE_ERROR_OWNER,
+      errors.map(({ lineNumber, message }) => ({
+        severity: monaco.MarkerSeverity.Error,
+        message,
+        startLineNumber: lineNumber,
+        startColumn: model.getLineFirstNonWhitespaceColumn(lineNumber),
+        endLineNumber: lineNumber,
+        endColumn: model.getLineLastNonWhitespaceColumn(lineNumber),
+      })),
+    )
+    // 줄 끝에 붙는 이유. 화면에만 보이고 파일 글에는 들어가지 않는다
+    const messages = editor.createDecorationsCollection(
+      errors.map(({ lineNumber, message }) => {
+        const endColumn = model.getLineMaxColumn(lineNumber)
+        return {
+          range: new monaco.Range(lineNumber, endColumn, lineNumber, endColumn),
+          options: {
+            showIfCollapsed: true,
+            after: {
+              content: `    ${message}`,
+              inlineClassName: styles.lineError,
+              cursorStops: monaco.editor.InjectedTextCursorStops.None,
+            },
+          },
+        }
+      }),
+    )
+    return () => {
+      messages.clear()
+      // 로그아웃으로 이미 지워진 모델에는 마커를 고칠 수 없다
+      if (!model.isDisposed()) {
+        monaco.editor.setModelMarkers(model, LINE_ERROR_OWNER, [])
+      }
+    }
+  }, [editor, path, content, lineErrorsKey])
 
   // 줄 번호와 코드 사이의 그림을 그린다.
   // 부모가 그릴 때마다 새 배열을 넘겨도 내용이 같으면 effect가 다시 돌지 않게 글자로 바꿔 둔다
@@ -565,6 +661,12 @@ export function NewsEditor({
     }
     mountedEditor.onDidScrollChange(checkScrollEnd)
     mountedEditor.onDidContentSizeChange(checkScrollEnd)
+    mountedEditor.onDidCompositionStart(() => {
+      isComposingRef.current = true
+    })
+    mountedEditor.onDidCompositionEnd(() => {
+      isComposingRef.current = false
+    })
     // ⌘S(윈도우는 Ctrl+S)로 저장
     mountedEditor.addCommand(
       monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS,
@@ -728,6 +830,29 @@ function toGlyphDecoration(
     range: new monaco.Range(lineNumber, 1, lineNumber, 1),
     options: { glyphMarginClassName: className },
   }
+}
+
+// 글 맨 아래에만 덧붙인다. 커서, 선택한 글자, 실행 취소 기록은 그대로 둔다.
+// setValue는 이 셋을 모두 지우고, 실행 취소 기록에 남는 편집(executeEdits)은 ⌘Z로 덧붙인 단어가 사라져서 applyEdits를 쓴다
+function appendToEnd(
+  editor: monaco.editor.IStandaloneCodeEditor,
+  { toText, onAppended }: EditorAppend,
+) {
+  const model = editor.getModel()
+  if (model === null) {
+    return
+  }
+  const text = toText(model.getValue())
+  if (text !== '') {
+    const end = model.getFullModelRange().getEndPosition()
+    const selections = editor.getSelections()
+    model.applyEdits([{ range: monaco.Range.fromPositions(end), text }])
+    // 커서가 맨 끝에 있으면 덧붙인 글을 따라 내려가므로 원래 자리로 돌린다
+    if (selections) {
+      editor.setSelections(selections)
+    }
+  }
+  onAppended(model.getValue())
 }
 
 // 지금 글과 새 글이 처음으로 달라지는 곳부터 끝까지만 바꾼다

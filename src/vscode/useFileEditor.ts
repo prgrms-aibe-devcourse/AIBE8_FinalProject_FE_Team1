@@ -11,15 +11,25 @@ import {
   GEEKNEWS_VARIABLE_NAME,
   HACKER_NEWS_TOP_VARIABLE_NAME,
   TECH_FEED_SUBSCRIBED_VARIABLE_NAME,
-  toTechFeedKeywordsFile,
   toTechFeedSubscribedFile,
 } from '../domains/techfeed/techFeedFiles'
 import type { KeywordBlock, KeywordSpot } from '../shared/keywordBlocksFile'
-import { toKeywordFile, type KeywordLine } from '../domains/news/keywordFile'
+import {
+  toKeywordLines,
+  toMissingCustomWordsText,
+  toSubscribedLineNumbers,
+} from '../shared/keywordLines'
+import type { KeywordSubscription } from '../shared/useKeywordSubscription'
 import { toNewsCodeStyle } from '../shared/newsCodeStyles'
 import { toNewsFileContentByPath } from './newsFileContent'
 import { getFileType } from './fileTypes'
-import type { EditorBreakpoints, EditorHotspots } from './NewsEditor'
+import { toKeywordModelPath } from './editorModels'
+import type {
+  EditorAppend,
+  EditorBreakpoints,
+  EditorHotspots,
+  EditorLineError,
+} from './NewsEditor'
 import { useKeywordPopover } from './useKeywordPopover'
 import type { WorkbenchState } from './useWorkbench'
 
@@ -57,11 +67,25 @@ export function useFileEditor(workbench: WorkbenchState, path: string) {
   const isSubscribedNewsFile = path === layout.subscribedNewsFilePath
   const isGeekNewsFile = path === layout.geekNewsFilePath
   const isHackerNewsFile = path === layout.hackerNewsFilePath
-  // 키워드 파일(#177)인지. 위장 없이 처음부터 키워드 목록이 보이고, 줄 옆을 눌러 구독한다
+  // 키워드 파일(#177)인지. 위장 없이 처음부터 키워드 목록이 보이고, 단어를 직접 쓰거나 줄 옆을 눌러 구독한다
   const isKeywordFile = path === layout.keywordFilePath
   // 테크 피드 subscription 폴더의 키워드 파일(위장 없이 늘 보임, 줄 옆 점으로 구독)과 구독한 글 파일(위장 + Z)
   const isTechFeedKeywordsFile = path === layout.techFeedKeywordsFilePath
   const isTechFeedSubscribedFile = path === layout.techFeedSubscribedFilePath
+  // 키워드 파일이면 그 파일의 구독 상태(뉴스 또는 테크 피드), 아니면 undefined
+  const toKeywordSubscription = (): KeywordSubscription | undefined => {
+    if (isKeywordFile) {
+      return keywordFile
+    }
+    return isTechFeedKeywordsFile ? workbench.techFeedSubscription : undefined
+  }
+  const keywordSubscription = toKeywordSubscription()
+  // 기본 키워드 목록과 카테고리 이름을 받기 전에는 읽기 전용으로 둔다.
+  // 먼저 고칠 수 있게 하면 나중에 온 목록이 쓰던 글을 덮어쓰거나 파일에서 빠진다
+  const isKeywordFileEditable =
+    keywordSubscription !== undefined &&
+    keywordSubscription.keywordGroups.length > 0 &&
+    newsFileSources.newsCategories.length > 0
   // 위장 코드 + Alt+X로 보는 파일인지: 뉴스 카테고리 파일, 구독한 키워드 기사 파일, 기술 블로그 파일, 테크 피드 파일
   const isNewsFile =
     newsCategory !== undefined ||
@@ -120,8 +144,13 @@ export function useFileEditor(workbench: WorkbenchState, path: string) {
   useEffect(() => {
     closeSubscribedNewsPopover()
   }, [isShowingNews, path, closeSubscribedNewsPopover])
-  // 에디터에 넘길 모델 경로. 뉴스를 보여줄 때만 뉴스 모델 경로로 바꾼다
-  const modelPath = isShowingNews ? NEWS_MODEL_PREFIX + path : path
+  // 에디터에 넘길 모델 경로. 뉴스를 보여줄 때와 키워드 파일을 고칠 수 있을 때만 다른 경로로 바꾼다
+  const toModelPath = () => {
+    if (isKeywordFileEditable) {
+      return toKeywordModelPath(path, keywordSubscription.signOutCount)
+    }
+    return isShowingNews ? NEWS_MODEL_PREFIX + path : path
+  }
   // 이용약관·개인정보처리방침 탭이면 그 문서, 아니면 undefined
   const policyDocument = findPolicyDocument(path)
   // package.json, src/App.tsx 같은 가짜 프로젝트 파일이면 그 파일, 아니면 undefined
@@ -139,6 +168,10 @@ export function useFileEditor(workbench: WorkbenchState, path: string) {
       // 사용자가 고친 위장 코드가 있으면 그것을, 없으면 원래 위장 코드를 보여 준다.
       // 원래 위장 코드 모양은 폴더 구조 테마와 카테고리마다 다르다 (React 컴포넌트, Spring 서비스 …)
       return disguiseEdits.editedCodeByPath[path] ?? layout.toDisguiseCode(path)
+    }
+    const editedKeywordText = keywordSubscription?.editedTextByPath[path]
+    if (editedKeywordText !== undefined) {
+      return editedKeywordText
     }
     // 뉴스 배열은 터미널 cat과 같은 함수로 만든다 (newsFileContent.ts)
     const newsContent = toNewsFileContentByPath(path, newsFileSources, layout)
@@ -178,37 +211,6 @@ export function useFileEditor(workbench: WorkbenchState, path: string) {
       )
     }
     return REALTIME_NEWS_VARIABLE_NAME
-  }
-
-  // 키워드 파일의 브레이크포인트: 구독한 키워드 줄에 점을 찍고, 키워드 줄을 누르면 그 키워드를 구독, 해제한다.
-  // 줄 번호와 키워드 id는 파일 글을 만드는 함수(toKeywordFile)가 같이 돌려준다. 키워드 파일이 아니면 undefined
-  // 테크 피드 키워드 파일도 같은 방식이다. 구독 목록과 토글 함수만 테크 피드 것을 쓴다
-  const toBreakpoints = (): EditorBreakpoints | undefined => {
-    if (isKeywordFile) {
-      const { keywordLines } = toKeywordFile(
-        newsFileSources.keywordGroups,
-        newsFileSources.newsCategories,
-        toNewsCodeStyle(path),
-      )
-      return toKeywordBreakpoints(
-        keywordLines,
-        keywordFile.subscribedKeywordIds,
-        (keywordId) => void keywordFile.toggleSubscription(keywordId),
-      )
-    }
-    if (isTechFeedKeywordsFile) {
-      const { keywordLines } = toTechFeedKeywordsFile(
-        techFeedSubscription.keywordGroups,
-        newsFileSources.newsCategories,
-        toNewsCodeStyle(path),
-      )
-      return toKeywordBreakpoints(
-        keywordLines,
-        techFeedSubscription.subscribedKeywordIds,
-        workbench.techFeedSubscription.toggleSubscription,
-      )
-    }
-    return undefined
   }
 
   // 구독한 글 파일에서 마우스를 올리거나 누를 자리: 블록마다 변수 이름과 "더 보기" 줄.
@@ -255,6 +257,20 @@ export function useFileEditor(workbench: WorkbenchState, path: string) {
     return undefined
   }
 
+  const content = toFileContent()
+  const keywordEditor =
+    keywordSubscription && toKeywordEditor(path, content, keywordSubscription)
+
+  // 글이 바뀔 때 부를 함수. 위장 코드와 키워드 파일은 "저장 안 됨"(●)으로 보지 않고 고친 글을 메모리에만 둔다
+  const toContentChangeHandler = () => {
+    if (keywordEditor) {
+      return (_modelPath: string, text: string) =>
+        keywordEditor.changeText(text)
+    }
+    return isNewsFile ? disguiseEdits.updateCode : undefined
+  }
+  const changeContent = toContentChangeHandler()
+
   return {
     // 채용공고 파일이면 그 직무. 에디터 대신 채용공고 화면을 그린다
     jobCategory,
@@ -266,14 +282,13 @@ export function useFileEditor(workbench: WorkbenchState, path: string) {
     hasBreakpoints: isKeywordFile || isTechFeedKeywordsFile,
     // NewsEditor에 그대로 넘길 값
     editor: {
-      path: modelPath,
+      path: toModelPath(),
       languageId: getFileType(fileName).languageId,
-      content: toFileContent(),
+      content,
       // 뉴스 파일은 위장 코드를 보여 줄 때만 입력할 수 있다 (뉴스를 보여 주는 동안은 읽기 전용)
       isReadOnly:
         isShowingNews ||
-        isKeywordFile ||
-        isTechFeedKeywordsFile ||
+        (keywordSubscription !== undefined && !isKeywordFileEditable) ||
         policyDocument !== undefined ||
         projectFile !== undefined,
       // Command Palette 검색 결과는 뉴스 모델 기준이라 경로를 뉴스 모델 경로로 바꿔 넘긴다.
@@ -283,17 +298,18 @@ export function useFileEditor(workbench: WorkbenchState, path: string) {
         path: NEWS_MODEL_PREFIX + searchReveal.path,
       },
       onCursorChange: workbench.setCursorPosition,
-      // 위장 코드를 고치면 "저장 안 됨"(●)으로 보지 않고, 고친 코드를 바로 위장 코드로 쓴다 (메모리에만)
-      onContentChange: isNewsFile
-        ? disguiseEdits.updateCode
-        : dirtyFiles.changeContent,
-      onSave: isNewsFile ? disguiseEdits.updateCode : dirtyFiles.saveFile,
+      onContentChange: changeContent ?? dirtyFiles.changeContent,
+      onSave: changeContent ?? dirtyFiles.saveFile,
       // 뉴스를 보여주는 중일 때만 끝까지 스크롤하면 다음 20개를 불러온다 (위장 코드에서는 안 부른다)
       onScrollToEnd: isShowingNews ? toLoadMore() : undefined,
       // 파일 내용은 한 줄 그대로 두고 화면에서만 접는다. 줄 번호, 검색, 터미널 grep은 한 줄 단위 그대로다
       wordWrap: isWrappedFile,
       // 키워드 파일에서만 줄 번호 옆 점(브레이크포인트)을 찍고 누를 수 있다. 다른 파일은 undefined라 지금과 같다
-      breakpoints: toBreakpoints(),
+      breakpoints: keywordEditor?.breakpoints,
+      // 서버가 쓸 수 없다고 답한 단어의 줄에 빨간 밑줄과 이유를 보여 준다 (키워드 파일만)
+      lineErrors: keywordEditor?.lineErrors,
+      // 내 구독 목록을 받으면 글에 없는 "내가 추가한 단어"를 맨 아래에 한 번 덧붙인다 (키워드 파일만)
+      pendingAppend: keywordEditor?.pendingAppend,
       // 구독한 글 파일과 구독한 기사 파일에서만 변수 이름과 "더 보기" 줄에 마우스를 올리거나 누를 수 있다 (창은 파일마다 따로)
       hotspots: toHotspots() ?? toSubscribedNewsHotspots(),
     },
@@ -333,24 +349,53 @@ function toKeywordHotspots<Article>(
   }
 }
 
-// 키워드 파일의 브레이크포인트: 구독한 키워드 줄에 점을 찍고, 키워드 줄을 누르면 그 키워드를 구독, 해제한다
-function toKeywordBreakpoints(
-  keywordLines: KeywordLine[],
-  subscribedKeywordIds: Set<number>,
-  onToggle: (keywordId: number) => void,
-): EditorBreakpoints {
-  return {
-    lines: keywordLines
-      .filter((line) => subscribedKeywordIds.has(line.keywordId))
-      .map((line) => line.lineNumber),
+// 키워드 파일에서만 에디터에 넘길 값: 점, 밑줄, 덧붙일 단어, 글이 바뀔 때 부를 함수 (#349).
+// 줄 번호를 따로 기억하지 않고 지금 글(text)을 줄마다 읽어 정한다. 그래서 위에 줄을 넣거나 지워도 점이 맞는 단어에 남는다
+function toKeywordEditor(
+  path: string,
+  text: string,
+  subscription: KeywordSubscription,
+) {
+  const style = toNewsCodeStyle(path)
+  const keywordLines = toKeywordLines(text, style)
+  const breakpoints: EditorBreakpoints = {
+    lines: toSubscribedLineNumbers(
+      keywordLines,
+      subscription.keywordIdByWord,
+      subscription.subscribedKeywordIds,
+    ),
     targetLines: keywordLines.map((line) => line.lineNumber),
     onToggle: (lineNumber) => {
       const keywordLine = keywordLines.find(
         (line) => line.lineNumber === lineNumber,
       )
       if (keywordLine) {
-        onToggle(keywordLine.keywordId)
+        void subscription.toggleSubscription(keywordLine.word)
       }
     },
+  }
+  const lineErrors: EditorLineError[] = keywordLines.flatMap(
+    ({ lineNumber, word }) =>
+      subscription.rejectedWords
+        .filter((rejected) => rejected.word === word)
+        .map(({ message }) => ({ lineNumber, message })),
+  )
+  const pendingAppend: EditorAppend | undefined = subscription.needsAppend(path)
+    ? {
+        toText: (currentText) =>
+          toMissingCustomWordsText(
+            currentText,
+            subscription.customWords,
+            subscription.keywordIdByWord,
+            style,
+          ),
+        onAppended: (newText) => subscription.finishAppend(path, newText),
+      }
+    : undefined
+  return {
+    breakpoints,
+    lineErrors,
+    pendingAppend,
+    changeText: (newText: string) => subscription.changeText(path, newText),
   }
 }

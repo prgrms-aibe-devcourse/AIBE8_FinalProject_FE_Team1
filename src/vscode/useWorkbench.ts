@@ -63,7 +63,11 @@ import {
 } from '../shared/useStoredState'
 import { useWorkbenchLayout, type SideBarView } from './useWorkbenchLayout'
 import type { CursorPosition, EditorHandle, SearchReveal } from './NewsEditor'
-import { moveFileContents, restoreFileContent } from './editorModels'
+import {
+  disposeOldKeywordModels,
+  moveFileContents,
+  restoreFileContent,
+} from './editorModels'
 import type { TerminalFileSystem } from './fileCommands'
 import {
   toNewsFileContentByPath,
@@ -206,17 +210,22 @@ export function useWorkbench() {
     onSignInRequired: () => signInFlow.open(),
     onError: notification.show,
   })
+  // [React] useEffect + [signOutCount]: 로그아웃할 때마다 실행돼 앞 계정이 고친 키워드 파일을 지운다.
+  // 안쪽 컴포넌트(에디터)의 effect가 먼저 실행되므로, 이때 에디터는 이미 새 파일을 보고 있다
+  const signOutCount = keywordFile.signOutCount
+  useEffect(() => disposeOldKeywordModels(signOutCount), [signOutCount])
   // 뉴스처럼 보는 파일의 내용을 만들 재료. 에디터와 터미널이 같이 쓴다
   const newsFileSources: NewsFileSources = {
     newsCategories: news.categories,
     subscribedNews: subscription.subscribedNews,
     keywordGroups: keywordFile.keywordGroups,
+    customWords: keywordFile.customWords,
     techBlogCompanies: techBlog.companies,
     geekNews: techFeed.geekNews,
     hackerNews: techFeed.hackerNews,
     techFeedSubscription: {
       keywordGroups: techFeedSubscription.keywordGroups,
-      subscribedKeywordIds: techFeedSubscription.subscribedKeywordIds,
+      customWords: techFeedSubscription.customWords,
       subscribedBlocks: techFeedSubscription.subscribedBlocks,
     },
   }

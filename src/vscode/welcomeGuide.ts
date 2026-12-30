@@ -157,7 +157,7 @@ ${takeLastSegments(layout.newsFolderPath, 1)}/ | **뉴스**
   ${newsFile('startup')} | 스타트업 · 투자
   ${newsFile('etc')} | 기타
   subscription/ | 뉴스 키워드 구독 \`로그인 필요\`
-    ${fileLink(layout.keywordFilePath)} | 관심 키워드 고르기
+    ${fileLink(layout.keywordFilePath)} | 관심 키워드 고르기 (목록에 없는 단어도 직접 쓸 수 있음)
     ${fileLink(layout.subscribedNewsFilePath)} | 구독한 키워드의 뉴스만 모아 보기
 ${takeLastSegments(layout.techBlogFolderPath, 1)}/ | **기술 블로그** · 회사마다 파일 하나
   ${techBlogFile('toss')} | 토스
@@ -167,7 +167,7 @@ techfeed/ | **테크 피드** · 개발 커뮤니티 글
   ${fileLink(layout.geekNewsFilePath, 2)} | GeekNews 글
   ${fileLink(layout.hackerNewsFilePath, 2)} | Hacker News 글
   subscription/ | 테크 피드 키워드 구독
-    ${fileLink(layout.techFeedKeywordsFilePath)} | 관심 키워드 고르기
+    ${fileLink(layout.techFeedKeywordsFilePath)} | 관심 키워드 고르기 (목록에 없는 단어도 직접 쓸 수 있음)
     ${fileLink(layout.techFeedSubscribedFilePath)} | 구독한 키워드의 글만 모아 보기
 \`\`\``
 }
@@ -276,7 +276,7 @@ function toEasyGuide(layout: WorkspaceLayout, words: ScreenWords): string {
 
 1. ${words.account} 처음이면 **Sign Up**(회원가입)을 누릅니다.
 2. ${toOpenLink('단어 고르기', layout.keywordFilePath)}를 엽니다. 고를 수 있는 단어 목록이 바로 보입니다.
-3. 원하는 단어가 있는 줄의 **숫자 왼쪽 빈칸**을 누릅니다. **빨간 점**이 생기면 고른 것이고, 다시 누르면 취소됩니다.
+3. 원하는 단어가 있는 줄의 **숫자 왼쪽 빈칸**을 누릅니다. **빨간 점**이 생기면 고른 것이고, 다시 누르면 취소됩니다. 목록에 없는 단어는 새 줄에 직접 쓰고 똑같이 누르면 됩니다.
 4. ${toOpenLink('모아 보기', layout.subscribedNewsFilePath)}를 열고 뉴스 보는 키를 누르면 고른 단어의 뉴스만 보입니다.
 
 ## 잠깐 쉬고 싶을 때 — 미니게임
