@@ -33,35 +33,57 @@ export function isWorkRecordList(value: unknown): value is WorkRecord[] {
       (item: Partial<WorkRecord> | null) =>
         typeof item?.workDate === 'string' &&
         DATE_PATTERN.test(item.workDate) &&
-        typeof item.startTime === 'string' &&
-        TIME_PATTERN.test(item.startTime) &&
-        (item.endTime === null ||
-          (typeof item.endTime === 'string' &&
-            TIME_PATTERN.test(item.endTime))),
+        (item.unpaidLeave === true
+          ? item.startTime === null && item.endTime === null
+          : typeof item.startTime === 'string' &&
+            TIME_PATTERN.test(item.startTime) &&
+            (item.endTime === null ||
+              (typeof item.endTime === 'string' &&
+                TIME_PATTERN.test(item.endTime)))),
     )
   )
 }
 
 // 지금까지 찬 오늘 월급(원). 야근은 넣지 않는다. 하루 월급(연봉 ÷ 12 ÷ 이번 달 근무일 수)이 근무 시간 동안 일정하게 찬다.
-export function toEarnedToday(setting: SalarySetting, now: Date): number {
+export function toEarnedToday(
+  setting: SalarySetting,
+  now: Date,
+  records: WorkRecord[] = [],
+): number {
   const dailySalary = setting.annualSalary / 12 / countWorkdays(now)
-  return Math.floor(dailySalary * toWorkedRatio(setting, now))
+  return Math.floor(dailySalary * toWorkedRatio(setting, now, records))
 }
 
-// 이번 달 1일부터 지금까지 찬 월급(원) (#379). 야근은 넣지 않는다. 지난 근무일은 하루를 모두 일한 것으로 본다
-export function toEarnedThisMonth(setting: SalarySetting, now: Date): number {
+// 이번 달 1일부터 지금까지 찬 월급(원) (#379). 야근은 넣지 않는다. 지난 근무일은 하루를 모두 일한 것으로 보고
+// 무급휴가인 날만 뺀다 (#385)
+export function toEarnedThisMonth(
+  setting: SalarySetting,
+  now: Date,
+  records: WorkRecord[] = [],
+): number {
+  const today = toDateText(now)
+  const unpaidDays = records.filter(
+    ({ unpaidLeave, workDate }) =>
+      unpaidLeave &&
+      workDate.startsWith(today.slice(0, 7)) &&
+      workDate < today &&
+      !isDayOff(parseDate(workDate)),
+  ).length
   const workedDays =
-    countWorkdays(now, now.getDate() - 1) + toWorkedRatio(setting, now)
+    countWorkdays(now, now.getDate() - 1) -
+    unpaidDays +
+    toWorkedRatio(setting, now, records)
   return Math.floor(
     (setting.annualSalary / 12) * (workedDays / countWorkdays(now)),
   )
 }
 
-// 달력에서 그 날짜에 적을 금액(원) (#383). 야근은 넣지 않는다. 쉬는 날과 앞으로 올 날은 undefined
+// 달력에서 그 날짜에 적을 금액(원) (#383). 야근은 넣지 않는다. 쉬는 날과 앞으로 올 날은 undefined이고 무급휴가는 0이다
 export function toEarnedOn(
   setting: SalarySetting,
   day: Date,
   now: Date,
+  records: WorkRecord[] = [],
 ): number | undefined {
   const dateText = toDateText(day)
   const today = toDateText(now)
@@ -70,19 +92,19 @@ export function toEarnedOn(
   }
   const dayEnd = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1)
   return dateText === today
-    ? toEarnedToday(setting, now)
-    : toEarnedToday(setting, new Date(dayEnd.getTime() - 1))
+    ? toEarnedToday(setting, now, records)
+    : toEarnedToday(setting, new Date(dayEnd.getTime() - 1), records)
 }
 
 // 하루 기록에서 야근한 시간과 금액(원). 입력한 근무 시간을 벗어난 시간을 시급의 1.5배로 계산한다.
-// 퇴근을 적지 않았으면 지금까지 일한 것으로 보고, 지난 날이면 자정까지로 본다. 주말과 공휴일은 0이다
+// 퇴근을 적지 않았으면 지금까지 일한 것으로 보고, 지난 날이면 자정까지로 본다. 쉬는 날과 무급휴가는 0이다
 export function toOvertime(
   setting: SalarySetting,
   record: WorkRecord,
   now: Date,
 ): { ms: number; amount: number } {
   const day = parseDate(record.workDate)
-  if (isDayOff(day)) {
+  if (isDayOff(day) || record.startTime === null) {
     return { ms: 0, amount: 0 }
   }
   const baseStartMs = toTimeMs(day, setting.workStartTime)
@@ -124,9 +146,17 @@ function toTimeMs(day: Date, time: string): number {
   return new Date(day).setHours(hours, minutes, 0, 0)
 }
 
-// 오늘 근무 시간이 지난 비율. 출근 전과 쉬는 날은 0이고 퇴근 뒤는 1이다
-function toWorkedRatio(setting: SalarySetting, now: Date): number {
-  if (isDayOff(now)) {
+// 오늘 근무 시간이 지난 비율. 출근 전과 쉬는 날과 무급휴가는 0이고 퇴근 뒤는 1이다
+function toWorkedRatio(
+  setting: SalarySetting,
+  now: Date,
+  records: WorkRecord[],
+): number {
+  const today = toDateText(now)
+  const isUnpaid = records.some(
+    ({ unpaidLeave, workDate }) => unpaidLeave && workDate === today,
+  )
+  if (isDayOff(now) || isUnpaid) {
     return 0
   }
   const startMs = toTimeMs(now, setting.workStartTime)
