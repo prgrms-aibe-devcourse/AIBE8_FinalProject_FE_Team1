@@ -2,16 +2,18 @@ import { apiClient } from './client'
 import type { PostAuthor, PostImage } from './community'
 import type { CursorResponse } from './cursorResponse'
 
-// 자유게시판 신고·제재 API (BE #423). 모두 로그인해야 하고, 신고 목록과 처리는 관리자만 부를 수 있다 (아니면 403)
+// 신고·제재 API (BE #423). 전체 채팅과 1:1 채팅 메시지도 신고한다 (BE #435, #437). 모두 로그인해야 하고, 신고 목록과 처리는 관리자만 부를 수 있다 (아니면 403)
 
-export type ReportTargetType = 'POST' | 'COMMENT'
+// CHAT_MESSAGE는 전체 채팅 메시지, CHAT_ROOM_MESSAGE는 1:1 채팅 메시지다
+export type ReportTargetType =
+  'POST' | 'COMMENT' | 'CHAT_MESSAGE' | 'CHAT_ROOM_MESSAGE'
 
 export type ReportReason =
   'ABUSE' | 'OBSCENE' | 'POLITICAL' | 'SPAM' | 'PRIVACY' | 'COPYRIGHT' | 'ETC'
 
 export type SanctionType = 'WARNING' | 'THREE_DAYS' | 'SEVEN_DAYS'
 
-// 신고할 글이나 댓글
+// 신고할 글이나 댓글이나 채팅 메시지
 export type ReportTarget = {
   targetType: ReportTargetType
   targetId: number

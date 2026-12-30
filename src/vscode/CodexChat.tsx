@@ -20,8 +20,10 @@ import { ChatDateLine } from './ChatDateLine'
 import { CodexChatHeader } from './CodexChatHeader'
 import { CodexChatRow } from './CodexChatRow'
 import { CodexIcon } from './icons/CodexIcon'
+import { IconButton } from './IconButton'
 import { isAtBottom } from './isAtBottom'
 import { isNearTop } from './isNearTop'
+import { ReportDialog } from './ReportDialog'
 import styles from './CodexChat.module.css'
 
 // 대화 제목과 첫 질문 자리에 보이는 고정 문구. 실제 메시지가 아니다
@@ -62,6 +64,8 @@ export function CodexChat({
   // [React] useState: Chats 처음 화면을 보고 있으면 true. 바뀌면 아래에서 처음 화면과 대화 중 하나를 골라 다시 그린다.
   // 처음 화면에서도 이 컴포넌트는 그대로 있어서 새 메시지를 계속 받는다
   const [isHome, setIsHome] = useState(false)
+  // 신고 창에서 신고할 메시지의 id. 창이 닫혀 있으면 undefined
+  const [reportingId, setReportingId] = useState<number>()
 
   // [React] useRef: 화면의 요소를 직접 가리킨다. 스크롤 위치는 화면에 그리는 값이 아니라서 state로 두지 않는다
   const conversationRef = useRef<HTMLDivElement>(null)
@@ -178,7 +182,12 @@ export function CodexChat({
                   errorMessage={olderErrorMessage}
                 />
               )}
-              <Answer messages={messages} errorMessage={errorMessage} />
+              <Answer
+                messages={messages}
+                errorMessage={errorMessage}
+                myNickname={nickname}
+                onReport={isSignedIn ? setReportingId : undefined}
+              />
               {failedMessages.length > 0 && (
                 <ul className={styles.failedMessages}>
                   {failedMessages.map((message) => (
@@ -204,6 +213,12 @@ export function CodexChat({
         onSignIn={onSignIn}
         onSend={handleSend}
       />
+      {reportingId !== undefined && (
+        <ReportDialog
+          target={{ targetType: 'CHAT_MESSAGE', targetId: reportingId }}
+          onClose={() => setReportingId(undefined)}
+        />
+      )}
     </>
   )
 }
@@ -285,10 +300,14 @@ type AnswerProps = {
   // useChatMessages가 준 값. 받는 중이면 undefined
   messages: ChatMessage[] | undefined
   errorMessage: string | undefined
+  // 내가 오늘 쓰는 익명 이름. 아직 모르면 undefined
+  myNickname: string | undefined
+  // 신고 창을 연다. 로그인하지 않았으면 undefined
+  onReport: ((messageId: number) => void) | undefined
 }
 
 // Codex의 답변 자리. 실패 문구, 받는 중 표시, 메시지 목록 가운데 하나를 그린다
-function Answer({ messages, errorMessage }: AnswerProps) {
+function Answer({ messages, errorMessage, myNickname, onReport }: AnswerProps) {
   if (errorMessage !== undefined) {
     // role="alert": 화면 낭독기가 실패 문구를 바로 읽는다
     return <p role="alert">{errorMessage}</p>
@@ -318,6 +337,14 @@ function Answer({ messages, errorMessage }: AnswerProps) {
                   key={message.id}
                   message={message}
                   previous={group[messageIndex - 1]}
+                  // 누가 썼는지는 서버가 알려 주지 않아 오늘 내 이름으로 내 메시지를 가린다. 지난 날의 내 메시지는 서버가 거절한다
+                  onReport={
+                    message.hidden ||
+                    myNickname === undefined ||
+                    message.nickname === myNickname
+                      ? undefined
+                      : onReport
+                  }
                 />
               ))}
             </ol>
@@ -338,10 +365,12 @@ type MessageLineProps = {
   message: ChatMessage
   // 같은 묶음의 바로 앞 메시지. 묶음의 첫 메시지면 undefined
   previous: ChatMessage | undefined
+  // 신고 창을 연다. 신고할 수 없는 메시지면 undefined
+  onReport: ((messageId: number) => void) | undefined
 }
 
 // 메시지 한 줄. 오른쪽 위에 시각을, 끝에 익명 이름을 적는다
-function MessageLine({ message, previous }: MessageLineProps) {
+function MessageLine({ message, previous, onReport }: MessageLineProps) {
   const timeLine = toTimeLine(message, previous)
   return (
     <li className={message.hidden ? styles.hidden : undefined}>
@@ -352,6 +381,15 @@ function MessageLine({ message, previous }: MessageLineProps) {
       {/* [React] {message.content}는 글자로만 그려진다. 메시지 안의 주소나 HTML이 링크나 태그가 되지 않는다 */}
       {message.content}{' '}
       <span className={styles.sender}>{message.nickname}</span>
+      {onReport !== undefined && (
+        <span className={styles.report}>
+          <IconButton
+            icon="report"
+            label={`Report Message from ${message.nickname}`}
+            onClick={() => onReport(message.id)}
+          />
+        </span>
+      )}
     </li>
   )
 }

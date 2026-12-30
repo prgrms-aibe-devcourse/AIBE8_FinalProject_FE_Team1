@@ -303,6 +303,28 @@
   bottom: calc(-32px - 0.8em);
 }
 
+/* 메시지 오른쪽에 겹쳐 두고, 마우스를 올리거나 키보드로 이동했을 때만 보인다 */
+.report {
+  position: absolute;
+  top: -1px;
+  right: 0;
+  border-radius: 5px;
+  background: var(--vscode-sideBar-background);
+  opacity: 0;
+}
+
+.theirs:hover .report,
+.report:focus-within {
+  opacity: 1;
+}
+
+/* 터치 화면에는 마우스를 올리는 동작이 없어서 늘 보인다 */
+@media (hover: none) {
+  .report {
+    opacity: 1;
+  }
+}
+
 /* 관리자가 가린 메시지 */
 .hidden .content {
   color: var(--vscode-descriptionForeground);
