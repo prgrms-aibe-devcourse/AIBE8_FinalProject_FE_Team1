@@ -1,4 +1,4 @@
-import type { ChatRoom } from '../../api/chat'
+import type { ChatRoom, FriendChatMessage } from '../../api/chat'
 import type { Friend } from '../../api/friend'
 
 // 1:1 대화 목록의 한 줄 (#318). 친구이거나, 친구를 끊었지만 나눈 대화가 남은 회원이다
@@ -10,6 +10,8 @@ export type ChatPartner = {
   unreadCount: number
   // 지금 메시지를 보낼 수 있으면 true. false면 지난 대화만 볼 수 있다 (#332)
   active: boolean
+  // 아직 대화하지 않은 친구면 undefined (#375)
+  lastMessage: FriendChatMessage | undefined
 }
 
 // 모든 대화방의 안 읽은 메시지 수를 더한다 (#328). 아직 받지 못했으면 0
@@ -39,6 +41,7 @@ export function toChatPartners(
         roomId: undefined,
         unreadCount: 0,
         active: true,
+        lastMessage: undefined,
       })),
   ]
 }

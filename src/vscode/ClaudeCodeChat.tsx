@@ -8,6 +8,7 @@ import {
   type MouseEvent,
 } from 'react'
 import { leaveChatRoom, type FriendChatMessage } from '../api/chat'
+import { formatPostTime } from '../domains/community/postTime'
 import {
   findChatPartner,
   toChatPartners,
@@ -483,6 +484,13 @@ function FriendList({
   onLeave,
 }: FriendListProps) {
   const [keyword, setKeyword] = useState('')
+  const [now, setNow] = useState(() => new Date())
+
+  // [React] useEffect + []: 목록이 보이는 동안 1분마다 지금 시각을 바꿔서 '3m ago'가 맞게 보인다
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 60_000)
+    return () => clearInterval(timer)
+  }, [])
 
   if (errorMessage !== undefined) {
     // role="alert": 화면 낭독기가 실패 문구를 바로 읽는다
@@ -543,9 +551,21 @@ function FriendList({
                 className="codicon codicon-comment-discussion"
                 aria-hidden="true"
               />
-              <span className={styles.friendName}>{friend.nickname}</span>
+              <span className={styles.friendText}>
+                <span className={styles.friendName}>{friend.nickname}</span>
+                {friend.lastMessage !== undefined && (
+                  <span className={styles.lastMessage}>
+                    {friend.lastMessage.content}
+                  </span>
+                )}
+              </span>
               {!friend.active && (
                 <span className={styles.pastChat}>지난 대화</span>
+              )}
+              {friend.lastMessage !== undefined && (
+                <span className={styles.lastTime}>
+                  {formatPostTime(friend.lastMessage.createdAt, now)}
+                </span>
               )}
               <CountBadge count={friend.unreadCount} />
               <i className="codicon codicon-chevron-right" aria-hidden="true" />
