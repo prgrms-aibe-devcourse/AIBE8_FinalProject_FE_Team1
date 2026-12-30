@@ -1,5 +1,6 @@
 import { Fragment } from 'react'
 import { isFileTab } from '../vscode/useEditorTabs'
+import { SalaryStatus } from '../vscode/SalaryStatus'
 import { useShortcutFormatter } from '../vscode/usePlatform'
 import type { WorkbenchState } from '../vscode/useWorkbench'
 import { WORKSPACE_NAME } from '../vscode/workspaceFiles'
@@ -45,6 +46,10 @@ export function IdeStatusBar({ workbench }: IdeStatusBarProps) {
       {workbench.hasNewsLoadError && (
         <span className={styles.error}>Project sync failed</span>
       )}
+      <SalaryStatus
+        authState={workbench.auth.authState}
+        className={styles.widget}
+      />
       {/* 누르면 단축키 방식이 바뀐다: Hold(누르는 동안만) ↔ Toggle(한 번 누르면 켜짐) */}
       <button
         type="button"

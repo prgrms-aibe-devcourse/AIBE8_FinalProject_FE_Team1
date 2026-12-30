@@ -1,11 +1,15 @@
+import type { AuthState } from '../domains/member/useAuth'
 import { getFileType } from './fileTypes'
 import type { CursorPosition } from './NewsEditor'
 import type { RevealMode } from './useRevealKey'
 import { isFileTab } from './useEditorTabs'
 import { useShortcutFormatter } from './usePlatform'
+import { SalaryStatus } from './SalaryStatus'
 import styles from './StatusBar.module.css'
 
 type StatusBarProps = {
+  // 오늘 찬 월급을 서버에서 읽을지 브라우저에서 읽을지 정한다
+  authState: AuthState
   activeTabId: string | undefined
   cursorPosition: CursorPosition
   hasNewsLoadError: boolean
@@ -33,6 +37,7 @@ const BRANCH_NAME = 'main'
 const FILE_INFO_ITEMS = ['Spaces: 2', 'UTF-8', 'LF']
 
 export function StatusBar({
+  authState,
   activeTabId,
   cursorPosition,
   hasNewsLoadError,
@@ -81,6 +86,7 @@ export function StatusBar({
             </span>
           </>
         )}
+        <SalaryStatus authState={authState} className={styles.item} />
         {/* Alt+X 모드 바꾸기. 설정 탭(#67)이 생기면 그쪽으로 옮긴다 */}
         <button
           type="button"

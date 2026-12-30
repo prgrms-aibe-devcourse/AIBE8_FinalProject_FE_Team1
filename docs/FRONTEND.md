@@ -59,6 +59,7 @@ src/
 | `domains/member/` | 로그인·회원가입, 마이페이지, 설정 저장 | 화면 위쪽 선택창(Quick Pick), 왼쪽 아래 계정 메뉴 | 영서 |
 | `domains/friend/` | 친구, 차단 | 마이페이지 모달의 Friends 목차 | 영서 |
 | `domains/chat/` | 전체 채팅, 1:1 채팅 | 오른쪽 AI agent 창 (Codex = 전체 채팅, Claude = 1:1) | 영서 |
+| `domains/salary/` | 월급 현황 | 맨 아래 상태 표시줄 | 현정 |
 | `domains/community/` | 자유게시판, 신고 | 활동 막대의 Containers → 에디터 탭 `localhost:5173/community` (이슈 트래커 모양) | 영서 |
 | `domains/game/` | 미니게임 | Extensions 패널에서 설치 → 에디터 탭 | 영서 |
 | `domains/admin/` | 게시글·회원 관리 | 미정 | 영서 |
@@ -123,6 +124,7 @@ vscode/Workbench.tsx     받은 뉴스를 탐색기·에디터·시작 화면·C
 | `CountBadge.tsx` | 새로 온 것의 개수를 적는 배지 (Codex 탭과 Claude Code 탭, AI agent 창을 여는 버튼, 1:1 대화 목록) |
 | `CommandPalette.tsx` | ⌘P 검색창 (cmdk) |
 | `StatusBar.tsx` | 맨 아래 상태바 |
+| `SalaryStatus.tsx`, `SalaryDialog.tsx` | 상태바의 오늘 찬 월급과 연봉 입력 창 |
 | `PlaceholderView.tsx` | 아직 기능이 없는 사이드바 화면의 VSCode 모양 |
 | `use*.ts` | 레이아웃 열고 닫기, 탭, 탐색기 트리, 저장 안 한 파일 상태 |
 
