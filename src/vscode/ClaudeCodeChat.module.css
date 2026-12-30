@@ -135,13 +135,30 @@
   color: var(--vscode-descriptionForeground);
 }
 
-.friendName {
+.friendText {
   flex: 1;
   min-width: 0;
+}
+
+.friendName,
+.lastMessage {
+  display: block;
+}
+
+.friendName {
   overflow-wrap: anywhere;
 }
 
-.pastChat {
+.lastMessage {
+  overflow: hidden;
+  color: var(--vscode-descriptionForeground);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pastChat,
+.lastTime {
   flex-shrink: 0;
   color: var(--vscode-descriptionForeground);
   font-size: 11px;
