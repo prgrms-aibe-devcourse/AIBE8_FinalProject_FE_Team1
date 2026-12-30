@@ -277,6 +277,17 @@ export function Workbench() {
     setOpenModal({ kind: 'settings', section })
   }
   const closeModal = () => setOpenModal(undefined)
+  // 마이페이지에서 비밀번호 바꾸기. 성공하면 마이페이지를 닫고 새 비밀번호로 로그인하는 선택창을 연다.
+  // 실패하면 에러가 그대로 던져져 비밀번호 변경 창에 메시지가 보인다
+  const changePassword = async (
+    email: string,
+    currentPassword: string,
+    newPassword: string,
+  ) => {
+    await auth.changePassword(currentPassword, newPassword)
+    closeModal()
+    signInFlow.openAfterPasswordChange(email)
+  }
 
   // 메뉴가 에디터·터미널 패널·탐색기에 일을 시키는 손잡이. 화면에 없으면 비어 있다
   const editorHandleRef = useRef<EditorHandle>(undefined)
@@ -833,6 +844,7 @@ export function Workbench() {
                   member={member}
                   initialSection={openModal.section}
                   onNicknameChange={auth.changeNickname}
+                  onPasswordChange={changePassword}
                   onWithdraw={auth.withdraw}
                 />
               </ModalEditor>

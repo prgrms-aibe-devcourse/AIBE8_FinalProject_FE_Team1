@@ -56,12 +56,26 @@ export function useSignInFlow({
     goTo(startStage)
   }
 
-  // 회원가입이 끝나면 가입한 이메일을 채운 채 비밀번호 단계부터 연다 (와이어프레임 P-12: 가입 뒤 다시 로그인)
-  const openAfterSignUp = (signedUpEmail: string) => {
-    setEmail(signedUpEmail)
-    setNotice('회원가입이 끝났습니다. 비밀번호를 입력해 로그인해 주세요.')
+  // 이메일을 채운 채 비밀번호 단계부터 연다. noticeMessage는 왜 다시 로그인하는지 알려 주는 문장
+  const openPasswordStep = (memberEmail: string, noticeMessage: string) => {
+    setEmail(memberEmail)
+    setNotice(noticeMessage)
     goTo('password')
   }
+
+  // 회원가입이 끝나면 가입한 이메일로 로그인하게 한다 (와이어프레임 P-12: 가입 뒤 다시 로그인)
+  const openAfterSignUp = (signedUpEmail: string) =>
+    openPasswordStep(
+      signedUpEmail,
+      '회원가입이 끝났습니다. 비밀번호를 입력해 로그인해 주세요.',
+    )
+
+  // 비밀번호를 바꾸면 로그아웃되므로 새 비밀번호로 다시 로그인하게 한다
+  const openAfterPasswordChange = (memberEmail: string) =>
+    openPasswordStep(
+      memberEmail,
+      '비밀번호를 바꿨습니다. 새 비밀번호로 다시 로그인해 주세요.',
+    )
 
   const close = () => goTo(undefined)
 
@@ -199,5 +213,12 @@ export function useSignInFlow({
     }
   }
 
-  return { step: toStep(), isBusy, open, openAfterSignUp, close }
+  return {
+    step: toStep(),
+    isBusy,
+    open,
+    openAfterSignUp,
+    openAfterPasswordChange,
+    close,
+  }
 }

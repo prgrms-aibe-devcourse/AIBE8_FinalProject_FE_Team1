@@ -5,6 +5,7 @@ import {
   checkNicknameAvailable,
   signup,
 } from '../../api/member'
+import { isValidPassword, PASSWORD_RULE_MESSAGE } from './passwordRule'
 import type { QuickInputStep } from '../../vscode/quickInputStep'
 
 // 회원가입 선택창의 단계 (와이어프레임 P-12). ① 이메일 → ② 닉네임 → ③ 비밀번호 → ④ 비밀번호 확인 → ⑤ 약관 동의
@@ -21,20 +22,6 @@ type SignUpStage = (typeof SIGN_UP_STAGES)[number]
 // 약관 동의 체크 항목 id
 const TERMS_OF_SERVICE = 'termsOfService'
 const PRIVACY_POLICY = 'privacyPolicy'
-
-// 비밀번호 규칙 (회원 정책, 백엔드 PasswordRule과 같다): 8~64자, 영문·숫자·특수기호를 모두 넣는다
-const PASSWORD_RULE_MESSAGE =
-  '비밀번호는 8~64자이며 영문, 숫자, 특수기호를 모두 넣어 주세요.'
-
-function isValidPassword(password: string): boolean {
-  return (
-    password.length >= 8 &&
-    password.length <= 64 &&
-    /[A-Za-z]/.test(password) &&
-    /\d/.test(password) &&
-    /[^A-Za-z\d\s]/.test(password)
-  )
-}
 
 // 닉네임 길이 규칙 (백엔드 SignupRequest와 같다)
 const MIN_NICKNAME_LENGTH = 2
