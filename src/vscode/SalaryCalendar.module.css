@@ -1,0 +1,63 @@
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dayLabel {
+  color: var(--vscode-descriptionForeground);
+  font-size: 11px;
+  text-align: center;
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  height: 50px;
+  padding: 3px 5px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: none;
+  color: var(--vscode-descriptionForeground);
+  font: inherit;
+  font-size: 11px;
+  line-height: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.day:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.workday {
+  background: var(--vscode-input-background);
+}
+
+.workday .date {
+  color: var(--vscode-foreground);
+}
+
+.day:hover:enabled {
+  background: var(--vscode-list-hoverBackground);
+}
+
+.today {
+  border-color: var(--vscode-focusBorder);
+}
+
+.selected,
+.selected:hover:enabled {
+  background: color-mix(in srgb, var(--vscode-focusBorder) 35%, transparent);
+  color: var(--vscode-foreground);
+}
+
+.date {
+  font-size: 12px;
+}
+
+.overtime {
+  color: var(--vscode-textLink-foreground);
+}

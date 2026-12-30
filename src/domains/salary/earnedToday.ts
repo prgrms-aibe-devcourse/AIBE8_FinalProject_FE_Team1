@@ -57,6 +57,23 @@ export function toEarnedThisMonth(setting: SalarySetting, now: Date): number {
   )
 }
 
+// 달력에서 그 날짜에 적을 금액(원) (#383). 야근은 넣지 않는다. 쉬는 날과 앞으로 올 날은 undefined
+export function toEarnedOn(
+  setting: SalarySetting,
+  day: Date,
+  now: Date,
+): number | undefined {
+  const dateText = toDateText(day)
+  const today = toDateText(now)
+  if (isDayOff(day) || dateText > today) {
+    return undefined
+  }
+  const dayEnd = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1)
+  return dateText === today
+    ? toEarnedToday(setting, now)
+    : toEarnedToday(setting, new Date(dayEnd.getTime() - 1))
+}
+
 // 하루 기록에서 야근한 시간과 금액(원). 입력한 근무 시간을 벗어난 시간을 시급의 1.5배로 계산한다.
 // 퇴근을 적지 않았으면 지금까지 일한 것으로 보고, 지난 날이면 자정까지로 본다. 주말과 공휴일은 0이다
 export function toOvertime(

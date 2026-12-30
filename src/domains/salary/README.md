@@ -1,6 +1,6 @@
 # 월급 현황 (`domains/salary/`)
 
-이 도메인의 내용을 둔다: 오늘 찬 월급 계산, 저장한 값을 쓰는 훅. 화면 컴포넌트는 `vscode/SalaryStatus.tsx`, `SalaryDialog.tsx`, `OvertimeDialog.tsx`에 있다. 서버 요청 함수는 `api/salary.ts`에 둔다.
+이 도메인의 내용을 둔다: 오늘 찬 월급 계산, 저장한 값을 쓰는 훅. 화면 컴포넌트는 `vscode/SalaryStatus.tsx`, `SalaryDialog.tsx`, `OvertimeDialog.tsx`, `SalaryCalendar.tsx`에 있다. 서버 요청 함수는 `api/salary.ts`에 둔다.
 
 ## 맡는 기능
 

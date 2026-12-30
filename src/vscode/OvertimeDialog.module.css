@@ -6,8 +6,7 @@
 }
 
 .today,
-.month,
-.record {
+.month {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -23,9 +22,9 @@
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 8px;
+  margin-top: 12px;
   padding: 12px 0;
   border-top: 1px solid var(--vscode-menu-border);
-  border-bottom: 1px solid var(--vscode-menu-border);
 }
 
 .form label {
@@ -67,24 +66,8 @@
 .month {
   justify-content: center;
   margin: 12px 0 4px;
-}
-
-.records {
-  max-height: 150px;
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  list-style: none;
-  font-variant-numeric: tabular-nums;
-}
-
-.record {
-  padding: 2px 0;
-}
-
-/* 날짜와 시각이 남는 자리를 차지해서 금액과 버튼이 오른쪽에 붙는다 */
-.recordTime {
-  flex: 1;
+  padding-top: 12px;
+  border-top: 1px solid var(--vscode-menu-border);
 }
 
 .linkButton {
@@ -94,6 +77,16 @@
   color: var(--vscode-textLink-foreground);
   font: inherit;
   cursor: pointer;
+}
+
+.total {
+  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.selectedDay {
+  align-self: center;
+  width: 100%;
 }
 
 .errorText {
