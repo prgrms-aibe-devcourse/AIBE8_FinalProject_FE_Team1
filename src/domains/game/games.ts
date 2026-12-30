@@ -70,3 +70,12 @@ export const GAMES: Record<GamePage, Game> = {
 export function isGamePage(value: string): value is GamePage {
   return (GAME_PAGES as readonly string[]).includes(value)
 }
+
+// 이름이나 설명에 그 글자가 든 게임만 고른다. 빈 글이면 모두 나온다
+export function searchGamePages(keyword: string): GamePage[] {
+  return GAME_PAGES.filter((page) =>
+    `${GAMES[page].name} ${GAMES[page].description}`
+      .toLowerCase()
+      .includes(keyword.trim().toLowerCase()),
+  )
+}

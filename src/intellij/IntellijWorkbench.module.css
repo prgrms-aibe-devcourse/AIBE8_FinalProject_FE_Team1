@@ -145,6 +145,11 @@
   margin-bottom: 1px;
 }
 
+/* 터미널을 크게 볼 때 숨긴다. display: flex가 hidden 속성을 덮지 않게 한다 */
+.upper[hidden] {
+  display: none;
+}
+
 /* 게임을 띄운 작은 창. display: contents라 자리는 차지하지 않고 색 변수만 넘긴다 */
 .gameWindow {
   --vscode-input-background: var(--ide-raised);

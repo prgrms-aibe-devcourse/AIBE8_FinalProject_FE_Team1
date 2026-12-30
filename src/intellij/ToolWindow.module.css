@@ -37,7 +37,8 @@
   background: var(--ide-separator);
 }
 
-.action {
+.action,
+.disabledAction {
   display: grid;
   place-items: center;
   width: 22px;
@@ -46,7 +47,8 @@
 }
 
 /* 오른쪽 아래의 작은 세모(목록이 열린다는 표시)를 아이콘 위에 겹친다 */
-.action img {
+.action img,
+.disabledAction img {
   grid-area: 1 / 1;
 }
 
@@ -54,6 +56,6 @@
   background: var(--ide-hover);
 }
 
-.action:disabled {
+.disabledAction {
   opacity: 0.4;
 }

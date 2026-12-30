@@ -3,6 +3,7 @@ import type { NewsCategory } from '../domains/news/useNewsCategories'
 import { IconButton } from './IconButton'
 import { NewsTerminal } from './NewsTerminal'
 import { useShortcutFormatter } from './usePlatform'
+import { useTerminals } from './useTerminals'
 import type { TerminalFileSystem } from './fileCommands'
 import type { TerminalColors } from './colorThemes'
 import styles from './Panel.module.css'
@@ -59,27 +60,12 @@ export function Panel({
   onClose,
 }: PanelProps) {
   const [activeTab, setActiveTab] = useState<PanelTab>('terminal')
-  // [React] useState: 열려 있는 터미널 번호들과 지금 보는 터미널. 번호는 1부터 하나씩 늘린다
-  const [terminalIds, setTerminalIds] = useState([1])
-  const [activeTerminalId, setActiveTerminalId] = useState(1)
+  const terminals = useTerminals(onClose)
+  const { terminalIds, activeTerminalId } = terminals
 
   const addTerminal = () => {
-    const newId = Math.max(...terminalIds) + 1
-    setTerminalIds([...terminalIds, newId])
-    setActiveTerminalId(newId)
+    terminals.addTerminal()
     setActiveTab('terminal')
-  }
-
-  // 보고 있는 터미널을 끝낸다. 마지막 하나였으면 패널도 닫는다 (VSCode와 같다)
-  const killTerminal = () => {
-    const remainingIds = terminalIds.filter((id) => id !== activeTerminalId)
-    const lastId = remainingIds.at(-1)
-    if (lastId === undefined) {
-      onClose()
-      return
-    }
-    setTerminalIds(remainingIds)
-    setActiveTerminalId(lastId)
   }
 
   // [React] useImperativeHandle: Workbench가 handleRef로 addTerminal을 부를 수 있게 한다
@@ -126,7 +112,7 @@ export function Panel({
               <IconButton
                 icon="trash"
                 label="Kill Terminal"
-                onClick={killTerminal}
+                onClick={() => terminals.killTerminal(activeTerminalId)}
               />
             </>
           )}
@@ -171,7 +157,7 @@ export function Panel({
                         ? styles.activeTerminalItem
                         : styles.terminalItem
                     }
-                    onClick={() => setActiveTerminalId(id)}
+                    onClick={() => terminals.selectTerminal(id)}
                   >
                     <i className="codicon codicon-terminal" />
                     zsh {id}

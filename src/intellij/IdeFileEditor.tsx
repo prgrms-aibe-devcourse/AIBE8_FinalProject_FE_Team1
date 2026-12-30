@@ -68,6 +68,7 @@ export function IdeFileEditor({ workbench, path }: IdeFileEditorProps) {
           colorTheme="islands-dark"
           fontFamily={EDITOR_FONT_FAMILY}
           hasMinimap={false}
+          handleRef={workbench.editorHandleRef}
         />
       </div>
       <span className={styles.inspection} title="No problems found">

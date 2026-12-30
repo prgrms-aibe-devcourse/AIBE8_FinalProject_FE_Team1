@@ -42,7 +42,7 @@
   border-radius: 50%;
 }
 
-.group .button:hover {
+.group .button:hover:enabled {
   background: var(--ide-hover);
 }
 

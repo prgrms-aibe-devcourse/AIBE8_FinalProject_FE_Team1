@@ -1,5 +1,6 @@
 import {
   Fragment,
+  useImperativeHandle,
   useRef,
   useState,
   type KeyboardEvent,
@@ -25,6 +26,8 @@ type ProjectToolWindowProps = {
   workbench: WorkbenchState
   // Commit 창을 보고 있거나 왼쪽 창이 닫혀 있으면 true. 없애지 않고 숨겨서 펼친 폴더가 남아 있게 한다
   isHidden: boolean
+  // 메뉴 File → New File을 골랐을 때 먼저 부른다. 터미널을 크게 보고 있었으면 이 창이 다시 보이게 한다
+  onNewFileStart: () => void
 }
 
 // 도구 줄 아래로 메뉴가 뜨는 간격
@@ -35,6 +38,7 @@ const MENU_GAP_PX = 4
 export function ProjectToolWindow({
   workbench,
   isHidden,
+  onNewFileStart,
 }: ProjectToolWindowProps) {
   const { layout, sideBarWidth } = workbench
   const { getChildren } = workbench.explorerTree
@@ -45,6 +49,26 @@ export function ProjectToolWindow({
     x: number
     y: number
   }>()
+
+  // 점 세 개 메뉴가 뜰 화면 위치
+  const [optionsPosition, setOptionsPosition] = useState<{
+    x: number
+    y: number
+  }>()
+
+  // [React] useImperativeHandle: useWorkbench의 메뉴 동작이 explorerHandleRef로 startNewFile을 부를 수 있게 한다
+  useImperativeHandle(workbench.explorerHandleRef, () => ({
+    startNewFile: () => {
+      onNewFileStart()
+      explorer.startCreate('file', explorer.selectedPath)
+    },
+  }))
+
+  const openOptions = (event: MouseEvent<HTMLButtonElement>) => {
+    event.stopPropagation()
+    const button = event.currentTarget.getBoundingClientRect()
+    setOptionsPosition({ x: button.left, y: button.bottom + MENU_GAP_PX })
+  }
 
   const openNewMenu = (event: MouseEvent<HTMLButtonElement>) => {
     // 이 클릭이 창 전체까지 올라가면 메뉴가 "바깥을 눌렀다"고 보고 바로 닫히므로 막는다
@@ -172,7 +196,11 @@ export function ProjectToolWindow({
           label="Collapse All"
           onClick={explorer.collapseAllFolders}
         />
-        <ToolWindowAction icon="moreVertical" label="Options" />
+        <ToolWindowAction
+          icon="moreVertical"
+          label="Options"
+          onClick={openOptions}
+        />
         <ToolWindowAction
           icon="hide"
           label="Hide"
@@ -211,6 +239,18 @@ export function ProjectToolWindow({
           {...newMenuPosition}
           items={toNewItems(explorer.selectedPath)}
           onClose={() => setNewMenuPosition(undefined)}
+        />
+      )}
+      {optionsPosition && (
+        <ContextMenu
+          {...optionsPosition}
+          items={[
+            {
+              label: 'Reload from Disk',
+              onSelect: workbench.reloadNewsFiles,
+            },
+          ]}
+          onClose={() => setOptionsPosition(undefined)}
         />
       )}
       {contextMenu && (

@@ -1,3 +1,5 @@
+import { useState, type MouseEvent } from 'react'
+import { ContextMenu } from '../vscode/ContextMenu'
 import { isFileTab, toWebTab, toWebTabId } from '../vscode/useEditorTabs'
 import { CommunityView } from '../vscode/CommunityView'
 import { getNodeName } from '../vscode/useExplorerTree'
@@ -25,6 +27,11 @@ export function EditorPane({ workbench }: EditorPaneProps) {
   const { editorTabs, dirtyFiles, gameWindow } = workbench
   const { activeTabId } = editorTabs
   const isFontReady = useEditorFont()
+  // [React] useState: 탭 줄의 점 세 개 메뉴를 띄울 위치. undefined면 닫혀 있다
+  const [tabMenuPosition, setTabMenuPosition] = useState<{
+    x: number
+    y: number
+  }>()
   // [React] 여기서 return하면 아래 탭과 에디터는 그려지지 않는다
   if (activeTabId === undefined) {
     return (
@@ -36,6 +43,13 @@ export function EditorPane({ workbench }: EditorPaneProps) {
 
   const welcomeGuide = findWelcomeGuide(activeTabId, 'intellij')
   const webTab = toWebTab(activeTabId)
+
+  const openTabMenu = (event: MouseEvent<HTMLButtonElement>) => {
+    // 이 클릭이 창 전체까지 올라가면 메뉴가 "바깥을 눌렀다"고 보고 바로 닫히므로 막는다
+    event.stopPropagation()
+    const button = event.currentTarget.getBoundingClientRect()
+    setTabMenuPosition({ x: button.right, y: button.bottom })
+  }
 
   return (
     <section className={styles.pane} aria-label="Editor">
@@ -53,7 +67,34 @@ export function EditorPane({ workbench }: EditorPaneProps) {
             />
           ))}
         </div>
-        <ToolWindowAction icon="moreVertical" label="Tab options" />
+        <ToolWindowAction
+          icon="moreVertical"
+          label="Tab options"
+          onClick={openTabMenu}
+        />
+        {/* [React] 위치가 정해졌을 때만 메뉴를 그린다 */}
+        {tabMenuPosition && (
+          <ContextMenu
+            {...tabMenuPosition}
+            alignsRight
+            items={[
+              {
+                label: 'Close Other Tabs',
+                isDisabled: editorTabs.openTabIds.length < 2,
+                onSelect: () => workbench.closeTabsExcept(activeTabId),
+              },
+              {
+                label: 'Close All Tabs',
+                // 탭이 모두 닫히면 이 메뉴도 그려지지 않는다. 다시 탭을 열 때 메뉴가 떠 있지 않게 위치도 비운다
+                onSelect: () => {
+                  setTabMenuPosition(undefined)
+                  workbench.closeTabsExcept(undefined)
+                },
+              },
+            ]}
+            onClose={() => setTabMenuPosition(undefined)}
+          />
+        )}
       </div>
       <div className={styles.content}>
         {/* [React] 조건 && 요소: 지금 보는 탭의 종류에 맞는 화면 하나만 그려진다 */}

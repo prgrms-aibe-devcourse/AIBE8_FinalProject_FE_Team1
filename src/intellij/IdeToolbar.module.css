@@ -35,8 +35,8 @@
   margin-left: -3px;
 }
 
-.toolbar .widget:hover,
-.toolbar .iconButton:hover {
+.toolbar .widget:hover:enabled,
+.toolbar .iconButton:hover:enabled {
   background: var(--ide-hover);
 }
 

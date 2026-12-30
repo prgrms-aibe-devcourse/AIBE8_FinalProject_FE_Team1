@@ -1,7 +1,9 @@
+import { ContactDialog } from '../vscode/ContactDialog'
 import { GameWindow } from '../vscode/GameWindow'
 import { OmokInviteToasts } from '../vscode/OmokInviteToasts'
 import { Sash } from '../vscode/Sash'
 import { ServiceIntroDialog } from '../vscode/ServiceIntroDialog'
+import { ShortcutsDialog } from '../vscode/ShortcutsDialog'
 import { MaterialIconsContext } from '../vscode/useIconTheme'
 import { PlatformContext } from '../vscode/usePlatform'
 import type { WorkbenchState } from '../vscode/useWorkbench'
@@ -25,6 +27,7 @@ import { StepDialog } from './StepDialog'
 import { TerminalToolWindow } from './TerminalToolWindow'
 import { ToolStripe } from './ToolStripe'
 import { useIdeShortcuts } from './useIdeShortcuts'
+import { useMaximizedTerminal } from './useMaximizedTerminal'
 import { useRoomForAiChat } from './useRoomForAiChat'
 import { useRunProcess } from './useRunProcess'
 import { useTerminalFocus } from './useTerminalFocus'
@@ -65,6 +68,10 @@ export function IntellijWorkbench({ workbench }: IntellijWorkbenchProps) {
     workbench.openModal !== undefined,
   )
   const upperRef = useRoomForAiChat(workbench)
+  const maximizedTerminal = useMaximizedTerminal(
+    workbench,
+    openPanelTool === 'terminal',
+  )
 
   // 실행 버튼의 상태와 로그. Run 창을 닫아도 남아 있게 여기서 들고 있는다
   const runProcess = useRunProcess(workbench.folderStructureTheme)
@@ -157,7 +164,12 @@ export function IntellijWorkbench({ workbench }: IntellijWorkbenchProps) {
               />
               {/* 위(Project나 Commit 창, 에디터, AI Chat 창)와 아래(Terminal, Find, Run, Services 창)로 나눈다. 아래 창은 양쪽 창 아래까지 넓게 깔린다 */}
               <div className={styles.center}>
-                <div ref={upperRef} className={styles.upper}>
+                <div
+                  ref={upperRef}
+                  className={styles.upper}
+                  // 터미널을 크게 볼 때는 쓰던 글이 남게 지우지 않고 숨긴다
+                  hidden={maximizedTerminal.isMaximized}
+                >
                   {/* [React] key가 바뀌면 컴포넌트를 버리고 새로 만든다.
                       폴더 구조 테마를 바꾸면 펼친 폴더 목록이 새 테마의 처음 상태로 돌아간다.
                       Commit 창을 보거나 창을 닫아도 없애지 않고 숨겨서, 돌아왔을 때 펼친 폴더가 그대로 있게 한다 */}
@@ -165,6 +177,7 @@ export function IntellijWorkbench({ workbench }: IntellijWorkbenchProps) {
                     key={workbench.folderStructureTheme}
                     workbench={workbench}
                     isHidden={openLeftTool !== 'project'}
+                    onNewFileStart={maximizedTerminal.restore}
                   />
                   {/* [React] 조건 && 요소: 조건이 true일 때만 그린다 */}
                   {openLeftTool === 'commit' && (
@@ -195,12 +208,15 @@ export function IntellijWorkbench({ workbench }: IntellijWorkbenchProps) {
                 </div>
                 {layout.isPanelVisible && (
                   <>
-                    <Sash
-                      orientation="horizontal"
-                      size={panelHeight.size}
-                      growDirection={-1}
-                      onResize={panelHeight.resize}
-                    />
+                    {/* 터미널을 크게 키웠으면 끌 경계가 없다 */}
+                    {!maximizedTerminal.isMaximized && (
+                      <Sash
+                        orientation="horizontal"
+                        size={panelHeight.size}
+                        growDirection={-1}
+                        onResize={panelHeight.resize}
+                      />
+                    )}
                     {openPanelTool === 'find' && (
                       <FindToolWindow
                         height={panelHeight.size}
@@ -232,6 +248,8 @@ export function IntellijWorkbench({ workbench }: IntellijWorkbenchProps) {
                       key={workbench.folderStructureTheme}
                       workbench={workbench}
                       isHidden={openPanelTool !== 'terminal'}
+                      isMaximized={maximizedTerminal.isMaximized}
+                      onToggleMaximized={maximizedTerminal.toggleMaximized}
                       shouldFocus={terminalFocus.shouldFocus}
                       onFocused={terminalFocus.handleFocused}
                     />
@@ -294,11 +312,23 @@ export function IntellijWorkbench({ workbench }: IntellijWorkbenchProps) {
                 />
               </div>
             )}
-            {/* 메뉴 Run을 고르면 뜨는 서비스 소개 창 */}
+            {/* 메뉴 Run이나 Help → About을 고르면 뜨는 서비스 소개 창 */}
             {workbench.isServiceIntroOpen && (
               <ServiceIntroDialog
                 screen="IDE처럼 보이는 화면"
                 onClose={() => workbench.setIsServiceIntroOpen(false)}
+              />
+            )}
+            {/* Help 메뉴의 단축키 안내 창과 문의하기 창 */}
+            {workbench.isShortcutsOpen && (
+              <ShortcutsDialog
+                ideMode="intellij"
+                onClose={() => workbench.setIsShortcutsOpen(false)}
+              />
+            )}
+            {workbench.isContactOpen && (
+              <ContactDialog
+                onClose={() => workbench.setIsContactOpen(false)}
               />
             )}
             {/* 오른쪽 아래 알림들. 여러 개면 위로 쌓인다 */}

@@ -64,3 +64,20 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.search {
+  width: calc(100% - 28px);
+  margin: 8px 14px 0;
+  height: 28px;
+  padding: 0 8px;
+  font: inherit;
+  color: inherit;
+  background: var(--ide-island-background);
+  border: 1px solid var(--vscode-input-border);
+  border-radius: 4px;
+}
+
+.search:focus {
+  outline: 2px solid var(--ide-accent);
+  outline-offset: -1px;
+}

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { GAME_PAGES, GAMES, type GamePage } from '../domains/game/games'
+import { GAMES, searchGamePages, type GamePage } from '../domains/game/games'
 import { GAME_LOGOS } from './gameLogos'
 import styles from './ExtensionsView.module.css'
 
@@ -14,11 +14,7 @@ type ExtensionsViewProps = {
 export function ExtensionsView({ onOpenGame }: ExtensionsViewProps) {
   // [React] useState: 검색창에 쓴 글자. 바뀔 때마다 이름이나 설명에 그 글자가 든 게임만 다시 그린다
   const [keyword, setKeyword] = useState('')
-  const matchedPages = GAME_PAGES.filter((page) =>
-    `${GAMES[page].name} ${GAMES[page].description}`
-      .toLowerCase()
-      .includes(keyword.trim().toLowerCase()),
-  )
+  const matchedPages = searchGamePages(keyword)
   return (
     <div className={styles.extensionsView}>
       <input

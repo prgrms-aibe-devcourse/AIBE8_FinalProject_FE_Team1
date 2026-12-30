@@ -1,4 +1,5 @@
 import { CountBadge } from '../vscode/CountBadge'
+import { NOT_READY_LABEL } from '../vscode/notReady'
 import { IdeIcon } from './IdeIcon'
 import type { IdeIconName } from './ideIcons'
 import styles from './ToolStripe.module.css'
@@ -12,7 +13,7 @@ type StripeButton = {
   badgeCount?: number
   // true면 아이콘 오른쪽 위에 초록 점을 찍는다 (실행 중인 Run 버튼)
   hasLiveDot?: boolean
-  // 없으면 눌러도 아무 일도 일어나지 않는다 (모양만 있는 버튼)
+  // 없으면 모양만 있는 버튼이라 누를 수 없고, 이름 뒤에 '개발 중'이 붙는다
   onClick?: () => void
 }
 
@@ -39,6 +40,10 @@ export function ToolStripe({
   )
 }
 
+function toButtonTitle({ label, onClick }: StripeButton): string {
+  return onClick ? label : `${label} (${NOT_READY_LABEL})`
+}
+
 function StripeGroup({ items }: { items: StripeItem[] }) {
   return (
     <div className={styles.group}>
@@ -51,8 +56,9 @@ function StripeGroup({ items }: { items: StripeItem[] }) {
             key={item.label}
             type="button"
             className={item.isOpen ? styles.openButton : styles.button}
-            title={item.label}
-            aria-label={item.label}
+            title={toButtonTitle(item)}
+            aria-label={toButtonTitle(item)}
+            disabled={!item.onClick}
             aria-pressed={item.isOpen}
             onClick={item.onClick}
           >

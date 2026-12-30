@@ -3,16 +3,35 @@
   display: none;
 }
 
-.sessionTab {
+.sessionTab,
+.activeTab {
   display: flex;
   gap: 8px;
   align-items: center;
   height: 22px;
   padding: 0 4px 0 9px;
-  margin-left: 14px;
-  background: var(--ide-selection-inactive);
-  border: 1px solid #40434a;
+  border: 1px solid transparent;
   border-radius: 4px;
+}
+
+/* 첫 탭만 제목에서 떨어뜨린다 */
+.sessionTab:nth-child(2),
+.activeTab:nth-child(2) {
+  margin-left: 14px;
+}
+
+.sessionTab:hover {
+  background: var(--ide-hover);
+}
+
+.activeTab {
+  background: var(--ide-selection-inactive);
+  border-color: #40434a;
+}
+
+.closeTab {
+  display: grid;
+  place-items: center;
 }
 
 .screen {
