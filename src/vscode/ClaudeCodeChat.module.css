@@ -141,6 +141,12 @@
   overflow-wrap: anywhere;
 }
 
+.pastChat {
+  flex-shrink: 0;
+  color: var(--vscode-descriptionForeground);
+  font-size: 11px;
+}
+
 .note {
   margin: 0;
   padding: 12px;
@@ -322,7 +328,7 @@
   font-size: 12px;
 }
 
-.unfriended {
+.lockedReason {
   margin: 0;
   padding: 10px 12px 0;
   color: var(--vscode-descriptionForeground);

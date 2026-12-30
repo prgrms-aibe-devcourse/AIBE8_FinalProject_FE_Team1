@@ -24,12 +24,18 @@ export function addChatMessage<T extends { id: number }>(
   return [...messages, added].sort((a, b) => a.id - b.id)
 }
 
-// 실시간으로 받은 1:1 메시지가 이 친구와 나눈 것인지 (#315). 내가 다른 창에서 보낸 메시지도 온다
-export function isWithFriend(
-  message: Pick<FriendChatMessage, 'senderId' | 'receiverId'>,
-  friendId: number,
+// 실시간으로 받은 메시지가 지금 보고 있는 대화의 것인지 (#332).
+// 대화방이 아직 없으면 그 친구와 주고받은 메시지가 새 대화방의 첫 메시지다. 옛 대화방에는 새 메시지가 오지 않는다
+export function isInOpenChat(
+  message: Pick<FriendChatMessage, 'roomId' | 'senderId' | 'receiverId'>,
+  open: { friendId?: number; roomId?: number },
 ): boolean {
-  return message.senderId === friendId || message.receiverId === friendId
+  if (open.friendId === undefined) {
+    return false
+  }
+  return open.roomId === undefined
+    ? message.senderId === open.friendId || message.receiverId === open.friendId
+    : message.roomId === open.roomId
 }
 
 // 조회 API로 받은 최신 메시지(latest)를 목록에 넣는다. 조회를 기다리는 동안 실시간으로 받은 메시지는 남긴다.

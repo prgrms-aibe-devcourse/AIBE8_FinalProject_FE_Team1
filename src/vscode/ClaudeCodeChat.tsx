@@ -9,7 +9,11 @@ import {
   type RefObject,
 } from 'react'
 import { leaveChatRoom, type FriendChatMessage } from '../api/chat'
-import { toChatPartners, type ChatPartner } from '../domains/chat/chatPartners'
+import {
+  findChatPartner,
+  toChatPartners,
+  type ChatPartner,
+} from '../domains/chat/chatPartners'
 import {
   canSend,
   getDraft,
@@ -64,8 +68,8 @@ export function ClaudeCodeChat({
 type ComposerProps = {
   // true면 쓰거나 보낼 수 없다. 로그인하지 않았거나 친구를 고르지 않았거나 대화를 아직 못 받았을 때다
   isLocked: boolean
-  // 친구를 끊은 상대라서 보낼 수 없으면 true. 이유를 입력창 위에 적는다
-  isUnfriended?: boolean
+  // 고른 대화에 보낼 수 없는 이유. 입력창 위에 적는다. 보낼 수 있으면 undefined
+  lockedReason?: string
   // 쓰던 글과 보내는 상태. 넘기지 않으면 빈 입력창이다
   draft?: FriendDraft
   // 글을 고칠 때마다 부른다
@@ -78,7 +82,7 @@ type ComposerProps = {
 // 아래 줄의 나머지 아이콘은 실제 Claude Code 창의 모양만 흉내 낸 것이라 화면 낭독기에서는 숨긴다
 function Composer({
   isLocked,
-  isUnfriended = false,
+  lockedReason,
   draft = getDraft({}, undefined),
   onChange,
   onSend,
@@ -92,9 +96,9 @@ function Composer({
   return (
     // [React] onSubmit: 입력창에서 Enter를 누르거나 type="submit" 버튼을 누르면 실행된다
     <form className={styles.composer} onSubmit={handleSubmit}>
-      {isUnfriended ? (
-        <p role="alert" className={styles.unfriended}>
-          친구가 아니어서 보낼 수 없습니다
+      {lockedReason !== undefined ? (
+        <p role="alert" className={styles.lockedReason}>
+          {lockedReason}
         </p>
       ) : (
         draft.errorMessage !== undefined && (
@@ -175,6 +179,13 @@ function FriendChat({ memberId, chatRooms }: FriendChatProps) {
   const isUnfriended =
     friend !== undefined &&
     friends?.every(({ memberId: id }) => id !== friend.memberId) === true
+  const current = friend && partners && findChatPartner(partners, friend)
+  // 다시 친구가 된 상대의 옛 대화방이면 true. 지난 대화만 볼 수 있다 (#332)
+  const isPastRoom = !isUnfriended && current?.active === false
+  // [React] 그리는 중의 setState: 대화방이 없던 친구가 먼저 말을 걸어 대화방이 생기면 그 방으로 바꾸고 바로 다시 그린다
+  if (friend?.roomId === undefined && current?.roomId !== undefined) {
+    setFriend(current)
+  }
   // 시계 아이콘을 눌러 여는 친구 목록이 열려 있으면 true
   const [isListOpen, setIsListOpen] = useState(false)
   // 채팅방을 나갈지 확인 창에서 묻고 있는 상대. 묻고 있지 않으면 undefined
@@ -186,34 +197,48 @@ function FriendChat({ memberId, chatRooms }: FriendChatProps) {
     olderErrorMessage,
     loadOlderMessages,
     sendMessage,
-  } = useFriendChatMessages(friend?.memberId, reloadRooms)
+  } = useFriendChatMessages(friend?.memberId, friend?.roomId, reloadRooms)
+  // 마이페이지에서 친구를 추가하거나 끊었을 수 있어서 목록을 볼 때마다 다시 받는다
+  const reloadList = () => {
+    void reload()
+    void reloadRooms()
+  }
+
   // 대화 중에 친구가 끊기거나 상대가 탈퇴하면 보낼 때 거절되어 알게 된다 (#329).
-  // 친구 목록을 다시 받으면 위의 isUnfriended가 true가 되어 입력창이 꺼진다
+  // 목록을 다시 받으면 위의 isUnfriended나 isPastRoom이 true가 되어 입력창이 꺼진다
   const sendOrReload = async (receiverId: number, content: string) => {
     try {
-      await sendMessage(receiverId, content)
+      const { roomId } = await sendMessage(receiverId, content)
+      // 첫 메시지를 보내면 대화방이 생긴다. 기다리는 사이에 다른 대화를 골랐으면 그대로 둔다
+      setFriend((selected) =>
+        selected?.memberId === receiverId && selected.roomId === friend?.roomId
+          ? { ...selected, roomId }
+          : selected,
+      )
     } catch (error) {
-      void reload()
+      reloadList()
       throw error
     }
   }
   const { draft, changeContent, send } = useFriendDrafts(
-    friend?.memberId,
+    // 쓰던 글은 새 대화방에 보낼 것이라 옛 대화방에는 보여 주지 않는다
+    isPastRoom ? undefined : friend?.memberId,
     sendOrReload,
   )
   // [React] useRef: 대화의 맨 아래를 보고 있으면 true. 스크롤할 때마다 바뀌는데 화면에 그리는 값이 아니라서 state 대신 ref에 둔다
   const isAtBottomRef = useRef(true)
 
   const friendId = friend?.memberId
+  const roomId = friend?.roomId
   const lastReceivedId = messages?.findLast(
     (message) => message.senderId === friendId,
   )?.id
   // [React] useEffect: 대화를 열거나 보고 있는 친구의 새 메시지가 올 때마다 실행되어 거기까지 읽었다고 알린다
   useEffect(() => {
-    if (friendId !== undefined && lastReceivedId !== undefined) {
-      void readMessages(friendId, lastReceivedId)
+    if (roomId !== undefined && lastReceivedId !== undefined) {
+      void readMessages(roomId, lastReceivedId)
     }
-  }, [friendId, lastReceivedId, readMessages])
+  }, [roomId, lastReceivedId, readMessages])
 
   // [React] useEffect + [isListOpen]: 목록이 열리면 실행된다.
   // 목록 밖을 누르거나 Esc를 누르면 닫도록 브라우저 이벤트를 등록한다
@@ -236,12 +261,6 @@ function FriendChat({ memberId, chatRooms }: FriendChatProps) {
     }
   }, [isListOpen])
 
-  // 마이페이지에서 친구를 추가하거나 끊었을 수 있어서 목록을 볼 때마다 다시 받는다
-  const reloadList = () => {
-    void reload()
-    void reloadRooms()
-  }
-
   const handleToggleList = (event: MouseEvent) => {
     // 이 클릭이 위에서 등록한 window의 click까지 가면 목록이 열리자마자 닫힌다
     event.stopPropagation()
@@ -263,9 +282,13 @@ function FriendChat({ memberId, chatRooms }: FriendChatProps) {
 
   // 확인 창에서 나가기를 눌렀을 때. 실패하면 에러가 확인 창으로 전달되어 문구로 보인다
   const leaveRoom = async (partner: ChatPartner) => {
-    await leaveChatRoom(partner.memberId)
+    // 나가기 버튼은 대화방이 있는 줄에만 있다
+    if (partner.roomId === undefined) {
+      return
+    }
+    await leaveChatRoom(partner.roomId)
     await reloadRooms()
-    if (partner.memberId === friendId) {
+    if (partner.roomId === roomId) {
       setFriend(undefined)
     }
     setLeaving(undefined)
@@ -312,7 +335,7 @@ function FriendChat({ memberId, chatRooms }: FriendChatProps) {
             <FriendList
               partners={partners}
               errorMessage={friendsErrorMessage}
-              selectedId={friend?.memberId}
+              selected={friend}
               onSelect={handleSelect}
               onLeave={handleLeave}
             />
@@ -346,15 +369,21 @@ function FriendChat({ memberId, chatRooms }: FriendChatProps) {
       )}
       <Composer
         // 친구를 고르지 않았거나 대화를 아직 못 받았으면 undefined다
-        isLocked={messages === undefined || isUnfriended}
-        isUnfriended={isUnfriended}
+        isLocked={messages === undefined || isUnfriended || isPastRoom}
+        lockedReason={
+          isUnfriended
+            ? '친구가 아니어서 보낼 수 없습니다'
+            : isPastRoom
+              ? '지난 대화방에는 보낼 수 없습니다'
+              : undefined
+        }
         draft={draft}
         onChange={changeContent}
         onSend={handleSend}
       />
       {leaving !== undefined && (
         <ConfirmDialog
-          title={`${leaving.nickname} 님과의 채팅방에서 나갈까요?`}
+          title={`${leaving.nickname} 님과의 ${leaving.active ? '' : '지난 '}채팅방에서 나갈까요?`}
           confirmLabel="나가기"
           onConfirm={() => leaveRoom(leaving)}
           onClose={() => setLeaving(undefined)}
@@ -372,8 +401,8 @@ type FriendListProps = {
   partners: ChatPartner[] | undefined
   // 친구 목록을 받지 못했을 때의 문장
   errorMessage: string | undefined
-  // 지금 대화하는 친구. 목록에서 색을 다르게 칠한다
-  selectedId?: number
+  // 지금 보고 있는 대화. 목록에서 색을 다르게 칠한다
+  selected?: ChatPartner
   onSelect: (friend: ChatPartner) => void
   // 채팅방 나가기를 눌렀을 때
   onLeave: (friend: ChatPartner) => void
@@ -383,7 +412,7 @@ type FriendListProps = {
 function FriendList({
   partners,
   errorMessage,
-  selectedId,
+  selected,
   onSelect,
   onLeave,
 }: FriendListProps) {
@@ -427,13 +456,18 @@ function FriendList({
         <p className={styles.note}>찾는 친구가 없습니다.</p>
       )}
       <ul>
-        {/* [React] map: 친구마다 한 줄을 그린다. key는 React가 항목을 구분하는 값이다 */}
+        {/* [React] map: 대화마다 한 줄을 그린다. key는 React가 항목을 구분하는 값이다.
+            같은 상대가 여러 줄일 수 있어서 대화방 번호를 함께 쓴다 */}
         {found.map((friend) => (
-          <li key={friend.memberId} className={styles.friendRow}>
+          <li
+            key={`${friend.memberId}-${friend.roomId}`}
+            className={styles.friendRow}
+          >
             <button
               type="button"
               className={
-                friend.memberId === selectedId
+                friend.memberId === selected?.memberId &&
+                friend.roomId === selected.roomId
                   ? `${styles.friend} ${styles.selected}`
                   : styles.friend
               }
@@ -444,14 +478,17 @@ function FriendList({
                 aria-hidden="true"
               />
               <span className={styles.friendName}>{friend.nickname}</span>
+              {!friend.active && (
+                <span className={styles.pastChat}>지난 대화</span>
+              )}
               <CountBadge count={friend.unreadCount} />
               <i className="codicon codicon-chevron-right" aria-hidden="true" />
             </button>
-            {friend.hasRoom && (
+            {friend.roomId !== undefined && (
               <span className={styles.leave}>
                 <IconButton
                   icon="sign-out"
-                  label={`Leave Chat with ${friend.nickname}`}
+                  label={`Leave ${friend.active ? '' : 'Past '}Chat with ${friend.nickname}`}
                   onClick={() => onLeave(friend)}
                 />
               </span>

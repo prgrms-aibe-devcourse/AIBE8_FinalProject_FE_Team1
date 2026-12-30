@@ -109,7 +109,7 @@ vscode/Workbench.tsx     받은 뉴스를 탐색기·에디터·시작 화면·C
 | `isAtBottom.ts` | 스크롤되는 영역의 맨 아래를 보고 있는지 확인하는 함수 (Codex 탭과 Claude Code 탭) |
 | `isNearTop.ts` | 스크롤되는 영역의 맨 위에 가까운지 확인하는 함수 (Codex 탭과 Claude Code 탭) |
 | `useCloseOnOutsideClick.ts` | 메뉴 밖을 누르거나 Esc를 누르면 닫는 훅 (ContextMenu와 CodexChatHistory) |
-| `ClaudeCodeChat.tsx` | AI agent 창의 Claude Code 탭 내용 (친구·대화방 목록과 안 읽은 메시지 수, 채팅방 나가기, 1:1 대화 조회·이전 메시지 더 보기·보내기·실시간 받기) |
+| `ClaudeCodeChat.tsx` | AI agent 창의 Claude Code 탭 내용 (친구·대화방 목록과 안 읽은 메시지 수, 지난 대화방 구분, 채팅방 나가기, 1:1 대화 조회·이전 메시지 더 보기·보내기·실시간 받기) |
 | `ChatDateLine.tsx` | 채팅에서 날짜가 바뀌는 자리의 물결 날짜 줄 (Codex 탭과 Claude Code 탭) |
 | `CountBadge.tsx` | 새로 온 것의 개수를 적는 배지 (Codex 탭과 Claude Code 탭, AI agent 창을 여는 버튼, 1:1 대화 목록) |
 | `CommandPalette.tsx` | ⌘P 검색창 (cmdk) |
