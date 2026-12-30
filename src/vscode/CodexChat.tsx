@@ -359,6 +359,7 @@ function Answer({ messages, errorMessage, myNickname, onReport }: AnswerProps) {
                   key={message.id}
                   message={message}
                   previous={group[messageIndex - 1]}
+                  isMine={isMyMessage(message, myNickname)}
                   // 내 이름을 모르면 다른 창에서 보낸 내 메시지를 구분하지 못해 신고 버튼을 보여 주지 않는다
                   onReport={
                     message.hidden ||
@@ -387,22 +388,41 @@ type MessageLineProps = {
   message: ChatMessage
   // 같은 묶음의 바로 앞 메시지. 묶음의 첫 메시지면 undefined
   previous: ChatMessage | undefined
+  // 내가 쓴 메시지면 true. 오른쪽에 말풍선으로 그린다 (#355)
+  isMine: boolean
   // 신고 창을 연다. 신고할 수 없는 메시지면 undefined
   onReport: ((messageId: number) => void) | undefined
 }
 
-// 메시지 한 줄. 오른쪽 위에 시각을, 끝에 익명 이름을 적는다
-function MessageLine({ message, previous, onReport }: MessageLineProps) {
+// 메시지 한 줄. 오른쪽 위에 시각을 적고, 다른 사람의 메시지는 끝에 익명 이름을 적는다
+function MessageLine({
+  message,
+  previous,
+  isMine,
+  onReport,
+}: MessageLineProps) {
   const timeLine = toTimeLine(message, previous)
   return (
-    <li className={message.hidden ? styles.hidden : undefined}>
+    <li
+      className={`${isMine ? styles.mine : ''} ${message.hidden ? styles.hidden : ''}`}
+    >
       {/* [React] 조건 && <태그>: 시각이 있을 때만 그린다 */}
       {timeLine !== undefined && (
         <span className={styles.time}>{timeLine}</span>
       )}
       {/* [React] {message.content}는 글자로만 그려진다. 메시지 안의 주소나 HTML이 링크나 태그가 되지 않는다 */}
-      {message.content}{' '}
-      <span className={styles.sender}>{message.nickname}</span>
+      {isMine ? (
+        <p className={styles.bubble}>
+          {/* 내 이름은 입력창에 보이므로 여기서는 화면 낭독기만 읽는다 */}
+          <span className={styles.screenReaderOnly}>{message.nickname}</span>
+          {message.content}
+        </p>
+      ) : (
+        <>
+          {message.content}{' '}
+          <span className={styles.sender}>{message.nickname}</span>
+        </>
+      )}
       {onReport !== undefined && (
         <span className={styles.report}>
           <IconButton
@@ -434,20 +454,22 @@ function FailedMessageLine({ message, onResend }: FailedMessageLineProps) {
   }
 
   return (
-    <li>
-      {message.content}{' '}
-      <span role="alert" className={styles.failedReason}>
-        <i className="codicon codicon-error" aria-hidden="true" />
-        {message.reason}
-      </span>
-      <button
-        type="button"
-        className={styles.linkButton}
-        disabled={isSending}
-        onClick={() => void handleResend()}
-      >
-        다시 보내기
-      </button>
+    <li className={styles.mine}>
+      <p className={styles.bubble}>{message.content}</p>
+      <div>
+        <span role="alert" className={styles.failedReason}>
+          <i className="codicon codicon-error" aria-hidden="true" />
+          {message.reason}
+        </span>
+        <button
+          type="button"
+          className={styles.linkButton}
+          disabled={isSending}
+          onClick={() => void handleResend()}
+        >
+          다시 보내기
+        </button>
+      </div>
     </li>
   )
 }
