@@ -23,6 +23,7 @@ import { ChatDateLine } from './ChatDateLine'
 import { IconButton } from './IconButton'
 import { ClaudeCodeIcon } from './icons/ClaudeCodeIcon'
 import { isAtBottom } from './isAtBottom'
+import { isNearTop } from './isNearTop'
 import styles from './ClaudeCodeChat.module.css'
 
 type ClaudeCodeChatProps = {
@@ -150,9 +151,14 @@ function FriendChat({ memberId }: FriendChatProps) {
   const [friend, setFriend] = useState<Friend>()
   // 시계 아이콘을 눌러 여는 친구 목록이 열려 있으면 true
   const [isListOpen, setIsListOpen] = useState(false)
-  const { messages, errorMessage, sendMessage } = useFriendChatMessages(
-    friend?.memberId,
-  )
+  const {
+    messages,
+    errorMessage,
+    hasOlder,
+    olderErrorMessage,
+    loadOlderMessages,
+    sendMessage,
+  } = useFriendChatMessages(friend?.memberId)
   const { draft, changeContent, send } = useFriendDrafts(
     friend?.memberId,
     sendMessage,
@@ -245,6 +251,9 @@ function FriendChat({ memberId }: FriendChatProps) {
           memberId={memberId}
           messages={messages}
           errorMessage={errorMessage}
+          hasOlder={hasOlder}
+          olderErrorMessage={olderErrorMessage}
+          onLoadOlder={loadOlderMessages}
           isAtBottomRef={isAtBottomRef}
         />
       )}
@@ -341,42 +350,93 @@ type MessageListProps = {
   errorMessage: string | undefined
 }
 
-type ConversationProps = MessageListProps & {
-  // 맨 아래를 보고 있으면 true. 스크롤하면 바뀐다
-  isAtBottomRef: RefObject<boolean>
+type OlderStatusProps = {
+  // 아직 받지 않은 이전 메시지가 있으면 true
+  hasOlder: boolean
+  // 이전 메시지를 받지 못했을 때의 문장. 실패하지 않았으면 undefined
+  olderErrorMessage: string | undefined
+  onLoadOlder: () => Promise<void>
 }
+
+type ConversationProps = MessageListProps &
+  OlderStatusProps & {
+    // 맨 아래를 보고 있으면 true. 스크롤하면 바뀐다
+    isAtBottomRef: RefObject<boolean>
+  }
 
 // 고른 친구와 나눈 대화. 메시지를 오래된 순으로 보여 준다
 function Conversation({
   memberId,
   messages,
   errorMessage,
+  hasOlder,
+  olderErrorMessage,
+  onLoadOlder,
   isAtBottomRef,
 }: ConversationProps) {
   // [React] useRef: 화면의 요소를 직접 가리킨다. 여기서는 스크롤되는 메시지 영역이다
   const messagesRef = useRef<HTMLDivElement>(null)
+  // 이전 메시지가 앞에 붙었는지, 그만큼 목록이 얼마나 길어졌는지 알아내려고 바뀌기 전 값을 담아 둔다
+  const firstIdRef = useRef<number>(undefined)
+  const scrollHeightRef = useRef(0)
 
   // [React] useLayoutEffect: 메시지를 화면에 넣은 직후, 눈에 보이기 전에 실행된다.
-  // 맨 아래를 보고 있을 때만 새 메시지까지 내린다. 위로 올려 지난 메시지를 읽는 중이면 그대로 둔다
+  // 맨 아래를 보고 있을 때만 새 메시지까지 내린다. 위로 올려 지난 메시지를 읽는 중이면 그대로 둔다.
+  // 이전 메시지가 앞에 붙었으면 길어진 만큼 내려서 읽던 메시지를 같은 자리에 둔다
   useLayoutEffect(() => {
     // 친구를 고르면 대화를 받는 동안 undefined다. 새로 연 대화는 늘 맨 아래의 최신 메시지부터 보여 준다
     if (messages === undefined) {
       isAtBottomRef.current = true
     }
     const element = messagesRef.current
-    if (element !== null && isAtBottomRef.current) {
-      element.scrollTop = element.scrollHeight
+    if (element === null) {
+      return
     }
+    const firstId = messages?.[0]?.id
+    const previousFirstId = firstIdRef.current
+    if (isAtBottomRef.current) {
+      element.scrollTop = element.scrollHeight
+    } else if (
+      firstId !== undefined &&
+      previousFirstId !== undefined &&
+      firstId < previousFirstId
+    ) {
+      element.scrollTop += element.scrollHeight - scrollHeightRef.current
+    }
+    firstIdRef.current = firstId
+    scrollHeightRef.current = element.scrollHeight
   }, [messages, isAtBottomRef])
 
+  // [React] useEffect + [onLoadOlder]: 메시지를 받아 다음에 받을 위치가 바뀔 때마다 실행된다.
+  // 창이 길어서 50개로 다 차지 않으면 스크롤할 수 없으므로 찰 때까지 여기서 불러온다
+  useEffect(() => {
+    if (messagesRef.current !== null && isNearTop(messagesRef.current)) {
+      void onLoadOlder()
+    }
+  }, [onLoadOlder])
+
   const handleScroll = () => {
-    if (messagesRef.current !== null) {
-      isAtBottomRef.current = isAtBottom(messagesRef.current)
+    const element = messagesRef.current
+    if (element !== null) {
+      isAtBottomRef.current = isAtBottom(element)
+      // 창 너비가 바뀌면 줄바꿈이 달라져 길이도 바뀌므로 스크롤할 때마다 다시 잰다
+      scrollHeightRef.current = element.scrollHeight
+      // 받지 못했으면 스크롤할 때마다 다시 부르지 않고 다시 시도 버튼을 기다린다
+      if (isNearTop(element) && olderErrorMessage === undefined) {
+        void onLoadOlder()
+      }
     }
   }
 
   return (
     <div ref={messagesRef} className={styles.messages} onScroll={handleScroll}>
+      {messages !== undefined && (
+        <OlderStatus
+          hasOlder={hasOlder}
+          olderErrorMessage={olderErrorMessage}
+          onLoadOlder={onLoadOlder}
+        />
+      )}
       <MessageList
         memberId={memberId}
         messages={messages}
@@ -384,6 +444,30 @@ function Conversation({
       />
     </div>
   )
+}
+
+// 메시지 목록 맨 위의 한 줄 (#317). 다 받았으면 그리지 않는다.
+// 받기 시작할 때 줄이 생기면 화면이 밀리므로 이전 메시지가 있으면 늘 Loading...을 그려 둔다
+function OlderStatus({
+  hasOlder,
+  olderErrorMessage,
+  onLoadOlder,
+}: OlderStatusProps) {
+  if (olderErrorMessage !== undefined) {
+    return (
+      <p role="alert" className={styles.olderStatus}>
+        {olderErrorMessage}
+        <button
+          type="button"
+          className={styles.retry}
+          onClick={() => void onLoadOlder()}
+        >
+          다시 시도
+        </button>
+      </p>
+    )
+  }
+  return hasOlder && <p className={styles.olderStatus}>Loading...</p>
 }
 
 // 실패 문구, 받는 중 표시, 빈 대화 안내, 메시지 가운데 하나를 그린다

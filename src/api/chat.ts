@@ -70,14 +70,16 @@ export type FriendChatMessage = {
 }
 
 // GET /api/chat/friends/{memberId}/messages (BE #393). 로그인해야 부를 수 있다.
-// 최신 메시지 50개를 오래된 순으로 받는다. 나눈 대화가 없으면 빈 목록이 온다
+// 오래된 순으로 50개씩 받는다. cursor는 getChatMessages와 같다. 나눈 대화가 없으면 빈 목록이 온다
 export async function getFriendChatMessages(
   friendId: number,
-): Promise<FriendChatMessage[]> {
+  cursor?: string,
+): Promise<CursorResponse<FriendChatMessage>> {
   const response = await apiClient.get<CursorResponse<FriendChatMessage>>(
     `/api/chat/friends/${friendId}/messages`,
+    { params: { cursor } },
   )
-  return response.data.items
+  return response.data
 }
 
 // POST /api/chat/friends/{memberId}/messages (BE #393). 로그인해야 부를 수 있다. 저장한 메시지를 돌려받는다.

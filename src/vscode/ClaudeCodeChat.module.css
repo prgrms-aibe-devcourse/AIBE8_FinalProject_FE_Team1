@@ -160,12 +160,34 @@
   min-height: 0;
   padding: 12px 18px 20px;
   overflow-y: auto;
+  /* 이전 메시지가 앞에 붙을 때의 스크롤 위치는 ClaudeCodeChat이 맞춘다. 브라우저도 맞추면 두 번 움직인다 */
+  overflow-anchor: none;
   line-height: 1.6;
   user-select: text;
 }
 
 .messages p {
   margin: 0;
+}
+
+.messages .olderStatus {
+  margin-bottom: 12px;
+  color: var(--vscode-descriptionForeground);
+  text-align: center;
+}
+
+.retry {
+  margin-left: 8px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--vscode-textLink-foreground);
+  font: inherit;
+  cursor: pointer;
+}
+
+.retry:hover {
+  text-decoration: underline;
 }
 
 .mine,

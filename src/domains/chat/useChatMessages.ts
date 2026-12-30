@@ -3,6 +3,7 @@ import {
   getChatMessages,
   getMyChatNickname,
   sendChatMessage,
+  type ChatMessage,
 } from '../../api/chat'
 import { toErrorMessage, toErrorResponse } from '../../api/client'
 import {
@@ -16,7 +17,10 @@ import { toUndelivered, type FailedMessage } from './failedMessages'
 
 const FAILED_REASON = '전송 실패'
 
-const EMPTY_HISTORY: ChatHistory = { messages: [], olderCursor: undefined }
+const EMPTY_HISTORY: ChatHistory<ChatMessage> = {
+  messages: [],
+  olderCursor: undefined,
+}
 
 // 익명 전체 채팅의 메시지와 내 익명 이름 (#256, #260, #262, #264, #265, #267). Codex 탭(CodexChat)이 쓴다.
 // - messages: 오래된 순서. 다른 사람의 새 메시지도 실시간으로 들어온다. 아직 받는 중이면 undefined, 메시지가 없으면 빈 배열
@@ -32,7 +36,7 @@ const EMPTY_HISTORY: ChatHistory = { messages: [], olderCursor: undefined }
 // - resendMessage: 받지 못한 메시지를 다시 보낸다. 또 실패하면 failedMessages에 그대로 둔다
 export function useChatMessages(isSignedIn: boolean) {
   // [React] useState: 값이 바뀌면 이 훅을 쓰는 화면이 다시 그려진다
-  const [history, setHistory] = useState<ChatHistory>()
+  const [history, setHistory] = useState<ChatHistory<ChatMessage>>()
   const [errorMessage, setErrorMessage] = useState<string>()
   const [isConnectionLost, setIsConnectionLost] = useState(false)
   const [olderErrorMessage, setOlderErrorMessage] = useState<string>()
