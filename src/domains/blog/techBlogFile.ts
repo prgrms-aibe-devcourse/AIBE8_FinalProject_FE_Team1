@@ -19,6 +19,8 @@ export type TechBlogCompany = TechBlogCompanyResponse & {
   articles: TechBlogArticle[]
   // 다음에 불러올 커서. undefined면 끝까지 불러왔다
   nextCursor: string | undefined
+  // 첫 20개를 받지 못했으면 true (#367)
+  isLoadFailed: boolean
 }
 
 // 회사 하나의 글을 에디터에 열 파일 내용으로 바꾼다 (와이어프레임 P-03a).
@@ -52,7 +54,14 @@ function toArticleLines(
     TECH_BLOG_VARIABLE_NAME,
     company.articles.map(toTechBlogArticleFields),
   )
-  if (company.articles.length === 0) {
+  if (company.isLoadFailed) {
+    lines.push(
+      toComment(
+        style,
+        '글을 불러오지 못했습니다. 이 파일을 다시 열면 또 불러옵니다',
+      ),
+    )
+  } else if (company.articles.length === 0) {
     lines.push(toComment(style, '아직 수집한 글이 없습니다'))
   }
   return lines
