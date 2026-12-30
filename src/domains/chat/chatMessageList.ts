@@ -1,10 +1,11 @@
-import type { ChatMessage } from '../../api/chat'
+import type { ChatMessage, FriendChatMessage } from '../../api/chat'
 import type { CursorResponse } from '../../api/cursorResponse'
 
-// 지금까지 받은 메시지와 그보다 이전 메시지를 이어 받을 위치
-export type ChatHistory = {
+// 지금까지 받은 메시지와 그보다 이전 메시지를 이어 받을 위치.
+// T는 메시지의 타입이다. 익명 전체 채팅은 ChatMessage, 1:1 채팅은 FriendChatMessage다
+export type ChatHistory<T> = {
   // 오래된 순서. 중간에 빠진 메시지가 없어야 한다
-  messages: ChatMessage[]
+  messages: T[]
   // 이전 메시지를 받을 때 보낼 cursor. 더 받을 이전 메시지가 없으면 undefined
   olderCursor: string | undefined
 }
@@ -23,38 +24,55 @@ export function addChatMessage<T extends { id: number }>(
   return [...messages, added].sort((a, b) => a.id - b.id)
 }
 
-// 조회 API로 받은 최신 메시지(latest)를 목록에 반영한다.
-// 조회를 기다리는 동안 실시간으로 받은 메시지는 남긴다.
-// latest의 첫 메시지가 목록에 있으면 서로 이어지므로 불러온 이전 메시지도 남긴다 (#264).
+// 실시간으로 받은 1:1 메시지가 이 친구와 나눈 것인지 (#315). 내가 다른 창에서 보낸 메시지도 온다
+export function isWithFriend(
+  message: Pick<FriendChatMessage, 'senderId' | 'receiverId'>,
+  friendId: number,
+): boolean {
+  return message.senderId === friendId || message.receiverId === friendId
+}
+
+// 조회 API로 받은 최신 메시지(latest)를 목록에 넣는다. 조회를 기다리는 동안 실시간으로 받은 메시지는 남긴다.
+// latest의 첫 메시지가 목록에 있으면 서로 이어지므로 그보다 오래된 메시지도 남긴다.
 // 없으면 끊긴 동안 50개 넘게 쌓여 그 사이가 비었을 수 있으므로 latest보다 오래된 메시지를 버린다
-export function applyLatestMessages(
-  history: ChatHistory,
-  latest: CursorResponse<ChatMessage>,
-): ChatHistory {
+export function mergeLatestMessages<T extends { id: number }>(
+  messages: T[],
+  latest: T[],
+): T[] {
+  if (latest.length === 0) {
+    return messages
+  }
+  const firstId = latest[0].id
+  const kept = messages.some((message) => message.id === firstId)
+    ? messages
+    : messages.filter((message) => message.id >= firstId)
+  return latest.reduce(addChatMessage, kept)
+}
+
+// 조회 API로 받은 최신 메시지(latest)를 목록에 반영한다.
+// 불러온 이전 메시지(#264)를 남겼으면 cursor도 그대로 두고, 버렸으면 latest의 cursor로 바꾼다
+export function applyLatestMessages<T extends { id: number }>(
+  history: ChatHistory<T>,
+  latest: CursorResponse<T>,
+): ChatHistory<T> {
   if (latest.items.length === 0) {
     return history
   }
   const firstId = latest.items[0].id
-  if (history.messages.some((message) => message.id === firstId)) {
-    return {
-      messages: latest.items.reduce(addChatMessage, history.messages),
-      olderCursor: history.olderCursor,
-    }
-  }
-  const kept = history.messages.filter((message) => message.id >= firstId)
+  const isContinued = history.messages.some((message) => message.id === firstId)
   return {
-    messages: latest.items.reduce(addChatMessage, kept),
-    olderCursor: toOlderCursor(latest),
+    messages: mergeLatestMessages(history.messages, latest.items),
+    olderCursor: isContinued ? history.olderCursor : toOlderCursor(latest),
   }
 }
 
 // cursor로 받은 이전 메시지(older)를 목록 앞에 붙인다 (#264).
 // 기다리는 동안 목록이 최신 메시지로 바뀌었으면 cursor도 바뀌어 있다. 그때 붙이면 사이가 비므로 버린다
-export function addOlderMessages(
-  history: ChatHistory,
+export function addOlderMessages<T>(
+  history: ChatHistory<T>,
   cursor: string,
-  older: CursorResponse<ChatMessage>,
-): ChatHistory {
+  older: CursorResponse<T>,
+): ChatHistory<T> {
   if (history.olderCursor !== cursor) {
     return history
   }
@@ -85,6 +103,6 @@ export function addUnreadMessages(
   }
 }
 
-function toOlderCursor(page: CursorResponse<ChatMessage>): string | undefined {
+function toOlderCursor<T>(page: CursorResponse<T>): string | undefined {
   return page.hasNext ? (page.nextCursor ?? undefined) : undefined
 }

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { detectPlatform, PLATFORMS } from './platform'
 import { PlatformContext } from './usePlatform'
 import { ActivityBar } from './ActivityBar'
@@ -16,15 +17,19 @@ import {
   useLoadedMaterialIcons,
 } from './useIconTheme'
 import { MAX_FONT_SIZE, MIN_FONT_SIZE } from './SettingsPage'
-import { ExplorerView } from './ExplorerView'
+import { ExplorerView, type ExplorerHandle } from './ExplorerView'
 import { ExtensionsView } from './ExtensionsView'
 import { CommunityView } from './CommunityView'
 import { ContainersView } from './ContainersView'
 import { GameWindow, type GameWindowState } from './GameWindow'
-import { Panel } from './Panel'
+import { Panel, type PanelHandle } from './Panel'
+import type { AppMenuActions } from './appMenus'
+import type { EditorHandle } from './NewsEditor'
 import { Sash } from './Sash'
 import { QuickInput } from './QuickInput'
 import { ServiceIntroDialog } from './ServiceIntroDialog'
+import { ShortcutsDialog } from './ShortcutsDialog'
+import { ContactDialog } from './ContactDialog'
 import { SecondarySideBar, type AgentTab } from './SecondarySideBar'
 import { SideBar } from './SideBar'
 import { SearchView } from './SearchView'
@@ -231,8 +236,11 @@ export function Workbench() {
     DEFAULT_FONT_SIZE,
     isFontSize,
   )
-  // 서비스 소개·후원 창(메뉴 Run)이 열려 있는지
+  // 서비스 소개 창(메뉴 Run, Help → About)이 열려 있는지
   const [isServiceIntroOpen, setIsServiceIntroOpen] = useState(false)
+  // 단축키 안내 창과 문의하기 창이 열려 있는지 (Help 메뉴)
+  const [isShortcutsOpen, setIsShortcutsOpen] = useState(false)
+  const [isContactOpen, setIsContactOpen] = useState(false)
   // 지금 보고 있는 탭이 뉴스 파일(카테고리 파일·구독한 키워드 기사 파일·기술 블로그 파일·테크 피드 파일)인지. 이때만 Alt+X로 내용을 볼 수 있다
   const isNewsFileActive =
     editorTabs.activeTabId !== undefined &&
@@ -269,6 +277,30 @@ export function Workbench() {
     setOpenModal({ kind: 'settings', section })
   }
   const closeModal = () => setOpenModal(undefined)
+  // 마이페이지에서 비밀번호 바꾸기. 성공하면 마이페이지를 닫고 새 비밀번호로 로그인하는 선택창을 연다.
+  // 실패하면 에러가 그대로 던져져 비밀번호 변경 창에 메시지가 보인다
+  const changePassword = async (
+    email: string,
+    currentPassword: string,
+    newPassword: string,
+  ) => {
+    await auth.changePassword(currentPassword, newPassword)
+    closeModal()
+    signInFlow.openAfterPasswordChange(email)
+  }
+
+  // 메뉴가 에디터·터미널 패널·탐색기에 일을 시키는 손잡이. 화면에 없으면 비어 있다
+  const editorHandleRef = useRef<EditorHandle>(undefined)
+  const panelHandleRef = useRef<PanelHandle>(null)
+  const explorerHandleRef = useRef<ExplorerHandle>(null)
+  // 터미널을 크게 키웠을 때 보고 있던 탭. 다른 탭을 열면 에디터가 다시 보여야 하므로 탭이 같을 때만 키운다
+  const [maximizedPanel, setMaximizedPanel] = useState<{
+    tabId: string | undefined
+  }>()
+  const isPanelMaximized =
+    layout.isPanelVisible &&
+    maximizedPanel !== undefined &&
+    maximizedPanel.tabId === editorTabs.activeTabId
 
   // 작은 창 정보 (#143). 열린 탭 목록 밖에 따로 둔다. undefined면 창이 닫혀 있다
   const [gameWindow, setGameWindow] = useState<GameWindowState>()
@@ -286,6 +318,13 @@ export function Workbench() {
     layout.selectView(view)
     if (view === 'containers' && !isClosing) {
       openCommunity()
+    }
+  }
+
+  // 메뉴 View에서 고른 화면을 보여 준다. 활동 막대 아이콘과 달리 이미 보고 있으면 닫지 않고 그대로 둔다
+  const showSideBarView = (view: SideBarView) => {
+    if (!layout.isSideBarVisible || layout.activeView !== view) {
+      selectSideBarView(view)
     }
   }
 
@@ -469,12 +508,69 @@ export function Workbench() {
   }
 
   // VSCode는 저장 안 한 탭을 닫을 때 물어보지만, 여기서는 고친 내용을 버리고 닫는다
+  const discardUnsavedChanges = (tabIds: string[]) => {
+    tabIds
+      .filter((tabId) => dirtyFiles.dirtyPaths.has(tabId))
+      .forEach((tabId) =>
+        restoreFileContent(tabId, dirtyFiles.getSavedContent(tabId)),
+      )
+    dirtyFiles.discardChanges(tabIds)
+  }
   const closeEditorTab = (tabId: string) => {
-    if (dirtyFiles.dirtyPaths.has(tabId)) {
-      restoreFileContent(tabId, dirtyFiles.getSavedContent(tabId))
-      dirtyFiles.discardChanges(tabId)
-    }
+    discardUnsavedChanges([tabId])
     editorTabs.closeTab(tabId)
+  }
+  // keptTabId만 남기고 모두 닫는다. undefined면 전부 닫는다
+  const closeTabsExcept = (keptTabId: string | undefined) => {
+    discardUnsavedChanges(
+      editorTabs.openTabIds.filter((tabId) => tabId !== keptTabId),
+    )
+    editorTabs.replaceTabs((tabId) => (tabId === keptTabId ? tabId : undefined))
+  }
+
+  // 에디터에 일을 시킨다. 도움말·게임처럼 에디터가 없는 탭을 보고 있으면 VSCode처럼 알려 준다
+  const runInEditor = (run: (editor: EditorHandle) => void) => {
+    if (editorHandleRef.current) {
+      run(editorHandleRef.current)
+    } else {
+      notification.show('There is no active text editor.')
+    }
+  }
+
+  const menuActions: AppMenuActions = {
+    onNewFile: () => {
+      // [React] flushSync: 탐색기를 바로 화면에 그린다. 그려져야 손잡이가 생겨 이름 입력칸을 띄울 수 있다
+      flushSync(() => showSideBarView('explorer'))
+      explorerHandleRef.current?.startNewFile()
+    },
+    onSave: () => runInEditor((editor) => editor.save()),
+    onCloseEditor: () => {
+      if (editorTabs.activeTabId !== undefined) {
+        closeEditorTab(editorTabs.activeTabId)
+      }
+    },
+    onRunEditorCommand: (commandId) =>
+      runInEditor((editor) => editor.runCommand(commandId)),
+    onOpenCommandPalette: layout.openCommandPalette,
+    onShowView: showSideBarView,
+    onShowTerminal: layout.showPanel,
+    onGoBack: editorTabs.goBack,
+    onGoForward: editorTabs.goForward,
+    onRun: () => setIsServiceIntroOpen(true),
+    // 패널이 닫혀 있으면 여는 것만으로 새 터미널이 생긴다
+    onNewTerminal: () => {
+      if (panelHandleRef.current) {
+        panelHandleRef.current.addTerminal()
+      } else {
+        layout.showPanel()
+      }
+    },
+    onOpenWelcome: () => editorTabs.openTab(WELCOME_TAB_ID),
+    onOpenEasyWelcome: () => editorTabs.openTab(EASY_WELCOME_TAB_ID),
+    onOpenTermsOfService: () => editorTabs.openTab(TERMS_OF_SERVICE_TAB_ID),
+    onOpenPrivacyPolicy: () => editorTabs.openTab(PRIVACY_POLICY_TAB_ID),
+    onOpenShortcuts: () => setIsShortcutsOpen(true),
+    onOpenContact: () => setIsContactOpen(true),
   }
 
   return (
@@ -493,17 +589,8 @@ export function Workbench() {
               onToggleSideBar={layout.toggleSideBar}
               onTogglePanel={layout.togglePanel}
               onToggleSecondarySideBar={layout.toggleSecondarySideBar}
-              onOpenCommandPalette={layout.openCommandPalette}
-              onNewTerminal={layout.showPanel}
-              onOpenWelcome={() => editorTabs.openTab(WELCOME_TAB_ID)}
-              onOpenEasyWelcome={() => editorTabs.openTab(EASY_WELCOME_TAB_ID)}
-              onRun={() => setIsServiceIntroOpen(true)}
-              onOpenTermsOfService={() =>
-                editorTabs.openTab(TERMS_OF_SERVICE_TAB_ID)
-              }
-              onOpenPrivacyPolicy={() =>
-                editorTabs.openTab(PRIVACY_POLICY_TAB_ID)
-              }
+              onResetLayout={resetLayout}
+              menuActions={menuActions}
             />
             <div className={styles.main}>
               <ActivityBar
@@ -553,6 +640,12 @@ export function Workbench() {
                         onCreateNode={createExplorerNode}
                         onRenameNode={renameExplorerNode}
                         onDeleteNode={deleteExplorerNode}
+                        onRefresh={() => {
+                          news.reload()
+                          techBlog.reload()
+                          techFeed.reload()
+                        }}
+                        handleRef={explorerHandleRef}
                       />
                     }
                     search={
@@ -573,6 +666,12 @@ export function Workbench() {
                     containers={
                       <ContainersView onOpenCommunity={openCommunityList} />
                     }
+                    onInitializeRepository={() =>
+                      notification.show(
+                        "Git not found. Install it or configure it using the 'git.path' setting.",
+                      )
+                    }
+                    onRunAndDebug={menuActions.onRun}
                   />
                   {/* 사이드바 | 에디터 경계. 오른쪽으로 끌면 사이드바가 넓어진다 */}
                   <Sash
@@ -591,6 +690,12 @@ export function Workbench() {
                   onOpenFile={editorTabs.openTab}
                   onSelectTab={editorTabs.selectTab}
                   onCloseTab={closeEditorTab}
+                  onCloseOtherTabs={() =>
+                    closeTabsExcept(editorTabs.activeTabId)
+                  }
+                  onCloseAllTabs={() => closeTabsExcept(undefined)}
+                  isHidden={isPanelMaximized}
+                  editorHandleRef={editorHandleRef}
                   dirtyPaths={dirtyFiles.dirtyPaths}
                   searchReveal={searchReveal}
                   onCursorChange={setCursorPosition}
@@ -633,16 +738,27 @@ export function Workbench() {
                 />
                 {layout.isPanelVisible && (
                   <>
-                    {/* 에디터 / 터미널 경계. 아래로 끌면 터미널이 낮아진다 */}
-                    <Sash
-                      orientation="horizontal"
-                      size={panelHeight.size}
-                      growDirection={-1}
-                      onResize={panelHeight.resize}
-                    />
+                    {/* 에디터 / 터미널 경계. 아래로 끌면 터미널이 낮아진다. 터미널을 크게 키웠으면 끌 경계가 없다 */}
+                    {!isPanelMaximized && (
+                      <Sash
+                        orientation="horizontal"
+                        size={panelHeight.size}
+                        growDirection={-1}
+                        onResize={panelHeight.resize}
+                      />
+                    )}
                     <Panel
                       // [React] key: 테마가 바뀌면 터미널을 새로 연다. 지금 폴더(cd)가 새 테마에는 없을 수 있어서다
                       key={folderStructureTheme}
+                      handleRef={panelHandleRef}
+                      isMaximized={isPanelMaximized}
+                      onToggleMaximized={() =>
+                        setMaximizedPanel(
+                          isPanelMaximized
+                            ? undefined
+                            : { tabId: editorTabs.activeTabId },
+                        )
+                      }
                       height={panelHeight.size}
                       newsCategories={news.categories}
                       fileSystem={terminalFileSystem}
@@ -671,6 +787,7 @@ export function Workbench() {
                     onSignIn={() => signInFlow.open()}
                     onSignOut={() => void auth.signOut()}
                     onOpenSettings={() => openSettings()}
+                    onOpenShortcuts={() => setIsShortcutsOpen(true)}
                     unreadChatCount={unreadChatCount}
                   />
                 </>
@@ -734,6 +851,7 @@ export function Workbench() {
                   member={member}
                   initialSection={openModal.section}
                   onNicknameChange={auth.changeNickname}
+                  onPasswordChange={changePassword}
                   onWithdraw={auth.withdraw}
                 />
               </ModalEditor>
@@ -749,6 +867,12 @@ export function Workbench() {
               <ServiceIntroDialog
                 onClose={() => setIsServiceIntroOpen(false)}
               />
+            )}
+            {isShortcutsOpen && (
+              <ShortcutsDialog onClose={() => setIsShortcutsOpen(false)} />
+            )}
+            {isContactOpen && (
+              <ContactDialog onClose={() => setIsContactOpen(false)} />
             )}
             {/* 오른쪽 아래 알림들. 여러 개면 위로 쌓인다 */}
             <div className={styles.notifications}>

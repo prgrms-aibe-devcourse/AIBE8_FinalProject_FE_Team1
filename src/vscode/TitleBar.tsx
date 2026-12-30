@@ -1,6 +1,6 @@
 import { useState, type MouseEvent } from 'react'
-import { createAppMenus, type AppMenu } from './appMenus'
-import { ContextMenu } from './ContextMenu'
+import { createAppMenus, type AppMenuActions, type AppMenu } from './appMenus'
+import { ContextMenu, type ContextMenuItem } from './ContextMenu'
 import { CountBadge } from './CountBadge'
 import { AppLogoIcon } from './icons/AppLogoIcon'
 import { IconButton } from './IconButton'
@@ -12,23 +12,15 @@ type TitleBarProps = {
   isSideBarVisible: boolean
   isPanelVisible: boolean
   isSecondarySideBarVisible: boolean
-  // Codex 탭을 보고 있지 않을 때 온 채팅 메시지 개수
+  // Codex 탭을 보고 있지 않을 때 온 메시지 개수
   unreadChatCount: number
   onToggleSideBar: () => void
   onTogglePanel: () => void
   onToggleSecondarySideBar: () => void
-  onOpenCommandPalette: () => void
-  // 메뉴 Terminal → New Terminal
-  onNewTerminal: () => void
-  // 메뉴 Help → Welcome (도움말) 탭 열기
-  onOpenWelcome: () => void
-  // 메뉴 Help → Welcome (비개발자용) 탭 열기
-  onOpenEasyWelcome: () => void
-  // 메뉴 Run → 서비스 소개·후원 창
-  onRun: () => void
-  // 메뉴 Help → 이용약관 / 개인정보처리방침
-  onOpenTermsOfService: () => void
-  onOpenPrivacyPolicy: () => void
+  // 닫은 영역을 다시 열고 크기를 처음으로 되돌린다
+  onResetLayout: () => void
+  // File~Help 메뉴와 뒤로·앞으로·검색 버튼이 부를 함수들
+  menuActions: AppMenuActions
 }
 
 // 지금 열려 있는 메뉴. name은 메뉴 이름(Windows) 또는 MAC_MENU_BUTTON(Mac ☰), x·y는 메뉴를 띄울 위치
@@ -40,6 +32,8 @@ type OpenMenu = {
 
 // Mac ☰ 버튼으로 연 메뉴를 가리키는 이름
 const MAC_MENU_BUTTON = '☰'
+// 오른쪽 Customize Layout 버튼으로 연 메뉴를 가리키는 이름
+const LAYOUT_MENU = 'layout'
 
 // 화면 맨 위 줄. 접속한 OS에 따라 왼쪽·오른쪽 끝 모양이 다르다
 // - Mac: 왼쪽에 신호등(닫기·최소화·최대화) + ☰ 메뉴 버튼
@@ -53,13 +47,8 @@ export function TitleBar({
   onToggleSideBar,
   onTogglePanel,
   onToggleSecondarySideBar,
-  onOpenCommandPalette,
-  onNewTerminal,
-  onOpenWelcome,
-  onOpenEasyWelcome,
-  onRun,
-  onOpenTermsOfService,
-  onOpenPrivacyPolicy,
+  onResetLayout,
+  menuActions,
 }: TitleBarProps) {
   // AI agent 창이 열려 있으면 Codex 탭에 배지가 보이므로 여는 버튼에는 닫혀 있을 때만 보인다
   const badgeCount = isSecondarySideBarVisible ? 0 : unreadChatCount
@@ -69,17 +58,27 @@ export function TitleBar({
   const secondarySideBarLabel = `Toggle Secondary Side Bar (${shortcut('Cmd+Alt+B')})`
   const isMac = platform === 'mac'
   // File~Help 메뉴 내용. 단축키 표기가 OS를 따르므로 그릴 때마다 만든다
-  const menus = createAppMenus(
+  const menus = createAppMenus(menuActions, shortcut)
+  // Customize Layout 메뉴: 영역을 하나씩 열고 닫거나 처음 배치로 되돌린다
+  const layoutMenuItems: ContextMenuItem[] = [
     {
-      onNewTerminal,
-      onOpenWelcome,
-      onOpenEasyWelcome,
-      onRun,
-      onOpenTermsOfService,
-      onOpenPrivacyPolicy,
+      label: 'Toggle Primary Side Bar',
+      shortcut: shortcut('Cmd+B'),
+      onSelect: onToggleSideBar,
     },
-    shortcut,
-  )
+    {
+      label: 'Toggle Panel',
+      shortcut: shortcut('Cmd+J'),
+      onSelect: onTogglePanel,
+    },
+    {
+      label: 'Toggle Secondary Side Bar',
+      shortcut: shortcut('Cmd+Alt+B'),
+      onSelect: onToggleSecondarySideBar,
+    },
+    'separator',
+    { label: 'Reset Layout', onSelect: onResetLayout },
+  ]
   // [React] useState: 지금 열린 메뉴를 기억한다. undefined면 열린 메뉴가 없다
   const [openMenu, setOpenMenu] = useState<OpenMenu>()
 
@@ -93,7 +92,9 @@ export function TitleBar({
     }
     // 누른 버튼의 화면 위치. 메뉴의 왼쪽 위를 버튼의 왼쪽 아래에 맞춘다
     const buttonRect = event.currentTarget.getBoundingClientRect()
-    setOpenMenu({ name, x: buttonRect.left, y: buttonRect.bottom })
+    // Customize Layout은 화면 오른쪽 끝에 있어서 메뉴의 오른쪽 끝을 버튼에 맞춘다
+    const x = name === LAYOUT_MENU ? buttonRect.right : buttonRect.left
+    setOpenMenu({ name, x, y: buttonRect.bottom })
   }
 
   // Windows: 메뉴가 하나 열려 있을 때 다른 메뉴 이름에 마우스를 올리면 그 메뉴로 바꿔 연다 (VSCode와 같음)
@@ -125,13 +126,23 @@ export function TitleBar({
       </div>
 
       <div className={styles.center}>
-        <IconButton icon="arrow-left" label="Go Back" />
-        <IconButton icon="arrow-right" label="Go Forward" />
+        <IconButton
+          icon="arrow-left"
+          label="Go Back"
+          isDisabled={!menuActions.onGoBack}
+          onClick={menuActions.onGoBack}
+        />
+        <IconButton
+          icon="arrow-right"
+          label="Go Forward"
+          isDisabled={!menuActions.onGoForward}
+          onClick={menuActions.onGoForward}
+        />
         <button
           type="button"
           className={styles.commandCenter}
           title={`Search news (${shortcut('Cmd+P')})`}
-          onClick={onOpenCommandPalette}
+          onClick={menuActions.onOpenCommandPalette}
         >
           <i className="codicon codicon-search" />
           <span>{WORKSPACE_NAME}</span>
@@ -139,7 +150,11 @@ export function TitleBar({
       </div>
 
       <div className={styles.right}>
-        <IconButton icon="layout" label="Customize Layout..." />
+        <IconButton
+          icon="layout"
+          label="Customize Layout..."
+          onClick={(event) => toggleMenu(LAYOUT_MENU, event)}
+        />
         <IconButton
           icon={
             isSideBarVisible ? 'layout-sidebar-left' : 'layout-sidebar-left-off'
@@ -181,7 +196,12 @@ export function TitleBar({
         <ContextMenu
           x={openMenu.x}
           y={openMenu.y}
-          items={toMenuItems(menus, openMenu.name)}
+          alignsRight={openMenu.name === LAYOUT_MENU}
+          items={
+            openMenu.name === LAYOUT_MENU
+              ? layoutMenuItems
+              : toMenuItems(menus, openMenu.name)
+          }
           onClose={() => setOpenMenu(undefined)}
         />
       )}

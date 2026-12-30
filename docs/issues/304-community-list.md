@@ -12,7 +12,7 @@
 사용자: Containers의 community 클릭
  → Workbench.openCommunityList: 게시판 탭을 열고 listRequestCount를 1 늘린다
  → CommunityView: 값이 달라졌으면
-     글을 보는 중     → 글 목록
+     글이나 신고 목록을 보는 중 → 글 목록
      쓰거나 고치는 중 → 그대로 (쓰던 내용을 지키려고)
 ```
 

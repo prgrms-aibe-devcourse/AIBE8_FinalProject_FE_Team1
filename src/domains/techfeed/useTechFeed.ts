@@ -21,11 +21,13 @@ export function useTechFeed() {
   const [hackerNews, setHackerNews] =
     useState<HackerNewsItems>(EMPTY_HACKER_NEWS)
   const [hasLoadError, setHasLoadError] = useState(false)
+  // 다시 받은 횟수. 바뀌면 아래 useEffect가 첫 페이지부터 다시 받는다 (탐색기 새로고침)
+  const [reloadCount, setReloadCount] = useState(0)
   // [React] useRef: 지금 불러오는 중인지. 화면에 보일 값이 아니라서 state 대신 ref에 둔다.
   // 스크롤 끝 이벤트가 여러 번 와도 같은 페이지를 두 번 요청하지 않게 막는다
   const isLoadingRef = useRef(false)
 
-  // [React] useEffect + []: 화면이 처음 그려진 뒤 한 번만 실행된다
+  // [React] useEffect + [reloadCount]: 화면이 처음 그려진 뒤와 새로고침할 때마다 실행된다
   useEffect(() => {
     // 받아 오기 전에 화면이 사라졌으면 결과를 버린다
     let isCancelled = false
@@ -40,6 +42,7 @@ export function useTechFeed() {
             getHackerNewsLatest(),
           ])
         if (!isCancelled) {
+          setHasLoadError(false)
           setGeekNews(appendPage(EMPTY_GEEKNEWS, geekNewsPage))
           setHackerNews({ top: hackerNewsTop, latest: hackerNewsLatest })
         }
@@ -54,7 +57,9 @@ export function useTechFeed() {
     return () => {
       isCancelled = true
     }
-  }, [])
+  }, [reloadCount])
+
+  const reload = () => setReloadCount((count) => count + 1)
 
   // GeekNews 다음 20개를 불러와 이어 붙인다. 더 없거나 이미 불러오는 중이면 아무것도 안 한다
   const loadMoreGeekNews = async () => {
@@ -90,6 +95,7 @@ export function useTechFeed() {
     geekNews,
     hackerNews,
     hasLoadError,
+    reload,
     loadMoreGeekNews,
     loadAllGeekNews,
   }

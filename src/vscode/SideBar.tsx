@@ -11,6 +11,9 @@ type SideBarProps = {
   search: ReactNode
   extensions: ReactNode
   containers: ReactNode
+  // Source Control의 Initialize Repository / Run and Debug의 버튼을 눌렀을 때
+  onInitializeRepository: () => void
+  onRunAndDebug: () => void
 }
 
 const VIEW_TITLES: Record<SideBarView, string> = {
@@ -57,6 +60,8 @@ export function SideBar({
   search,
   extensions,
   containers,
+  onInitializeRepository,
+  onRunAndDebug,
 }: SideBarProps) {
   return (
     // [React] style={{ ... }}: CSS 값을 코드에서 바로 넣는다. 크기가 바뀔 때마다 다시 그려진다
@@ -70,7 +75,14 @@ export function SideBar({
       {activeView === 'extensions' && extensions}
       {activeView === 'containers' && containers}
       {!isViewWithContent(activeView) && (
-        <PlaceholderView content={PLACEHOLDER_CONTENTS[activeView]} />
+        <PlaceholderView
+          content={PLACEHOLDER_CONTENTS[activeView]}
+          onClickButton={
+            activeView === 'source-control'
+              ? onInitializeRepository
+              : onRunAndDebug
+          }
+        />
       )}
     </aside>
   )

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode, type Ref } from 'react'
 import { findJobCategory } from '../domains/job/jobFiles'
 import {
   EMPTY_JOB_FILTER,
@@ -48,6 +48,7 @@ import { FileIcon } from './FileIcon'
 import { getFileType } from './fileTypes'
 import {
   NewsEditor,
+  type EditorHandle,
   type CursorPosition,
   type EditorBreakpoints,
   type EditorHotspots,
@@ -75,8 +76,15 @@ type EditorAreaProps = {
   onOpenFile: (path: string) => void
   onSelectTab: (tabId: string) => void
   onCloseTab: (tabId: string) => void
+  // 탭 줄의 점 세 개 메뉴 → Close Others / Close All
+  onCloseOtherTabs: () => void
+  onCloseAllTabs: () => void
+  // 터미널을 크게 볼 때 true. 쓰던 글이 남게 지우지 않고 숨긴다
+  isHidden: boolean
   dirtyPaths: Set<string>
   searchReveal: SearchReveal | undefined
+  // 메뉴가 에디터에 일을 시키는 손잡이를 넣을 곳
+  editorHandleRef: Ref<EditorHandle | undefined>
   onCursorChange: (position: CursorPosition) => void
   onContentChange: (path: string, content: string) => void
   onSave: (path: string, content: string) => void
@@ -129,8 +137,12 @@ export function EditorArea({
   onOpenFile,
   onSelectTab,
   onCloseTab,
+  onCloseOtherTabs,
+  onCloseAllTabs,
+  isHidden,
   dirtyPaths,
   searchReveal,
+  editorHandleRef,
   onCursorChange,
   onContentChange,
   onSave,
@@ -164,13 +176,15 @@ export function EditorArea({
   // 보고 있는 탭이 도움말 탭이면 그 도움말(개발자용 또는 비개발자용), 아니면 undefined
   const welcomeGuide = findWelcomeGuide(activeTabId)
   return (
-    <section className={styles.editorArea}>
+    <section className={styles.editorArea} hidden={isHidden}>
       <EditorTabs
         openTabIds={openTabIds}
         activeTabId={activeTabId}
         dirtyPaths={dirtyPaths}
         onSelectTab={onSelectTab}
         onCloseTab={onCloseTab}
+        onCloseOtherTabs={onCloseOtherTabs}
+        onCloseAllTabs={onCloseAllTabs}
         onRun={onRun}
         onOpenAgent={onOpenAgent}
       />
@@ -221,6 +235,7 @@ export function EditorArea({
           jobFilter={jobFilter}
           onJobFilterChange={setJobFilter}
           searchReveal={searchReveal}
+          editorHandleRef={editorHandleRef}
           onCursorChange={onCursorChange}
           onContentChange={onContentChange}
           onSave={onSave}
@@ -254,6 +269,8 @@ type FileEditorProps = {
   jobFilter: JobFilter
   onJobFilterChange: (filter: JobFilter) => void
   searchReveal: SearchReveal | undefined
+  // 메뉴가 에디터에 일을 시키는 손잡이를 넣을 곳
+  editorHandleRef: Ref<EditorHandle | undefined>
   onCursorChange: (position: CursorPosition) => void
   onContentChange: (path: string, content: string) => void
   onSave: (path: string, content: string) => void
@@ -288,6 +305,7 @@ function FileEditor({
   jobFilter,
   onJobFilterChange,
   searchReveal,
+  editorHandleRef,
   onCursorChange,
   onContentChange,
   onSave,
@@ -579,6 +597,7 @@ function FileEditor({
                 path: NEWS_MODEL_PREFIX + searchReveal.path,
               }
             }
+            handleRef={editorHandleRef}
             onCursorChange={onCursorChange}
             // 위장 코드를 고치면 "저장 안 됨"(●)으로 보지 않고, 고친 코드를 바로 위장 코드로 쓴다 (메모리에만)
             onContentChange={

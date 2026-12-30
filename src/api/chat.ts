@@ -1,4 +1,4 @@
-import { apiClient } from './client'
+import { apiClient, reissueAccessToken } from './client'
 import type { CursorResponse } from './cursorResponse'
 import { toSocketUrl } from './socketUrl'
 
@@ -60,6 +60,8 @@ export type FriendChatMessage = {
   id: number
   // 보낸 회원 번호. 내 회원 번호와 비교해서 내가 보낸 메시지인지 안다
   senderId: number
+  // 받은 회원 번호 (BE #410). 실시간으로 받은 메시지가 어느 친구와 나눈 것인지 안다
+  receiverId: number
   // 보낸 회원의 지금 닉네임. 탈퇴했으면 null
   nickname: string | null
   content: string
@@ -68,14 +70,16 @@ export type FriendChatMessage = {
 }
 
 // GET /api/chat/friends/{memberId}/messages (BE #393). 로그인해야 부를 수 있다.
-// 최신 메시지 50개를 오래된 순으로 받는다. 나눈 대화가 없으면 빈 목록이 온다
+// 오래된 순으로 50개씩 받는다. cursor는 getChatMessages와 같다. 나눈 대화가 없으면 빈 목록이 온다
 export async function getFriendChatMessages(
   friendId: number,
-): Promise<FriendChatMessage[]> {
+  cursor?: string,
+): Promise<CursorResponse<FriendChatMessage>> {
   const response = await apiClient.get<CursorResponse<FriendChatMessage>>(
     `/api/chat/friends/${friendId}/messages`,
+    { params: { cursor } },
   )
-  return response.data.items
+  return response.data
 }
 
 // POST /api/chat/friends/{memberId}/messages (BE #393). 로그인해야 부를 수 있다. 저장한 메시지를 돌려받는다.
@@ -89,4 +93,41 @@ export async function sendFriendChatMessage(
     { content },
   )
   return response.data
+}
+
+// 내 1:1 대화방 하나 (백엔드 ChatRoomResponse)
+export type ChatRoom = {
+  // 상대의 회원 번호와 지금 닉네임. 탈퇴했으면 nickname이 null이다
+  memberId: number
+  nickname: string | null
+  unreadCount: number
+}
+
+// GET /api/chat/rooms (BE #419). 최근에 대화한 순서로 온다. 친구를 끊은 상대와 나눈 대화방도 온다
+export async function getChatRooms(): Promise<ChatRoom[]> {
+  const response = await apiClient.get<ChatRoom[]>('/api/chat/rooms')
+  return response.data
+}
+
+// PUT /api/chat/friends/{memberId}/read (BE #419). messageId까지 읽은 것으로 저장한다. 상대에게는 알리지 않는다
+export async function readFriendChat(
+  friendId: number,
+  messageId: number,
+): Promise<void> {
+  await apiClient.put(`/api/chat/friends/${friendId}/read`, { messageId })
+}
+
+// WS /api/chat/friends/ws?token= (BE #410). 로그인해야 연결할 수 있다. 받기만 하고 보내기는 sendFriendChatMessage를 쓴다.
+// 내가 모든 친구와 나누는 새 메시지가 온다. 내가 보낸 메시지도 온다.
+// 서버가 15분마다 연결을 닫는다. 토큰이 만료되어 거절됐는지 브라우저가 알 수 없어서 연결할 때마다 토큰을 새로 받는다
+export async function openFriendChatSocket(): Promise<WebSocket> {
+  const url = toSocketUrl('/api/chat/friends/ws')
+  // 브라우저 WebSocket은 Authorization 헤더를 붙일 수 없어서 토큰을 주소에 붙인다
+  url.searchParams.set('token', await reissueAccessToken())
+  return new WebSocket(url)
+}
+
+// 받은 글자를 메시지로 바꾼다. 모양은 조회 API의 메시지와 같다
+export function toFriendChatMessage(data: string): FriendChatMessage {
+  return JSON.parse(data) as FriendChatMessage
 }

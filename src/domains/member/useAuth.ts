@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { onSessionExpired, reissueAccessToken } from '../../api/client'
 import {
   changeNickname as requestNicknameChange,
+  changePassword as requestPasswordChange,
   getMyInfo,
   login,
   logout,
@@ -77,6 +78,16 @@ export function useAuth() {
     setAuthState({ status: 'signedIn', member })
   }
 
+  // 비밀번호 바꾸기 (마이페이지 → Change Password). 성공하면 모든 기기에서 로그아웃되므로 비로그인 상태로 바꾼다.
+  // 실패하면 에러를 그대로 던져 비밀번호 변경 창이 메시지를 보여 주게 한다
+  const changePassword = async (
+    currentPassword: string,
+    newPassword: string,
+  ) => {
+    await requestPasswordChange(currentPassword, newPassword)
+    setAuthState({ status: 'signedOut' })
+  }
+
   // 회원 탈퇴 (마이페이지 → Delete Account). 성공하면 비로그인 상태로. 실패하면 에러를 던진다
   // password: 이메일 회원만 넘긴다 (구글 회원은 undefined)
   const withdraw = async (password?: string) => {
@@ -96,6 +107,7 @@ export function useAuth() {
     signIn,
     signOut,
     changeNickname,
+    changePassword,
     withdraw,
     restoreAccount,
   }

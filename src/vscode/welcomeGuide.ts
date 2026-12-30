@@ -1,5 +1,6 @@
 import { OPEN_FILE_LINK_PREFIX } from './MarkdownPreview'
 import { formatShortcut } from './platform'
+import { SHORTCUTS } from './shortcuts'
 import { EASY_WELCOME_TAB_ID, WELCOME_TAB_ID } from './useEditorTabs'
 import type { WorkspaceLayout } from './workspaceLayout'
 import { EASY_README_PATH, README_PATH, WORKSPACE_NAME } from './workspaceFiles'
@@ -42,22 +43,11 @@ export function findWelcomeGuide(
   }
 }
 
-// 단축키 표에 적을 단축키 (useWorkbenchLayout·Workbench가 실제로 받는 키와 맞춘다).
-// keys는 platform.ts의 한 가지 모양으로 적고, 표에는 Mac·Windows 모양을 둘 다 보여 준다 (#221)
-const SHORTCUTS = [
-  { keys: 'Alt+X', action: '**뉴스 보기 (누르고 있는 동안)**' },
-  { keys: 'Cmd+P', action: '파일 · 기사 검색' },
-  { keys: 'Cmd+B', action: '왼쪽 사이드바 열기/닫기' },
-  { keys: 'Cmd+J', action: '터미널 열기/닫기' },
-  { keys: 'Cmd+Alt+B', action: 'AI agent 창 열기/닫기' },
-  { keys: 'Cmd+,', action: '설정 (테마 바꾸기)' },
-]
-
 // SHORTCUTS를 마크다운 표의 줄로 바꾼다. 예) | 파일 · 기사 검색 | `⌘P` | `Ctrl+P` |
 function toShortcutRows(): string {
   return SHORTCUTS.map(
-    ({ keys, action }) =>
-      `| ${action} | \`${formatShortcut(keys, 'mac')}\` | \`${formatShortcut(keys, 'windows')}\` |`,
+    ({ keys, action, isImportant }) =>
+      `| ${isImportant ? `**${action}**` : action} | \`${formatShortcut(keys, 'mac')}\` | \`${formatShortcut(keys, 'windows')}\` |`,
   ).join('\n')
 }
 
@@ -235,7 +225,7 @@ function toEasyGuide(layout: WorkspaceLayout): string {
 | 왼쪽 목록이 사라졌어요 | Mac은 \`⌘B\`, Windows는 \`Ctrl+B\`를 누르세요 |
 | 글씨가 작아요 | 왼쪽 맨 아래 톱니바퀴 → **Settings** → **Font Size**에서 뉴스 글씨를 키웁니다 |
 | 코드를 실수로 고쳤어요 | 괜찮습니다. 저장되지 않으니 새로고침하면 원래대로 돌아옵니다 |
-| 눌러도 반응이 없는 버튼이 있어요 | 진짜 작업 화면처럼 보이려고 모양만 둔 버튼입니다 |
+| 채팅창에 눌리지 않는 버튼이 있어요 | 아직 개발 중인 버튼입니다 |
 
 > 이 안내는 메뉴 **Help → Welcome (비개발자용)** 에서 다시 볼 수 있습니다. Mac 모양 화면에서는 왼쪽 위 ☰ 를 누르면 메뉴가 나옵니다.
 `
