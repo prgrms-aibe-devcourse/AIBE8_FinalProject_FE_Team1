@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { toErrorMessage } from '../api/client'
 import type { SalarySetting, WorkRecord } from '../api/salary'
 import {
-  isWeekend,
+  isDayOff,
   parseDate,
   toDateText,
   toEarnedThisMonth,
@@ -258,7 +258,7 @@ export function OvertimeDialog({
 }
 
 function canStartOvertime(setting: SalarySetting, now: Date): boolean {
-  return !isWeekend(now) && toTimeText(now) >= setting.workEndTime
+  return !isDayOff(now) && toTimeText(now) >= setting.workEndTime
 }
 
 // 지금 시각. 창이 열려 있는 동안 1초마다 바뀐다
@@ -282,8 +282,8 @@ function toTodayText(
   if (isWorking) {
     return `${setting.workEndTime}부터 1.5배로 계산하고 있습니다.`
   }
-  if (isWeekend(now)) {
-    return '주말 근무는 계산하지 않습니다.'
+  if (isDayOff(now)) {
+    return '주말과 공휴일 근무는 계산하지 않습니다.'
   }
   return canStartOvertime(setting, now)
     ? `누르면 ${setting.workEndTime}부터 계산합니다.`
@@ -302,8 +302,8 @@ function toRecordError(
   if (record.workDate > today) {
     return '앞으로 올 날짜는 기록할 수 없습니다.'
   }
-  if (isWeekend(parseDate(record.workDate))) {
-    return '주말 근무는 계산하지 않습니다.'
+  if (isDayOff(parseDate(record.workDate))) {
+    return '주말과 공휴일 근무는 계산하지 않습니다.'
   }
   if (record.endTime <= record.startTime) {
     return '퇴근 시각은 출근 시각보다 늦어야 합니다.'

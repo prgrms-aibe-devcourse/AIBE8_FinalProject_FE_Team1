@@ -8,9 +8,9 @@ import {
   toOvertime,
 } from './earnedToday.ts'
 
-// 2026년 12월은 평일이 23일이라 하루 월급이 100,000원이다
+// 2026년 12월은 성탄절을 뺀 평일이 22일이라 하루 월급이 100,000원이다
 const setting = {
-  annualSalary: 27_600_000,
+  annualSalary: 26_400_000,
   workStartTime: '09:00',
   workEndTime: '18:00',
 }
@@ -40,30 +40,55 @@ test('주말에는 0원이다', () => {
 })
 
 test('이번 달 금액은 지난 평일을 모두 더하고 오늘은 찬 만큼 더한다', () => {
-  // given: 12월 30일 전에 평일이 21일 있다. 1일은 화요일이다
+  // given: 12월 30일 전에 일하는 날이 20일 있다. 1일은 화요일이다
   assert.equal(
     toEarnedThisMonth(setting, new Date(2026, 11, 30, 13, 30)),
-    2_150_000,
+    2_050_000,
   )
   assert.equal(toEarnedThisMonth(setting, new Date(2026, 11, 1, 8, 0)), 0)
 })
 
 test('이번 달 금액은 주말에 늘지 않는다', () => {
-  // given: 12월 26일은 토요일이고 25일까지 평일이 19일이다
+  // given: 12월 26일은 토요일이고 그 전에 일하는 날이 18일이다
   assert.equal(
     toEarnedThisMonth(setting, new Date(2026, 11, 26, 0, 0)),
-    1_900_000,
+    1_800_000,
   )
   assert.equal(
     toEarnedThisMonth(setting, new Date(2026, 11, 27, 23, 0)),
-    1_900_000,
+    1_800_000,
+  )
+})
+
+test('공휴일과 대체공휴일은 주말처럼 쉬는 날이다', () => {
+  // given: 2026년 12월 25일은 성탄절이고 2027년 12월 27일은 성탄절 대체공휴일이다
+  const christmas = new Date(2026, 11, 25, 13, 30)
+  const substitute = new Date(2027, 11, 27, 13, 30)
+  const overtime = {
+    workDate: '2026-12-25',
+    startTime: '09:00',
+    endTime: '21:00',
+  }
+
+  // when & then
+  assert.equal(toEarnedToday(setting, christmas), 0)
+  assert.equal(toEarnedThisMonth(setting, christmas), 1_800_000)
+  assert.equal(toEarnedToday(setting, substitute), 0)
+  assert.equal(toOvertime(setting, overtime, nextDay).amount, 0)
+})
+
+test('공휴일 목록에 없는 해는 주말만 뺀다', () => {
+  // given: 2028년 12월은 성탄절(월요일)을 포함한 평일이 21일이다
+  assert.equal(
+    toEarnedToday(setting, new Date(2028, 11, 25, 18, 0)),
+    Math.floor(2_200_000 / 21),
   )
 })
 
 test('마지막 평일에 퇴근하면 이번 달 금액이 한 달 월급과 같다', () => {
   assert.equal(
     toEarnedThisMonth(setting, new Date(2026, 11, 31, 18, 0)),
-    2_300_000,
+    2_200_000,
   )
 })
 
