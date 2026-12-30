@@ -9,7 +9,7 @@ import { keepSocketConnected } from './keepSocketConnected'
 
 export type ChatRooms = ReturnType<typeof useChatRooms>
 
-// 내 1:1 대화방과 안 읽은 메시지 수 (#318, #328). SecondarySideBar가 배지에 쓰고 ClaudeCodeChat에 넘긴다.
+// 내 1:1 대화방과 안 읽은 메시지 수 (#318, #328). useWorkbench가 불러서 배지와 ClaudeCodeChat에 쓴다 (#348).
 // memberId: 로그인하지 않았으면 undefined. 그동안은 조회도 연결도 하지 않는다
 // isChatOpen: Claude Code 탭을 보고 있으면 true. 그동안은 useFriendChatMessages가 연결해서 reloadRooms를 부르므로 여기서는 연결하지 않는다
 // 배지는 덧붙이는 표시라서 실패해도 알리지 않는다. 다음에 다시 받을 때 맞춰진다
@@ -55,7 +55,7 @@ export function useChatRooms(
     }
   }, [memberId, reloadRooms])
 
-  // [React] useEffect + [memberId, isChatOpen]: Claude Code 탭을 닫으면 연결하고 열면 끊는다
+  // [React] useEffect + [memberId, isChatOpen]: Claude Code 탭을 보고 있지 않으면 연결하고 보면 끊는다
   useEffect(() => {
     if (memberId === undefined || isChatOpen) {
       return
