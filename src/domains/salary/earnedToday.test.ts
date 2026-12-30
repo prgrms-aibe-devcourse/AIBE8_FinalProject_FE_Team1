@@ -93,6 +93,48 @@ test('달력에는 지난 근무일의 하루 금액과 오늘 찬 금액만 적
   assert.equal(earnedOn(11, 30), Math.floor(2_200_000 / 21))
 })
 
+test('무급휴가인 날은 이번 달 금액에서 하루만 빠진다', () => {
+  // given: 12월 10일(목)은 무급휴가이고 일요일인 13일에도 잘못 적혀 있다
+  const leave = (workDate: string) => ({
+    workDate,
+    startTime: null,
+    endTime: null,
+    unpaidLeave: true,
+  })
+  const records = [leave('2026-12-10'), leave('2026-12-13')]
+  const monthEnd = new Date(2026, 11, 31, 18, 0)
+
+  // when & then
+  assert.equal(toEarnedThisMonth(setting, monthEnd, records), 2_100_000)
+  assert.equal(
+    toEarnedOn(setting, new Date(2026, 11, 10), monthEnd, records),
+    0,
+  )
+  assert.equal(
+    toEarnedOn(setting, new Date(2026, 11, 11), monthEnd, records),
+    100_000,
+  )
+  assert.equal(toOvertime(setting, records[0], monthEnd).amount, 0)
+  assert.equal(isWorkRecordList(records), true)
+})
+
+test('오늘이 무급휴가면 오늘 금액이 차지 않는다', () => {
+  // given
+  const now = new Date(2026, 11, 30, 13, 30)
+  const records = [
+    {
+      workDate: '2026-12-30',
+      startTime: null,
+      endTime: null,
+      unpaidLeave: true,
+    },
+  ]
+
+  // when & then
+  assert.equal(toEarnedToday(setting, now, records), 0)
+  assert.equal(toEarnedThisMonth(setting, now, records), 2_000_000)
+})
+
 test('공휴일 목록에 없는 해는 주말만 뺀다', () => {
   // given: 2028년 12월은 성탄절(월요일)을 포함한 평일이 21일이다
   assert.equal(
@@ -200,6 +242,7 @@ test('쓸 수 없는 근무 기록은 불러오지 않는다', () => {
   const record = { workDate: '2026-12-30', startTime: '09:00', endTime: null }
   assert.equal(isWorkRecordList([record]), true)
   assert.equal(isWorkRecordList([null]), false)
+  assert.equal(isWorkRecordList([{ ...record, startTime: null }]), false)
   assert.equal(isWorkRecordList([{ ...record, workDate: '어제' }]), false)
   assert.equal(isWorkRecordList([{ ...record, endTime: undefined }]), false)
 })

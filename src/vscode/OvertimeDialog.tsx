@@ -26,7 +26,7 @@ type OvertimeDialogProps = {
   onClose: () => void
 }
 
-// 오늘과 이번 달에 찬 월급을 보고 (#373, #379), 오늘 야근을 켜고 끄고, 달력에서 날짜를 골라 야근을 적는 창 (#362, #383)
+// 오늘과 이번 달에 찬 월급을 보고 (#373, #379), 오늘 야근을 켜고 끄고, 달력에서 날짜를 골라 야근이나 무급휴가를 적는 창 (#362, #383, #385)
 export function OvertimeDialog({
   setting,
   records,
@@ -39,7 +39,7 @@ export function OvertimeDialog({
   const now = useNow()
   const today = toDateText(now)
   const todayRecord = records.find((record) => record.workDate === today)
-  const isWorking = todayRecord?.endTime === null
+  const isWorking = todayRecord?.endTime === null && !todayRecord.unpaidLeave
   const thisMonthOvertime = records
     .filter((record) => record.workDate.startsWith(today.slice(0, 7)))
     .reduce((sum, record) => sum + toOvertime(setting, record, now).amount, 0)
@@ -114,6 +114,22 @@ export function OvertimeDialog({
     })
   }
 
+  const saveUnpaidLeave = () => {
+    if (isDayOff(parseDate(workDate))) {
+      setErrorMessage('주말과 공휴일에는 무급휴가를 표시할 수 없습니다.')
+      return
+    }
+    void request(async () => {
+      await onSave({
+        workDate,
+        startTime: null,
+        endTime: null,
+        unpaidLeave: true,
+      })
+      setEdited({})
+    })
+  }
+
   const remove = () =>
     void request(async () => {
       await onRemove(workDate)
@@ -152,22 +168,28 @@ export function OvertimeDialog({
     >
       {/* 연봉에서 나온 금액과 야근 금액은 더하지 않고 나눠서 보여 준다 */}
       <p className={styles.earned}>
-        오늘 ₩{toEarnedToday(setting, now).toLocaleString('ko-KR')}
+        오늘 ₩{toEarnedToday(setting, now, records).toLocaleString('ko-KR')}
         {todayOvertime && todayOvertime.ms > 0 && (
           <> · 야근 ₩{todayOvertime.amount.toLocaleString('ko-KR')}</>
         )}
         <br />
-        이번 달 ₩{toEarnedThisMonth(setting, now).toLocaleString('ko-KR')}
+        이번 달 ₩
+        {toEarnedThisMonth(setting, now, records).toLocaleString('ko-KR')}
         {thisMonthOvertime > 0 && (
           <> · 야근 ₩{thisMonthOvertime.toLocaleString('ko-KR')}</>
         )}
       </p>
       <div className={styles.today}>
-        {toTodayText(setting, now, isWorking)}
+        {todayRecord?.unpaidLeave
+          ? '오늘은 무급휴가입니다.'
+          : toTodayText(setting, now, isWorking)}
         <button
           type="button"
           className={styles.button}
-          disabled={!isWorking && !canStartOvertime(setting, now)}
+          disabled={
+            todayRecord?.unpaidLeave ||
+            (!isWorking && !canStartOvertime(setting, now))
+          }
           onClick={toggleWorking}
         >
           {isWorking ? '퇴근' : '오늘 야근 중'}
@@ -216,32 +238,47 @@ export function OvertimeDialog({
         }}
       >
         <strong className={styles.selectedDay}>{toDayLabel(workDate)}</strong>
-        <label>
-          실제 출근
-          <input
-            type="time"
-            value={startTime}
-            onChange={(event) =>
-              setEdited({ ...edited, startTime: event.target.value })
-            }
-          />
-        </label>
-        <label>
-          실제 퇴근
-          <input
-            type="time"
-            value={endTime}
-            onChange={(event) =>
-              setEdited({ ...edited, endTime: event.target.value })
-            }
-          />
-        </label>
-        <button type="submit" className={styles.button}>
-          기록
-        </button>
-        {selectedRecord && (
+        {selectedRecord?.unpaidLeave ? (
+          <span>무급휴가라서 이날 금액을 뺐습니다.</span>
+        ) : (
+          <>
+            <label>
+              실제 출근
+              <input
+                type="time"
+                value={startTime}
+                onChange={(event) =>
+                  setEdited({ ...edited, startTime: event.target.value })
+                }
+              />
+            </label>
+            <label>
+              실제 퇴근
+              <input
+                type="time"
+                value={endTime}
+                onChange={(event) =>
+                  setEdited({ ...edited, endTime: event.target.value })
+                }
+              />
+            </label>
+            <button type="submit" className={styles.button}>
+              기록
+            </button>
+          </>
+        )}
+        {/* 야근 기록이 있으면 지운 뒤에 무급휴가를 표시할 수 있다 */}
+        {selectedRecord ? (
           <button type="button" className={styles.button} onClick={remove}>
-            지우기
+            {selectedRecord.unpaidLeave ? '무급휴가 취소' : '지우기'}
+          </button>
+        ) : (
+          <button
+            type="button"
+            className={styles.button}
+            onClick={saveUnpaidLeave}
+          >
+            무급휴가
           </button>
         )}
       </form>

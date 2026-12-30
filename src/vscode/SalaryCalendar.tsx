@@ -50,7 +50,7 @@ export function SalaryCalendar({
       {Array.from({ length: dateCount }, (_, index) => {
         const workDate = `${month}-${String(index + 1).padStart(2, '0')}`
         const record = records.find((item) => item.workDate === workDate)
-        const earned = toEarnedOn(setting, parseDate(workDate), now)
+        const earned = toEarnedOn(setting, parseDate(workDate), now, records)
         const overtime = record ? toOvertime(setting, record, now).amount : 0
         return (
           <button
@@ -71,13 +71,21 @@ export function SalaryCalendar({
                 : undefined
             }
             disabled={workDate > today}
-            aria-label={toCellLabel(workDate, earned, overtime)}
+            aria-label={
+              record?.unpaidLeave
+                ? `${toDayLabel(workDate)} 무급휴가`
+                : toCellLabel(workDate, earned, overtime)
+            }
             aria-pressed={workDate === selected}
             aria-current={workDate === today ? 'date' : undefined}
             onClick={() => onSelect(workDate)}
           >
             <span className={styles.date}>{index + 1}</span>
-            {earned !== undefined && <span>{toShortAmount(earned)}</span>}
+            {earned !== undefined && (
+              <span>
+                {record?.unpaidLeave ? '무급' : toShortAmount(earned)}
+              </span>
+            )}
             {overtime > 0 && (
               <span className={styles.overtime}>
                 +{toShortAmount(overtime)}
