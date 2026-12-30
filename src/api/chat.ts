@@ -1,4 +1,4 @@
-import { apiClient } from './client'
+import { apiClient, reissueAccessToken } from './client'
 import type { CursorResponse } from './cursorResponse'
 import { toSocketUrl } from './socketUrl'
 
@@ -60,6 +60,8 @@ export type FriendChatMessage = {
   id: number
   // 보낸 회원 번호. 내 회원 번호와 비교해서 내가 보낸 메시지인지 안다
   senderId: number
+  // 받은 회원 번호 (BE #410). 실시간으로 받은 메시지가 어느 친구와 나눈 것인지 안다
+  receiverId: number
   // 보낸 회원의 지금 닉네임. 탈퇴했으면 null
   nickname: string | null
   content: string
@@ -89,4 +91,19 @@ export async function sendFriendChatMessage(
     { content },
   )
   return response.data
+}
+
+// WS /api/chat/friends/ws?token= (BE #410). 로그인해야 연결할 수 있다. 받기만 하고 보내기는 sendFriendChatMessage를 쓴다.
+// 내가 모든 친구와 나누는 새 메시지가 온다. 내가 보낸 메시지도 온다.
+// 서버가 15분마다 연결을 닫는다. 토큰이 만료되어 거절됐는지 브라우저가 알 수 없어서 연결할 때마다 토큰을 새로 받는다
+export async function openFriendChatSocket(): Promise<WebSocket> {
+  const url = toSocketUrl('/api/chat/friends/ws')
+  // 브라우저 WebSocket은 Authorization 헤더를 붙일 수 없어서 토큰을 주소에 붙인다
+  url.searchParams.set('token', await reissueAccessToken())
+  return new WebSocket(url)
+}
+
+// 받은 글자를 메시지로 바꾼다. 모양은 조회 API의 메시지와 같다
+export function toFriendChatMessage(data: string): FriendChatMessage {
+  return JSON.parse(data) as FriendChatMessage
 }

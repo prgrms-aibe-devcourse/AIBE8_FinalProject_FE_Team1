@@ -7,6 +7,8 @@ import {
   addOlderMessages,
   addUnreadMessages,
   applyLatestMessages,
+  isWithFriend,
+  mergeLatestMessages,
 } from './chatMessageList.ts'
 
 function messagesOf(...ids: number[]): ChatMessage[] {
@@ -100,4 +102,45 @@ test('다시 연결하면서 또 받은 메시지는 읽지 않은 메시지로 
   const result = addUnreadMessages(unread, messagesOf(4, 5, 6, 7))
   // then
   assert.deepEqual(idsOf(result.messages), [6, 7])
+})
+
+test('다시 연결하면 끊긴 동안 온 메시지를 이어 붙인다', () => {
+  // given
+  const shown = messagesOf(1, 2, 3)
+
+  // when
+  const merged = mergeLatestMessages(shown, messagesOf(2, 3, 4, 5))
+
+  // then
+  assert.deepEqual(idsOf(merged), [1, 2, 3, 4, 5])
+})
+
+test('끊긴 동안 너무 많이 쌓여 사이가 비면 앞의 메시지를 버린다', () => {
+  // given
+  const shown = messagesOf(1, 2)
+
+  // when
+  const merged = mergeLatestMessages(shown, messagesOf(8, 9))
+
+  // then
+  assert.deepEqual(idsOf(merged), [8, 9])
+})
+
+test('보고 있는 친구와 나눈 메시지만 고른다', () => {
+  // given
+  const me = 1
+  const friend = 2
+  const otherFriend = 3
+
+  // when, then
+  assert.equal(isWithFriend({ senderId: friend, receiverId: me }, friend), true)
+  assert.equal(isWithFriend({ senderId: me, receiverId: friend }, friend), true)
+  assert.equal(
+    isWithFriend({ senderId: otherFriend, receiverId: me }, friend),
+    false,
+  )
+  assert.equal(
+    isWithFriend({ senderId: me, receiverId: otherFriend }, friend),
+    false,
+  )
 })
