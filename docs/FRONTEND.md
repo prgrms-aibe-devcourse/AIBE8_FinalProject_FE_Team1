@@ -124,7 +124,7 @@ vscode/Workbench.tsx     받은 뉴스를 탐색기·에디터·시작 화면·C
 | `CountBadge.tsx` | 새로 온 것의 개수를 적는 배지 (Codex 탭과 Claude Code 탭, AI agent 창을 여는 버튼, 1:1 대화 목록) |
 | `CommandPalette.tsx` | ⌘P 검색창 (cmdk) |
 | `StatusBar.tsx` | 맨 아래 상태바 |
-| `SalaryStatus.tsx`, `SalaryDialog.tsx` | 상태바의 오늘 찬 월급과 연봉 입력 창 |
+| `SalaryStatus.tsx`, `SalaryDialog.tsx`, `OvertimeDialog.tsx` | 상태바의 오늘 찬 월급, 연봉 입력 창, 야근 기록 창 |
 | `PlaceholderView.tsx` | 아직 기능이 없는 사이드바 화면의 VSCode 모양 |
 | `use*.ts` | 레이아웃 열고 닫기, 탭, 탐색기 트리, 저장 안 한 파일 상태 |
 

@@ -24,3 +24,37 @@ export async function saveMySalary(setting: SalarySetting): Promise<void> {
 export async function deleteMySalary(): Promise<void> {
   await apiClient.delete('/api/members/me/salary')
 }
+
+// 하루 근무 기록 (BE #457). 날짜는 '2026-12-31', 시각은 '09:00' 모양이다.
+// 야근은 저장하지 않고 화면이 계산한다. 아직 일하는 중이면 endTime이 null이다
+export type WorkRecord = {
+  workDate: string
+  startTime: string
+  endTime: string | null
+}
+
+// GET /api/members/me/work-records. month는 '2026-12' 모양이다. 날짜순으로 온다
+export async function getMyWorkRecords(month: string): Promise<WorkRecord[]> {
+  const response = await apiClient.get<WorkRecord[]>(
+    '/api/members/me/work-records',
+    { params: { month } },
+  )
+  return response.data
+}
+
+// PUT /api/members/me/work-records/{workDate}. 이미 있으면 새 값으로 바뀐다. 앞으로 올 날짜는 400
+export async function saveMyWorkRecord({
+  workDate,
+  startTime,
+  endTime,
+}: WorkRecord): Promise<void> {
+  await apiClient.put(`/api/members/me/work-records/${workDate}`, {
+    startTime,
+    endTime,
+  })
+}
+
+// DELETE /api/members/me/work-records/{workDate}
+export async function deleteMyWorkRecord(workDate: string): Promise<void> {
+  await apiClient.delete(`/api/members/me/work-records/${workDate}`)
+}

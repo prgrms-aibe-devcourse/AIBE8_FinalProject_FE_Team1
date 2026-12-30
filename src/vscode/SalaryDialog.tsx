@@ -96,7 +96,7 @@ export function SalaryDialog({
   return (
     <Dialog
       icon="info"
-      title="오늘 찬 월급 보기"
+      title="연봉과 근무 시간"
       buttons={buttons}
       onClose={onClose}
     >
@@ -110,7 +110,7 @@ export function SalaryDialog({
         }}
       >
         <label className={styles.field}>
-          연봉 (세후, 만 원)
+          연봉 (세후, 야근 수당 제외, 만 원)
           <input
             type="number"
             min={1}

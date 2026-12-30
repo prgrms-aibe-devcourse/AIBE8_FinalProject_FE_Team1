@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { isSalarySetting, toEarnedToday } from './earnedToday.ts'
+import {
+  isSalarySetting,
+  isWorkRecordList,
+  toEarnedToday,
+  toOvertime,
+} from './earnedToday.ts'
 
 // 2026년 12월은 평일이 23일이라 하루 월급이 100,000원이다
 const setting = {
@@ -39,4 +44,92 @@ test('계산할 수 없는 저장 값은 쓰지 않는다', () => {
   assert.equal(isSalarySetting({ ...setting, annualSalary: 0 }), false)
   assert.equal(isSalarySetting({ ...setting, workStartTime: '9시' }), false)
   assert.equal(isSalarySetting({ ...setting, workEndTime: '09:00' }), false)
+})
+
+const HOUR = 60 * 60 * 1000
+// 하루 월급 100,000원을 9시간으로 나눈 시급의 1.5배
+const OVERTIME_PER_HOUR = (100_000 / 9) * 1.5
+const nextDay = new Date(2026, 11, 31, 12, 0)
+
+test('근무 시간보다 일찍 시작하고 늦게 끝낸 시간을 1.5배로 계산한다', () => {
+  // given: 1시간 일찍 출근하고 3시간 늦게 퇴근했다
+  const record = {
+    workDate: '2026-12-30',
+    startTime: '08:00',
+    endTime: '21:00',
+  }
+
+  // when
+  const overtime = toOvertime(setting, record, nextDay)
+
+  // then
+  assert.equal(overtime.ms, 4 * HOUR)
+  assert.equal(overtime.amount, Math.floor(OVERTIME_PER_HOUR * 4))
+})
+
+test('일하는 중이면 입력한 퇴근 시각부터 지금까지 계산한다', () => {
+  // given
+  const record = { workDate: '2026-12-30', startTime: '09:00', endTime: null }
+
+  // when
+  const before = toOvertime(setting, record, new Date(2026, 11, 30, 17, 0))
+  const now = toOvertime(setting, record, new Date(2026, 11, 30, 19, 30))
+  const forgotten = toOvertime(setting, record, nextDay)
+
+  // then: 퇴근을 적지 않은 지난 날은 자정까지로 본다
+  assert.equal(before.ms, 0)
+  assert.equal(now.ms, 1.5 * HOUR)
+  assert.equal(forgotten.ms, 6 * HOUR)
+})
+
+test('퇴근한 뒤에 다시 시작했으면 시작한 시각부터 계산한다', () => {
+  const record = {
+    workDate: '2026-12-30',
+    startTime: '20:00',
+    endTime: '22:00',
+  }
+  assert.equal(toOvertime(setting, record, nextDay).ms, 2 * HOUR)
+})
+
+test('퇴근을 적으면 지금 시각과 상관없이 금액이 고정된다', () => {
+  // given: 20:10:20에 눌러 20:11로 저장했다
+  const record = {
+    workDate: '2026-12-30',
+    startTime: '09:00',
+    endTime: '20:11',
+  }
+
+  // when
+  const pressed = toOvertime(
+    setting,
+    record,
+    new Date(2026, 11, 30, 20, 10, 20),
+  )
+
+  // then
+  assert.deepEqual(pressed, toOvertime(setting, record, nextDay))
+})
+
+test('주말과 근무 시간 안에서만 일한 날은 야근이 없다', () => {
+  const inside = { startTime: '10:00', endTime: '17:00' }
+  assert.equal(
+    toOvertime(setting, { workDate: '2026-12-30', ...inside }, nextDay).ms,
+    0,
+  )
+  assert.equal(
+    toOvertime(
+      setting,
+      { workDate: '2026-12-26', startTime: '09:00', endTime: '23:00' },
+      nextDay,
+    ).ms,
+    0,
+  )
+})
+
+test('쓸 수 없는 근무 기록은 불러오지 않는다', () => {
+  const record = { workDate: '2026-12-30', startTime: '09:00', endTime: null }
+  assert.equal(isWorkRecordList([record]), true)
+  assert.equal(isWorkRecordList([null]), false)
+  assert.equal(isWorkRecordList([{ ...record, workDate: '어제' }]), false)
+  assert.equal(isWorkRecordList([{ ...record, endTime: undefined }]), false)
 })

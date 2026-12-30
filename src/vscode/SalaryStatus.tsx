@@ -1,8 +1,14 @@
 import { useEffect, useState } from 'react'
-import type { SalarySetting } from '../api/salary'
+import type { SalarySetting, WorkRecord } from '../api/salary'
 import type { AuthState } from '../domains/member/useAuth'
-import { toEarnedToday } from '../domains/salary/earnedToday'
+import {
+  toDateText,
+  toEarnedToday,
+  toOvertime,
+} from '../domains/salary/earnedToday'
 import { useSalary } from '../domains/salary/useSalary'
+import { useWorkRecords } from '../domains/salary/useWorkRecords'
+import { OvertimeDialog } from './OvertimeDialog'
 import { SalaryDialog } from './SalaryDialog'
 import styles from './SalaryStatus.module.css'
 
@@ -36,25 +42,35 @@ type SalaryButtonProps = {
 }
 
 function SalaryButton({ isSignedIn, className }: SalaryButtonProps) {
-  const { setting, loadStatus, reload, save, remove } = useSalary(isSignedIn)
-  const [isDialogOpen, setIsDialogOpen] = useState(false)
+  const salary = useSalary(isSignedIn)
+  const work = useWorkRecords(isSignedIn)
+  const [openDialog, setOpenDialog] = useState<'salary' | 'overtime'>()
+  const { setting } = salary
+  const now = useNow(setting !== undefined)
 
-  if (loadStatus === 'loading') {
-    return null
-  }
   // 받지 못했는데 입력 창을 열면 저장해 둔 값이 없는 것처럼 보이므로 다시 받기만 한다
-  if (loadStatus === 'failed') {
+  if (salary.loadStatus === 'failed' || work.loadStatus === 'failed') {
     return (
       <button
         type="button"
         className={className}
-        title="연봉을 불러오지 못했습니다. 누르면 다시 불러옵니다"
-        onClick={() => void reload()}
+        title="월급 정보를 불러오지 못했습니다. 누르면 다시 불러옵니다"
+        onClick={() => {
+          void salary.reload()
+          void work.reload()
+        }}
       >
         Salary: Retry
       </button>
     )
   }
+  if (salary.loadStatus === 'loading' || work.loadStatus === 'loading') {
+    return null
+  }
+
+  const today = toDateText(now)
+  const todayRecord = work.records.find((record) => record.workDate === today)
+  const closeDialog = () => setOpenDialog(undefined)
 
   return (
     <>
@@ -63,39 +79,69 @@ function SalaryButton({ isSignedIn, className }: SalaryButtonProps) {
         className={className}
         title={
           setting
-            ? '오늘 찬 월급입니다. 누르면 연봉과 근무 시간을 바꿉니다'
+            ? '오늘 찬 월급입니다. 누르면 야근을 기록하거나 연봉을 바꿉니다'
             : '연봉을 넣으면 오늘 찬 월급이 보입니다'
         }
-        onClick={() => setIsDialogOpen(true)}
+        onClick={() => setOpenDialog(setting ? 'overtime' : 'salary')}
       >
-        {setting ? <EarnedToday setting={setting} /> : 'Salary'}
+        {setting ? (
+          <span className={styles.amount}>
+            {toStatusText(setting, todayRecord, now)}
+          </span>
+        ) : (
+          'Salary'
+        )}
       </button>
-      {isDialogOpen && (
+      {openDialog === 'overtime' && setting && (
+        <OvertimeDialog
+          setting={setting}
+          records={work.records}
+          now={now}
+          onLoadMonth={work.loadMonth}
+          onSave={work.save}
+          onRemove={work.remove}
+          onEditSalary={() => setOpenDialog('salary')}
+          onClose={closeDialog}
+        />
+      )}
+      {openDialog === 'salary' && (
         <SalaryDialog
           setting={setting}
           isSignedIn={isSignedIn}
-          onSave={save}
-          onRemove={remove}
-          onClose={() => setIsDialogOpen(false)}
+          onSave={salary.save}
+          onRemove={salary.remove}
+          onClose={closeDialog}
         />
       )}
     </>
   )
 }
 
-// 1초마다 다시 그리는 부분. 따로 두어 상태 표시줄의 다른 부분은 다시 그리지 않는다
-function EarnedToday({ setting }: { setting: SalarySetting }) {
+// 연봉에서 나온 금액과 야근 금액은 더하지 않고 나눠서 보여 준다
+function toStatusText(
+  setting: SalarySetting,
+  todayRecord: WorkRecord | undefined,
+  now: Date,
+): string {
+  const base = `Today: ₩${toEarnedToday(setting, now).toLocaleString('ko-KR')}`
+  const overtime = todayRecord && toOvertime(setting, todayRecord, now)
+  return overtime?.ms
+    ? `${base} + OT ₩${overtime.amount.toLocaleString('ko-KR')}`
+    : base
+}
+
+// 지금 시각. isTicking이면 1초마다 바뀐다
+function useNow(isTicking: boolean): Date {
   const [now, setNow] = useState(() => new Date())
 
-  // [React] useEffect: 화면에 있는 동안 1초마다 지금 시각을 바꾼다. 사라지면 멈춘다
+  // [React] useEffect: 연봉이 있는 동안 1초마다 지금 시각을 바꾼다. 없어지면 멈춘다
   useEffect(() => {
+    if (!isTicking) {
+      return
+    }
     const timer = setInterval(() => setNow(new Date()), 1000)
     return () => clearInterval(timer)
-  }, [])
+  }, [isTicking])
 
-  return (
-    <span className={styles.amount}>
-      Today: ₩{toEarnedToday(setting, now).toLocaleString('ko-KR')}
-    </span>
-  )
+  return now
 }
