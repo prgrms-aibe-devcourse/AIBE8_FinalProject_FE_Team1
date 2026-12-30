@@ -9,17 +9,19 @@ import {
   type RefObject,
 } from 'react'
 import type { FriendChatMessage } from '../api/chat'
-import type { Friend } from '../api/friend'
+import { toChatPartners, type ChatPartner } from '../domains/chat/chatPartners'
 import {
   canSend,
   getDraft,
   type FriendDraft,
 } from '../domains/chat/friendDrafts'
 import { toDateLine, toTimeLine } from '../domains/chat/friendChatLines'
+import { useChatRooms } from '../domains/chat/useChatRooms'
 import { useFriendChatMessages } from '../domains/chat/useFriendChatMessages'
 import { useFriendDrafts } from '../domains/chat/useFriendDrafts'
 import { useFriends } from '../domains/friend/useFriends'
 import { ChatDateLine } from './ChatDateLine'
+import { CountBadge } from './CountBadge'
 import { IconButton } from './IconButton'
 import { ClaudeCodeIcon } from './icons/ClaudeCodeIcon'
 import { isAtBottom } from './isAtBottom'
@@ -55,6 +57,8 @@ export function ClaudeCodeChat({ memberId, onSignIn }: ClaudeCodeChatProps) {
 type ComposerProps = {
   // true면 쓰거나 보낼 수 없다. 로그인하지 않았거나 친구를 고르지 않았거나 대화를 아직 못 받았을 때다
   isLocked: boolean
+  // 친구를 끊은 상대라서 보낼 수 없으면 true. 이유를 입력창 위에 적는다
+  isUnfriended?: boolean
   // 쓰던 글과 보내는 상태. 넘기지 않으면 빈 입력창이다
   draft?: FriendDraft
   // 글을 고칠 때마다 부른다
@@ -67,6 +71,7 @@ type ComposerProps = {
 // 아래 줄의 나머지 아이콘은 실제 Claude Code 창의 모양만 흉내 낸 것이라 화면 낭독기에서는 숨긴다
 function Composer({
   isLocked,
+  isUnfriended = false,
   draft = getDraft({}, undefined),
   onChange,
   onSend,
@@ -83,6 +88,11 @@ function Composer({
       {draft.errorMessage !== undefined && (
         <p role="alert" className={styles.sendError}>
           {draft.errorMessage}
+        </p>
+      )}
+      {isUnfriended && (
+        <p className={styles.unfriended}>
+          친구가 아니라서 메시지를 보낼 수 없습니다.
         </p>
       )}
       <div className={styles.inputRow}>
@@ -147,8 +157,15 @@ type FriendChatProps = {
 
 // 제목 줄과 내용과 입력창. 친구를 고르기 전에는 처음 화면을, 고르면 그 친구와 나눈 대화를 그린다
 function FriendChat({ memberId }: FriendChatProps) {
-  // [React] useState: 고른 친구. 아직 고르지 않았으면 undefined
-  const [friend, setFriend] = useState<Friend>()
+  const { friends, errorMessage: friendsErrorMessage, reload } = useFriends()
+  const { rooms, reloadRooms, readMessages } = useChatRooms()
+  const partners = friends && rooms ? toChatPartners(friends, rooms) : undefined
+  // [React] useState: 고른 상대. 아직 고르지 않았으면 undefined
+  const [friend, setFriend] = useState<ChatPartner>()
+  // 목록을 다시 받았을 때 고른 상대와 친구가 끊겼는지. 고른 뒤 끊겼으면 입력창을 잠근다
+  const isUnfriended =
+    friend !== undefined &&
+    friends?.every(({ memberId: id }) => id !== friend.memberId) === true
   // 시계 아이콘을 눌러 여는 친구 목록이 열려 있으면 true
   const [isListOpen, setIsListOpen] = useState(false)
   const {
@@ -158,13 +175,24 @@ function FriendChat({ memberId }: FriendChatProps) {
     olderErrorMessage,
     loadOlderMessages,
     sendMessage,
-  } = useFriendChatMessages(friend?.memberId)
+  } = useFriendChatMessages(friend?.memberId, reloadRooms)
   const { draft, changeContent, send } = useFriendDrafts(
     friend?.memberId,
     sendMessage,
   )
   // [React] useRef: 대화의 맨 아래를 보고 있으면 true. 스크롤할 때마다 바뀌는데 화면에 그리는 값이 아니라서 state 대신 ref에 둔다
   const isAtBottomRef = useRef(true)
+
+  const friendId = friend?.memberId
+  const lastReceivedId = messages?.findLast(
+    (message) => message.senderId === friendId,
+  )?.id
+  // [React] useEffect: 대화를 열거나 보고 있는 친구의 새 메시지가 올 때마다 실행되어 거기까지 읽었다고 알린다
+  useEffect(() => {
+    if (friendId !== undefined && lastReceivedId !== undefined) {
+      void readMessages(friendId, lastReceivedId)
+    }
+  }, [friendId, lastReceivedId, readMessages])
 
   // [React] useEffect + [isListOpen]: 목록이 열리면 실행된다.
   // 목록 밖을 누르거나 Esc를 누르면 닫도록 브라우저 이벤트를 등록한다
@@ -187,13 +215,22 @@ function FriendChat({ memberId }: FriendChatProps) {
     }
   }, [isListOpen])
 
+  // 마이페이지에서 친구를 추가하거나 끊었을 수 있어서 목록을 볼 때마다 다시 받는다
+  const reloadList = () => {
+    void reload()
+    void reloadRooms()
+  }
+
   const handleToggleList = (event: MouseEvent) => {
     // 이 클릭이 위에서 등록한 window의 click까지 가면 목록이 열리자마자 닫힌다
     event.stopPropagation()
+    if (!isListOpen) {
+      reloadList()
+    }
     setIsListOpen(!isListOpen)
   }
 
-  const handleSelect = (selected: Friend) => {
+  const handleSelect = (selected: ChatPartner) => {
     setFriend(selected)
     setIsListOpen(false)
   }
@@ -225,7 +262,10 @@ function FriendChat({ memberId }: FriendChatProps) {
         <IconButton
           icon="comment-add"
           label="New Chat"
-          onClick={() => setFriend(undefined)}
+          onClick={() => {
+            reloadList()
+            setFriend(undefined)
+          }}
         />
         {isListOpen && (
           // 목록 안을 누른 클릭이 window까지 가면 목록이 닫히므로 여기서 멈춘다
@@ -233,7 +273,12 @@ function FriendChat({ memberId }: FriendChatProps) {
             className={styles.popover}
             onClick={(event) => event.stopPropagation()}
           >
-            <FriendList selectedId={friend?.memberId} onSelect={handleSelect} />
+            <FriendList
+              partners={partners}
+              errorMessage={friendsErrorMessage}
+              selectedId={friend?.memberId}
+              onSelect={handleSelect}
+            />
           </div>
         )}
       </div>
@@ -244,7 +289,11 @@ function FriendChat({ memberId }: FriendChatProps) {
             Claude Code
           </p>
           <p>Pick a friend to start a private chat.</p>
-          <FriendList onSelect={handleSelect} />
+          <FriendList
+            partners={partners}
+            errorMessage={friendsErrorMessage}
+            onSelect={handleSelect}
+          />
         </div>
       ) : (
         <Conversation
@@ -259,7 +308,8 @@ function FriendChat({ memberId }: FriendChatProps) {
       )}
       <Composer
         // 친구를 고르지 않았거나 대화를 아직 못 받았으면 undefined다
-        isLocked={messages === undefined}
+        isLocked={messages === undefined || isUnfriended}
+        isUnfriended={isUnfriended}
         draft={draft}
         onChange={changeContent}
         onSend={handleSend}
@@ -269,14 +319,22 @@ function FriendChat({ memberId }: FriendChatProps) {
 }
 
 type FriendListProps = {
+  // 대화할 수 있는 친구와 지난 대화가 있는 상대. 아직 받는 중이면 undefined
+  partners: ChatPartner[] | undefined
+  // 친구 목록을 받지 못했을 때의 문장
+  errorMessage: string | undefined
   // 지금 대화하는 친구. 목록에서 색을 다르게 칠한다
   selectedId?: number
-  onSelect: (friend: Friend) => void
+  onSelect: (friend: ChatPartner) => void
 }
 
 // 대화할 친구를 찾아 고르는 목록. 처음 화면과 시계 아이콘의 목록이 같이 쓴다
-function FriendList({ selectedId, onSelect }: FriendListProps) {
-  const { friends, errorMessage } = useFriends()
+function FriendList({
+  partners,
+  errorMessage,
+  selectedId,
+  onSelect,
+}: FriendListProps) {
   const [keyword, setKeyword] = useState('')
 
   if (errorMessage !== undefined) {
@@ -288,17 +346,17 @@ function FriendList({ selectedId, onSelect }: FriendListProps) {
     )
   }
   // 아직 받는 중이면 undefined다
-  if (friends === undefined) {
+  if (partners === undefined) {
     return <p className={styles.note}>Loading...</p>
   }
-  if (friends.length === 0) {
+  if (partners.length === 0) {
     return (
       <p className={styles.note}>
         아직 친구가 없습니다. 마이페이지의 Friends에서 친구 코드로 추가하세요.
       </p>
     )
   }
-  const found = friends.filter((friend) =>
+  const found = partners.filter((friend) =>
     friend.nickname.toLowerCase().includes(keyword.trim().toLowerCase()),
   )
   return (
@@ -334,6 +392,7 @@ function FriendList({ selectedId, onSelect }: FriendListProps) {
                 aria-hidden="true"
               />
               <span className={styles.friendName}>{friend.nickname}</span>
+              <CountBadge count={friend.unreadCount} />
               <i className="codicon codicon-chevron-right" aria-hidden="true" />
             </button>
           </li>

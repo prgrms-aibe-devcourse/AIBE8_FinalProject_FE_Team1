@@ -288,6 +288,13 @@
   font-size: 12px;
 }
 
+.unfriended {
+  margin: 0;
+  padding: 10px 12px 0;
+  color: var(--vscode-descriptionForeground);
+  font-size: 12px;
+}
+
 .inputRow {
   display: flex;
   align-items: center;
