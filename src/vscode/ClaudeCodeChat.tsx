@@ -34,6 +34,7 @@ import { isAtBottom } from './isAtBottom'
 import { isNearTop } from './isNearTop'
 import { ReportDialog } from './ReportDialog'
 import { MessageInput, MessageLength } from './MessageInput'
+import { MessageText } from './MessageText'
 import styles from './ClaudeCodeChat.module.css'
 
 type ClaudeCodeChatProps = {
@@ -753,8 +754,7 @@ function MessageList({
           <p className={styles.content}>
             {/* 두 사람뿐이라 닉네임은 화면에 보이지 않고 화면 낭독기만 읽는다 */}
             <span className={styles.screenReaderOnly}>{message.nickname}</span>
-            {/* [React] {message.content}는 글자로만 그려진다. 메시지 안의 HTML이 태그가 되지 않는다 */}
-            {message.content}
+            <MessageText message={message} />
             {!isMine && !message.hidden && (
               <span className={styles.report}>
                 <IconButton

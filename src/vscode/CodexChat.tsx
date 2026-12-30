@@ -32,6 +32,7 @@ import { isNearTop } from './isNearTop'
 import { ReportDialog } from './ReportDialog'
 import { isTooLong } from '../domains/chat/messageLength'
 import { MessageInput, MessageLength } from './MessageInput'
+import { MessageText } from './MessageText'
 import styles from './CodexChat.module.css'
 
 // 대화 제목과 첫 질문 자리에 보이는 고정 문구. 실제 메시지가 아니다
@@ -412,16 +413,15 @@ function MessageLine({
       {timeLine !== undefined && (
         <span className={styles.time}>{timeLine}</span>
       )}
-      {/* [React] {message.content}는 글자로만 그려진다. 메시지 안의 주소나 HTML이 링크나 태그가 되지 않는다 */}
       {isMine ? (
         <p className={styles.bubble}>
           {/* 내 이름은 입력창에 보이므로 여기서는 화면 낭독기만 읽는다 */}
           <span className={styles.screenReaderOnly}>{message.nickname}</span>
-          {message.content}
+          <MessageText message={message} />
         </p>
       ) : (
         <>
-          {message.content}{' '}
+          <MessageText message={message} />{' '}
           <span className={styles.sender}>{message.nickname}</span>
         </>
       )}
