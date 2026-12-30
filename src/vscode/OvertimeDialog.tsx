@@ -43,7 +43,7 @@ export function OvertimeDialog({
   const [month, setMonth] = useState(today.slice(0, 7))
   const [workDate, setWorkDate] = useState(today)
   const [startTime, setStartTime] = useState(setting.workStartTime)
-  const [endTime, setEndTime] = useState('')
+  const [endTime, setEndTime] = useState(setting.workEndTime)
   const [isRequesting, setIsRequesting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string>()
 
@@ -94,14 +94,15 @@ export function OvertimeDialog({
     void request(async () => {
       await onSave(record)
       setMonth(workDate.slice(0, 7))
-      setEndTime('')
+      setStartTime(setting.workStartTime)
+      setEndTime(setting.workEndTime)
     })
   }
 
   const edit = (record: WorkRecord) => {
     setWorkDate(record.workDate)
     setStartTime(record.startTime)
-    setEndTime(record.endTime ?? '')
+    setEndTime(record.endTime ?? setting.workEndTime)
   }
 
   const moveMonth = (offset: number) => {
