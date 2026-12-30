@@ -1,0 +1,13 @@
+.reasons {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.reason {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  cursor: pointer;
+}
