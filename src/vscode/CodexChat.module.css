@@ -59,6 +59,7 @@
 
 .messages li,
 .failedMessages li {
+  position: relative;
   margin-bottom: 8px;
   /* 한국어는 띄어쓰기에서 줄을 바꾸고, 창보다 긴 주소만 중간에서 끊는다 */
   word-break: keep-all;
@@ -70,6 +71,28 @@
   color: var(--vscode-descriptionForeground);
   font-size: 11px;
   text-align: right;
+}
+
+/* 메시지 오른쪽에 겹쳐 두고, 마우스를 올리거나 키보드로 이동했을 때만 보인다 */
+.report {
+  position: absolute;
+  bottom: -2px;
+  right: 0;
+  border-radius: 5px;
+  background: var(--vscode-sideBar-background);
+  opacity: 0;
+}
+
+.messages li:hover .report,
+.report:focus-within {
+  opacity: 1;
+}
+
+/* 터치 화면에는 마우스를 올리는 동작이 없어서 늘 보인다 */
+@media (hover: none) {
+  .report {
+    opacity: 1;
+  }
 }
 
 /* 신고로 가려진 메시지 */

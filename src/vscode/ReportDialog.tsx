@@ -3,6 +3,7 @@ import {
   createReport,
   type ReportReason,
   type ReportTarget,
+  type ReportTargetType,
 } from '../api/report'
 import {
   REPORT_REASON_LABELS,
@@ -12,12 +13,19 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { Dialog } from './Dialog'
 import styles from './ReportDialog.module.css'
 
+const TITLES: Record<ReportTargetType, string> = {
+  POST: '이 이슈를 신고할까요?',
+  COMMENT: '이 코멘트를 신고할까요?',
+  CHAT_MESSAGE: '이 메시지를 신고할까요?',
+  CHAT_ROOM_MESSAGE: '이 메시지를 신고할까요?',
+}
+
 type ReportDialogProps = {
   target: ReportTarget
   onClose: () => void
 }
 
-// 글이나 댓글을 신고하는 창 (#320): 이유 고르기 → 접수했다는 안내
+// 글이나 댓글이나 채팅 메시지를 신고하는 창 (#320): 이유 고르기 → 접수했다는 안내
 export function ReportDialog({ target, onClose }: ReportDialogProps) {
   // [React] useState: 고른 이유, 신고를 보냈는지
   const [reason, setReason] = useState<ReportReason>(REPORT_REASONS[0])
@@ -38,11 +46,7 @@ export function ReportDialog({ target, onClose }: ReportDialogProps) {
 
   return (
     <ConfirmDialog
-      title={
-        target.targetType === 'POST'
-          ? '이 이슈를 신고할까요?'
-          : '이 코멘트를 신고할까요?'
-      }
+      title={TITLES[target.targetType]}
       confirmLabel="신고"
       onConfirm={async () => {
         await createReport(target, reason)

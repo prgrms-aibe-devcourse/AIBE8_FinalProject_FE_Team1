@@ -31,6 +31,7 @@ import { IconButton } from './IconButton'
 import { ClaudeCodeIcon } from './icons/ClaudeCodeIcon'
 import { isAtBottom } from './isAtBottom'
 import { isNearTop } from './isNearTop'
+import { ReportDialog } from './ReportDialog'
 import styles from './ClaudeCodeChat.module.css'
 
 type ClaudeCodeChatProps = {
@@ -190,6 +191,8 @@ function FriendChat({ memberId, chatRooms }: FriendChatProps) {
   const [isListOpen, setIsListOpen] = useState(false)
   // 채팅방을 나갈지 확인 창에서 묻고 있는 상대. 묻고 있지 않으면 undefined
   const [leaving, setLeaving] = useState<ChatPartner>()
+  // 신고 창에서 신고할 메시지의 id. 창이 닫혀 있으면 undefined
+  const [reportingId, setReportingId] = useState<number>()
   const {
     messages,
     errorMessage,
@@ -361,6 +364,7 @@ function FriendChat({ memberId, chatRooms }: FriendChatProps) {
           memberId={memberId}
           messages={messages}
           errorMessage={errorMessage}
+          onReport={setReportingId}
           hasOlder={hasOlder}
           olderErrorMessage={olderErrorMessage}
           onLoadOlder={loadOlderMessages}
@@ -381,6 +385,12 @@ function FriendChat({ memberId, chatRooms }: FriendChatProps) {
         onChange={changeContent}
         onSend={handleSend}
       />
+      {reportingId !== undefined && (
+        <ReportDialog
+          target={{ targetType: 'CHAT_ROOM_MESSAGE', targetId: reportingId }}
+          onClose={() => setReportingId(undefined)}
+        />
+      )}
       {leaving !== undefined && (
         <ConfirmDialog
           title={`${leaving.nickname} 님과의 ${leaving.active ? '' : '지난 '}채팅방에서 나갈까요?`}
@@ -505,6 +515,8 @@ type MessageListProps = {
   // useFriendChatMessages가 준 값. 받는 중이면 undefined
   messages: FriendChatMessage[] | undefined
   errorMessage: string | undefined
+  // 신고 창을 연다
+  onReport: (messageId: number) => void
 }
 
 type OlderStatusProps = {
@@ -526,6 +538,7 @@ function Conversation({
   memberId,
   messages,
   errorMessage,
+  onReport,
   hasOlder,
   olderErrorMessage,
   onLoadOlder,
@@ -598,6 +611,7 @@ function Conversation({
         memberId={memberId}
         messages={messages}
         errorMessage={errorMessage}
+        onReport={onReport}
       />
     </div>
   )
@@ -632,7 +646,12 @@ function OlderStatus({
 }
 
 // 실패 문구, 받는 중 표시, 빈 대화 안내, 메시지 가운데 하나를 그린다
-function MessageList({ memberId, messages, errorMessage }: MessageListProps) {
+function MessageList({
+  memberId,
+  messages,
+  errorMessage,
+  onReport,
+}: MessageListProps) {
   if (errorMessage !== undefined) {
     return (
       <div className={styles.empty}>
@@ -682,6 +701,15 @@ function MessageList({ memberId, messages, errorMessage }: MessageListProps) {
             <span className={styles.screenReaderOnly}>{message.nickname}</span>
             {/* [React] {message.content}는 글자로만 그려진다. 메시지 안의 HTML이 태그가 되지 않는다 */}
             {message.content}
+            {!isMine && !message.hidden && (
+              <span className={styles.report}>
+                <IconButton
+                  icon="report"
+                  label={`Report Message from ${message.nickname ?? 'Friend'}`}
+                  onClick={() => onReport(message.id)}
+                />
+              </span>
+            )}
           </p>
         </div>
       </Fragment>
