@@ -13,6 +13,7 @@ function messageAt(createdAt: string): ChatMessage {
     nickname: '졸린 자바',
     content: '안녕하세요',
     hidden: false,
+    mine: false,
     createdAt,
   }
 }

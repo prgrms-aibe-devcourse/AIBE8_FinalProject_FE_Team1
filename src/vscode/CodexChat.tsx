@@ -13,6 +13,7 @@ import {
   toDateLines,
   toWorkedForText,
 } from '../domains/chat/chatMessageGroups'
+import { isMyMessage } from '../domains/chat/chatMessageList'
 import type { FailedMessage } from '../domains/chat/failedMessages'
 import { toTimeLine } from '../domains/chat/friendChatLines'
 import { useChatMessages } from '../domains/chat/useChatMessages'
@@ -72,7 +73,7 @@ export function CodexChat({
   } = useChatSanction(
     isSignedIn,
     messages?.filter(
-      (message) => message.hidden && message.nickname === nickname,
+      (message) => message.hidden && isMyMessage(message, nickname),
     ).length ?? 0,
   )
   // [React] useState: Chats 처음 화면을 보고 있으면 true. 바뀌면 아래에서 처음 화면과 대화 중 하나를 골라 다시 그린다.
@@ -357,11 +358,11 @@ function Answer({ messages, errorMessage, myNickname, onReport }: AnswerProps) {
                   key={message.id}
                   message={message}
                   previous={group[messageIndex - 1]}
-                  // 누가 썼는지는 서버가 알려 주지 않아 오늘 내 이름으로 내 메시지를 가린다. 지난 날의 내 메시지는 서버가 거절한다
+                  // 내 이름을 모르면 다른 창에서 보낸 내 메시지를 구분하지 못해 신고 버튼을 보여 주지 않는다
                   onReport={
                     message.hidden ||
                     myNickname === undefined ||
-                    message.nickname === myNickname
+                    isMyMessage(message, myNickname)
                       ? undefined
                       : onReport
                   }
