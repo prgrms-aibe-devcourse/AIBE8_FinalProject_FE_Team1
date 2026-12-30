@@ -117,6 +117,11 @@ export async function readFriendChat(
   await apiClient.put(`/api/chat/friends/${friendId}/read`, { messageId })
 }
 
+// DELETE /api/chat/friends/{memberId}/room (BE #420). 지난 대화가 나에게만 사라진다. 새 메시지가 오면 방이 다시 생긴다
+export async function leaveChatRoom(friendId: number): Promise<void> {
+  await apiClient.delete(`/api/chat/friends/${friendId}/room`)
+}
+
 // WS /api/chat/friends/ws?token= (BE #410). 로그인해야 연결할 수 있다. 받기만 하고 보내기는 sendFriendChatMessage를 쓴다.
 // 내가 모든 친구와 나누는 새 메시지가 온다. 내가 보낸 메시지도 온다.
 // 서버가 15분마다 연결을 닫는다. 토큰이 만료되어 거절됐는지 브라우저가 알 수 없어서 연결할 때마다 토큰을 새로 받는다

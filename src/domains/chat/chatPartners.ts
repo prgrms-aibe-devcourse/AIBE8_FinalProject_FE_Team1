@@ -6,6 +6,8 @@ export type ChatPartner = {
   memberId: number
   nickname: string
   unreadCount: number
+  // 나눈 대화가 있으면 true. 나갈 채팅방이 있는지 안다 (#319)
+  hasRoom: boolean
 }
 
 // 대화방 목록과 친구 목록을 하나로 합친다.
@@ -19,9 +21,10 @@ export function toChatPartners(
     ...rooms.map((room) => ({
       ...room,
       nickname: room.nickname ?? '탈퇴한 사용자',
+      hasRoom: true,
     })),
     ...friends
       .filter((friend) => !roomIds.has(friend.memberId))
-      .map((friend) => ({ ...friend, unreadCount: 0 })),
+      .map((friend) => ({ ...friend, unreadCount: 0, hasRoom: false })),
   ]
 }
