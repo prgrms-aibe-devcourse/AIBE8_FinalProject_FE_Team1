@@ -18,9 +18,9 @@ test('대화방을 먼저 놓고 아직 대화하지 않은 친구를 그 아래
 
   // then
   assert.deepEqual(partners, [
-    { memberId: 3, nickname: '끊은친구', unreadCount: 0 },
-    { memberId: 2, nickname: '친구', unreadCount: 5 },
-    { memberId: 1, nickname: '새친구', unreadCount: 0 },
+    { memberId: 3, nickname: '끊은친구', unreadCount: 0, hasRoom: true },
+    { memberId: 2, nickname: '친구', unreadCount: 5, hasRoom: true },
+    { memberId: 1, nickname: '새친구', unreadCount: 0, hasRoom: false },
   ])
 })
 

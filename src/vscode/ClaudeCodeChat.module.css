@@ -88,6 +88,40 @@
   cursor: pointer;
 }
 
+.friendRow {
+  position: relative;
+}
+
+/* 줄 끝의 화살표 자리에 겹쳐 두고, 마우스를 올리거나 키보드로 이동했을 때만 화살표 대신 보인다 */
+.leave {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  opacity: 0;
+  transform: translateY(-50%);
+}
+
+.friendRow:hover .leave,
+.leave:focus-within {
+  opacity: 1;
+}
+
+.friendRow:has(.leave):hover :global(.codicon-chevron-right),
+.friendRow:has(.leave:focus-within) :global(.codicon-chevron-right) {
+  visibility: hidden;
+}
+
+/* 터치 화면에는 마우스를 올리는 동작이 없어서 늘 보인다 */
+@media (hover: none) {
+  .leave {
+    opacity: 1;
+  }
+
+  .friendRow:has(.leave) :global(.codicon-chevron-right) {
+    visibility: hidden;
+  }
+}
+
 .friend:hover {
   background: var(--vscode-list-hoverBackground);
 }

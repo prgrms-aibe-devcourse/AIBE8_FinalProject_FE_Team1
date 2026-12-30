@@ -8,7 +8,7 @@ import {
   type MouseEvent,
   type RefObject,
 } from 'react'
-import type { FriendChatMessage } from '../api/chat'
+import { leaveChatRoom, type FriendChatMessage } from '../api/chat'
 import { toChatPartners, type ChatPartner } from '../domains/chat/chatPartners'
 import {
   canSend,
@@ -21,6 +21,7 @@ import { useFriendChatMessages } from '../domains/chat/useFriendChatMessages'
 import { useFriendDrafts } from '../domains/chat/useFriendDrafts'
 import { useFriends } from '../domains/friend/useFriends'
 import { ChatDateLine } from './ChatDateLine'
+import { ConfirmDialog } from './ConfirmDialog'
 import { CountBadge } from './CountBadge'
 import { IconButton } from './IconButton'
 import { ClaudeCodeIcon } from './icons/ClaudeCodeIcon'
@@ -168,6 +169,8 @@ function FriendChat({ memberId }: FriendChatProps) {
     friends?.every(({ memberId: id }) => id !== friend.memberId) === true
   // 시계 아이콘을 눌러 여는 친구 목록이 열려 있으면 true
   const [isListOpen, setIsListOpen] = useState(false)
+  // 채팅방을 나갈지 확인 창에서 묻고 있는 상대. 묻고 있지 않으면 undefined
+  const [leaving, setLeaving] = useState<ChatPartner>()
   const {
     messages,
     errorMessage,
@@ -235,6 +238,21 @@ function FriendChat({ memberId }: FriendChatProps) {
     setIsListOpen(false)
   }
 
+  const handleLeave = (partner: ChatPartner) => {
+    setLeaving(partner)
+    setIsListOpen(false)
+  }
+
+  // 확인 창에서 나가기를 눌렀을 때. 실패하면 에러가 확인 창으로 전달되어 문구로 보인다
+  const leaveRoom = async (partner: ChatPartner) => {
+    await leaveChatRoom(partner.memberId)
+    await reloadRooms()
+    if (partner.memberId === friendId) {
+      setFriend(undefined)
+    }
+    setLeaving(undefined)
+  }
+
   const handleSend = async () => {
     // 위로 올려 둔 채 보내도 내가 보낸 메시지가 보이게 맨 아래로 내린다. 빈 글은 보내지 않으므로 그대로 둔다
     if (canSend(draft)) {
@@ -278,6 +296,7 @@ function FriendChat({ memberId }: FriendChatProps) {
               errorMessage={friendsErrorMessage}
               selectedId={friend?.memberId}
               onSelect={handleSelect}
+              onLeave={handleLeave}
             />
           </div>
         )}
@@ -293,6 +312,7 @@ function FriendChat({ memberId }: FriendChatProps) {
             partners={partners}
             errorMessage={friendsErrorMessage}
             onSelect={handleSelect}
+            onLeave={handleLeave}
           />
         </div>
       ) : (
@@ -314,6 +334,17 @@ function FriendChat({ memberId }: FriendChatProps) {
         onChange={changeContent}
         onSend={handleSend}
       />
+      {leaving !== undefined && (
+        <ConfirmDialog
+          title={`${leaving.nickname} 님과의 채팅방에서 나갈까요?`}
+          confirmLabel="나가기"
+          onConfirm={() => leaveRoom(leaving)}
+          onClose={() => setLeaving(undefined)}
+        >
+          <p>지난 대화가 내 화면에서 사라지고 다시 볼 수 없습니다.</p>
+          <p>상대에게는 그대로 남습니다.</p>
+        </ConfirmDialog>
+      )}
     </>
   )
 }
@@ -326,6 +357,8 @@ type FriendListProps = {
   // 지금 대화하는 친구. 목록에서 색을 다르게 칠한다
   selectedId?: number
   onSelect: (friend: ChatPartner) => void
+  // 채팅방 나가기를 눌렀을 때
+  onLeave: (friend: ChatPartner) => void
 }
 
 // 대화할 친구를 찾아 고르는 목록. 처음 화면과 시계 아이콘의 목록이 같이 쓴다
@@ -334,6 +367,7 @@ function FriendList({
   errorMessage,
   selectedId,
   onSelect,
+  onLeave,
 }: FriendListProps) {
   const [keyword, setKeyword] = useState('')
 
@@ -377,7 +411,7 @@ function FriendList({
       <ul>
         {/* [React] map: 친구마다 한 줄을 그린다. key는 React가 항목을 구분하는 값이다 */}
         {found.map((friend) => (
-          <li key={friend.memberId}>
+          <li key={friend.memberId} className={styles.friendRow}>
             <button
               type="button"
               className={
@@ -395,6 +429,15 @@ function FriendList({
               <CountBadge count={friend.unreadCount} />
               <i className="codicon codicon-chevron-right" aria-hidden="true" />
             </button>
+            {friend.hasRoom && (
+              <span className={styles.leave}>
+                <IconButton
+                  icon="sign-out"
+                  label={`Leave Chat with ${friend.nickname}`}
+                  onClick={() => onLeave(friend)}
+                />
+              </span>
+            )}
           </li>
         ))}
       </ul>
