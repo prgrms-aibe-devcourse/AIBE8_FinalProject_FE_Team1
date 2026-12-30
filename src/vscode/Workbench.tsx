@@ -279,6 +279,7 @@ export function Workbench({ workbench }: WorkbenchProps) {
               )}
             </div>
             <StatusBar
+              authState={workbench.auth.authState}
               activeTabId={editorTabs.activeTabId}
               cursorPosition={cursorPosition}
               hasNewsLoadError={hasNewsLoadError}
