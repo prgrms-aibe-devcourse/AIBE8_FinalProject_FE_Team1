@@ -1,11 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import type { CursorResponse } from '../../api/cursorResponse'
-import {
-  getTechBlogArticles,
-  getTechBlogCompanies,
-  type TechBlogArticle,
-} from '../../api/techBlog'
+import { getTechBlogArticles, getTechBlogCompanies } from '../../api/techBlog'
 import type { TechBlogCompany } from './techBlogFile'
+import { appendPage, canLoadMore, toCompanies } from './techBlogPages'
 
 // 화면이 열릴 때 회사 목록과 회사마다 첫 20개를 받아 온다 (#166).
 // 회사 파일을 끝까지 스크롤하면 loadMore로 그 회사의 다음 20개를 이어 붙인다 (서비스 정책 POL-BLOG-07)
@@ -27,21 +23,18 @@ export function useTechBlog() {
     const loadCompanies = async () => {
       try {
         const companyResponses = await getTechBlogCompanies()
-        // 회사마다 첫 페이지를 동시에 요청한다
-        const firstPages = await Promise.all(
+        // 회사마다 첫 페이지를 동시에 요청한다. allSettled는 몇 곳이 실패해도 나머지 결과를 준다
+        const firstPages = await Promise.allSettled(
           companyResponses.map((response) =>
             getTechBlogArticles(response.sourceId),
           ),
         )
         if (!isCancelled) {
-          setHasLoadError(false)
-          setCompanies(
-            companyResponses.map((response, index) =>
-              appendPage(
-                { ...response, articles: [], nextCursor: undefined },
-                firstPages[index],
-              ),
-            ),
+          setHasLoadError(
+            firstPages.some(({ status }) => status === 'rejected'),
+          )
+          setCompanies((previous) =>
+            toCompanies(companyResponses, firstPages, previous),
           )
         }
       } catch {
@@ -59,17 +52,21 @@ export function useTechBlog() {
 
   const reload = () => setReloadCount((count) => count + 1)
 
-  // 회사 하나의 다음 20개를 불러와 이어 붙인다. 더 없거나 이미 불러오는 중이면 아무것도 안 한다
+  // 회사 하나의 다음 20개를 불러와 이어 붙인다. 첫 20개를 받지 못한 회사면 그것부터 다시 받는다. 더 없거나 이미 불러오는 중이면 아무것도 안 한다
   const loadMore = async (sourceId: number) => {
     const target = companies.find((company) => company.sourceId === sourceId)
-    const cursor = target?.nextCursor
-    if (cursor === undefined || loadingSourceIdsRef.current.has(sourceId)) {
+    if (
+      target === undefined ||
+      !canLoadMore(target) ||
+      loadingSourceIdsRef.current.has(sourceId)
+    ) {
       return
     }
 
     loadingSourceIdsRef.current.add(sourceId)
     try {
-      const page = await getTechBlogArticles(sourceId, cursor)
+      const page = await getTechBlogArticles(sourceId, target.nextCursor)
+      setHasLoadError(false)
       // [React] setState(이전 값 => 새 값): 기다리는 동안 다른 회사가 바뀌었을 수 있어서
       // 지금 들고 있는 목록(previous)을 받아 이 회사만 바꾼다
       setCompanies((previous) =>
@@ -93,7 +90,7 @@ export function useTechBlog() {
     if (target === undefined) {
       return undefined
     }
-    while (target.nextCursor !== undefined) {
+    while (canLoadMore(target)) {
       target = appendPage(
         target,
         await getTechBlogArticles(sourceId, target.nextCursor),
@@ -108,18 +105,13 @@ export function useTechBlog() {
     return loadedCompany
   }
 
-  return { companies, hasLoadError, loadMore, loadAll, reload }
-}
-
-// 받은 페이지를 그 회사 글 목록 뒤에 붙이고 다음 커서를 정한다
-function appendPage(
-  company: TechBlogCompany,
-  page: CursorResponse<TechBlogArticle>,
-): TechBlogCompany {
   return {
-    ...company,
-    articles: [...company.articles, ...page.items],
-    nextCursor:
-      page.hasNext && page.nextCursor !== null ? page.nextCursor : undefined,
+    companies,
+    // 한 곳을 다시 받았어도 다른 회사가 실패한 채로 있으면 true
+    hasLoadError:
+      hasLoadError || companies.some(({ isLoadFailed }) => isLoadFailed),
+    loadMore,
+    loadAll,
+    reload,
   }
 }
