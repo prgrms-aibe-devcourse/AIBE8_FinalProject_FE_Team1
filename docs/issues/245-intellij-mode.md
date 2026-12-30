@@ -1,10 +1,12 @@
 # #245 IntelliJ 모양 화면 추가하기
 
-- 이슈: #245 · 담당: 태민 · 작성일: 2026-12-29
+- 이슈: #245 · 담당: 태민 · 작성일: 2026-12-30
 
 ## 한 줄 요약
 
 설정의 `IDE`에서 `IntelliJ`를 고르면, 같은 기능을 IntelliJ처럼 보이는 화면으로 쓸 수 있다.
+
+![⌥X를 누르는 동안 기사가 보이는 IntelliJ 화면](images/245-news.png)
 
 ## 한 일
 
@@ -13,15 +15,18 @@
 | 화면 | 왼쪽 Project 창과 Commit 창(게임), 가운데 에디터, 오른쪽 AI Chat 창, 아래쪽 Terminal, Run, Find, Services 창 |
 | 새 컴포넌트 | `IntellijWorkbench`: IntelliJ 화면의 전체 배치 |
 | 새 컴포넌트 | `IdeFileEditor`: 뉴스와 코드를 IntelliJ 모양의 에디터로 보여 준다 |
+| 새 컴포넌트 | `CommitToolWindow`: 바뀐 파일 목록처럼 보이고, 줄을 더블 클릭하면 게임이 열린다 |
+| 새 컴포넌트 | `RunToolWindow`: 실행 버튼을 누르면 서버를 켠 것 같은 가짜 로그가 나오고, Stop으로 멈춘다 |
 | 새 컴포넌트 | `ServicesToolWindow`: 컨테이너 목록처럼 보이고, `community` 줄이 자유게시판을 연다 |
 | 메뉴 | 메인 메뉴, 단축키 안내, 문의하기가 VSCode 화면과 같은 `workbench.menuActions`로 동작한다 |
 | 창 | Terminal 탭 여러 개와 크게 보기, Project 창 새로고침, 에디터 탭의 Close Other Tabs와 Close All Tabs, Plugins 검색, 비밀번호 변경 |
 | 새 함수 | `useTerminals`: 터미널 목록. 두 화면이 같이 쓴다 |
 | 새 함수 | `isDoubleClick`: 이어서 누른 클릭이 더블 클릭인지 판단한다 |
 | 바뀐 것 | `useWorkbench`: 고른 화면(`ideMode`)을 브라우저에 저장한다 |
+| 바뀐 것 | 설정에 `IDE` 항목이 생겼다. VSCode 화면에서 달라진 것은 이 항목뿐이다 |
 | 바뀐 것 | `App`: `ideMode`를 보고 두 화면 중 하나를 그린다 |
 
-서버 요청은 새로 만들지 않았다. 게시판, 채팅, 뉴스, 게임은 VSCode 화면이 쓰는 코드를 같이 쓴다.
+서버 요청은 새로 만들지 않았다. 게시판(신고 포함), 채팅(1:1 대화방 포함), 뉴스, 게임은 VSCode 화면이 쓰는 코드를 같이 쓴다.
 
 ## 흐름
 
@@ -84,9 +89,11 @@ return clickCount > 0 && clickCount % 2 === 0
 
 - `App.tsx`에서 `IntellijWorkbench`는 `Workbench` 아래에서 import한다. CSS가 import한 순서대로 실려서, 순서를 바꾸면 VSCode 화면의 아이콘 크기가 달라진다.
 - 메뉴 View의 Search는 아래쪽 Find 창을, Extensions는 왼쪽 Commit 창(게임)을 연다. IntelliJ 화면에는 그 이름의 창이 없어서다.
-- 이슈에는 주소에 `?ide=intellij`를 붙인다고 적혀 있지만, 지금은 설정에서 고른다.
+- 이슈에는 주소에 `?ide=intellij`를 붙인다고 적혀 있지만, 지금은 설정에서 고른다. 고른 모양은 새로고침해도 남는다.
+- 이슈에서 이번에 하지 않는다고 한 게임, 채용공고, 친구, 설정도 들어갔다. 두 화면이 상태와 동작을 같이 쓰게 되어 모양만 만들면 됐기 때문이다.
 
 ## 한계·다음 이슈
 
 - 화면 모양을 바꾸면 게시판에 쓰던 글은 사라진다. 화면을 새로 그리기 때문이다.
-- 실제 서버가 아니라 고정 데이터를 주는 가짜 서버로 확인했다.
+- 터미널을 크게 보는 동안에는 메뉴의 View → Explorer를 골라도 Project 창이 보이지 않는다. Terminal 창의 Options에서 원래 크기로 되돌리면 된다.
+- 실제 서버가 아니라 고정 데이터를 주는 가짜 서버와 Chrome으로 확인했다. Safari와 Firefox에서는 확인하지 않았다.
