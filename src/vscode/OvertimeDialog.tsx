@@ -11,8 +11,9 @@ import {
 } from '../domains/salary/earnedToday'
 import { Dialog } from './Dialog'
 import styles from './OvertimeDialog.module.css'
+import { SalaryCalendar } from './SalaryCalendar'
+import { toDayLabel } from './toDayLabel'
 
-const DAY_LABELS = ['일', '월', '화', '수', '목', '금', '토']
 const MINUTE_MS = 60_000
 
 type OvertimeDialogProps = {
@@ -25,7 +26,7 @@ type OvertimeDialogProps = {
   onClose: () => void
 }
 
-// 오늘과 이번 달에 찬 월급을 보고 (#373, #379), 오늘 야근을 켜고 끄고, 지난 날의 야근을 적는 창 (#362)
+// 오늘과 이번 달에 찬 월급을 보고 (#373, #379), 오늘 야근을 켜고 끄고, 달력에서 날짜를 골라 야근을 적는 창 (#362, #383)
 export function OvertimeDialog({
   setting,
   records,
@@ -43,13 +44,22 @@ export function OvertimeDialog({
     .filter((record) => record.workDate.startsWith(today.slice(0, 7)))
     .reduce((sum, record) => sum + toOvertime(setting, record, now).amount, 0)
   const todayOvertime = todayRecord && toOvertime(setting, todayRecord, now)
-  // [React] useState: 목록에 보일 달, 기록 입력 칸 세 개, 요청 중인지, 실패 문구
+  // [React] useState: 목록에 보일 달, 고른 날짜, 입력 칸에서 고친 시각, 요청 중인지, 실패 문구
   const [month, setMonth] = useState(today.slice(0, 7))
   const [workDate, setWorkDate] = useState(today)
-  const [startTime, setStartTime] = useState(setting.workStartTime)
-  const [endTime, setEndTime] = useState(setting.workEndTime)
+  const [edited, setEdited] = useState<{
+    startTime?: string
+    endTime?: string
+  }>({})
   const [isRequesting, setIsRequesting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string>()
+
+  // 고치기 전에는 적어 둔 기록을, 기록이 없으면 근무 시간을 입력 칸에 보여 준다
+  const selectedRecord = records.find((record) => record.workDate === workDate)
+  const startTime =
+    edited.startTime ?? selectedRecord?.startTime ?? setting.workStartTime
+  const endTime =
+    edited.endTime ?? selectedRecord?.endTime ?? setting.workEndTime
 
   // [React] useEffect + [month]: 창이 열릴 때와 달을 바꿀 때 그 달의 기록을 받는다
   useEffect(() => {
@@ -80,33 +90,40 @@ export function OvertimeDialog({
   }
 
   const toggleWorking = () =>
-    void request(() =>
-      onSave({
+    void request(async () => {
+      await onSave({
         workDate: today,
         startTime: todayRecord?.startTime ?? setting.workStartTime,
         endTime: isWorking ? toNextMinuteText(now) : null,
-      }),
-    )
+      })
+      if (workDate === today) {
+        setEdited({})
+      }
+    })
 
   const submit = () => {
     const record = { workDate, startTime, endTime }
-    const message = toRecordError(setting, record, today)
+    const message = toRecordError(setting, record)
     if (message) {
       setErrorMessage(message)
       return
     }
     void request(async () => {
       await onSave(record)
-      setMonth(workDate.slice(0, 7))
-      setStartTime(setting.workStartTime)
-      setEndTime(setting.workEndTime)
+      setEdited({})
     })
   }
 
-  const edit = (record: WorkRecord) => {
-    setWorkDate(record.workDate)
-    setStartTime(record.startTime)
-    setEndTime(record.endTime ?? setting.workEndTime)
+  const remove = () =>
+    void request(async () => {
+      await onRemove(workDate)
+      setEdited({})
+    })
+
+  const select = (selected: string) => {
+    setWorkDate(selected)
+    setEdited({})
+    setErrorMessage(undefined)
   }
 
   const moveMonth = (offset: number) => {
@@ -117,12 +134,11 @@ export function OvertimeDialog({
     )
   }
 
-  const rows = records
+  const overtimes = records
     .filter((record) => record.workDate.startsWith(month))
-    .sort((a, b) => a.workDate.localeCompare(b.workDate))
-    .map((record) => ({ record, ...toOvertime(setting, record, now) }))
-  const totalMs = rows.reduce((sum, row) => sum + row.ms, 0)
-  const totalAmount = rows.reduce((sum, row) => sum + row.amount, 0)
+    .map((record) => toOvertime(setting, record, now))
+  const totalMs = overtimes.reduce((sum, { ms }) => sum + ms, 0)
+  const totalAmount = overtimes.reduce((sum, { amount }) => sum + amount, 0)
 
   return (
     <Dialog
@@ -157,48 +173,6 @@ export function OvertimeDialog({
           {isWorking ? '퇴근' : '오늘 야근 중'}
         </button>
       </div>
-      <form
-        className={styles.form}
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault()
-          submit()
-        }}
-      >
-        <label>
-          날짜
-          <input
-            type="date"
-            max={today}
-            value={workDate}
-            onChange={(event) => setWorkDate(event.target.value)}
-          />
-        </label>
-        <label>
-          실제 출근
-          <input
-            type="time"
-            value={startTime}
-            onChange={(event) => setStartTime(event.target.value)}
-          />
-        </label>
-        <label>
-          실제 퇴근
-          <input
-            type="time"
-            value={endTime}
-            onChange={(event) => setEndTime(event.target.value)}
-          />
-        </label>
-        <button type="submit" className={styles.button}>
-          기록
-        </button>
-      </form>
-      {errorMessage && (
-        <p className={styles.errorText} role="alert">
-          {errorMessage}
-        </p>
-      )}
       <div className={styles.month}>
         <button
           type="button"
@@ -219,40 +193,63 @@ export function OvertimeDialog({
           <i className="codicon codicon-chevron-right" />
         </button>
       </div>
-      <ul className={styles.records}>
-        {/* [React] map: 기록마다 한 줄씩 그린다 */}
-        {rows.map(({ record, ms, amount }) => (
-          <li key={record.workDate} className={styles.record}>
-            <span className={styles.recordTime}>
-              {toDayLabel(record.workDate)} {record.startTime}~
-              {record.endTime ??
-                (record.workDate === today ? '일하는 중' : '자정')}
-            </span>
-            <span>
-              {toDurationText(ms)} ₩{amount.toLocaleString('ko-KR')}
-            </span>
-            <button
-              type="button"
-              className={styles.linkButton}
-              onClick={() => edit(record)}
-            >
-              수정
-            </button>
-            <button
-              type="button"
-              className={styles.linkButton}
-              onClick={() => void request(() => onRemove(record.workDate))}
-            >
-              지우기
-            </button>
-          </li>
-        ))}
-      </ul>
-      <p>
-        {rows.length === 0
-          ? '이 달에는 야근 기록이 없습니다.'
-          : `합계 ${toDurationText(totalMs)} ₩${totalAmount.toLocaleString('ko-KR')}`}
-      </p>
+      <SalaryCalendar
+        setting={setting}
+        records={records}
+        month={month}
+        now={now}
+        selected={workDate}
+        onSelect={select}
+      />
+      {totalMs > 0 && (
+        <div className={styles.total}>
+          야근 합계 {toDurationText(totalMs)} ₩
+          {totalAmount.toLocaleString('ko-KR')}
+        </div>
+      )}
+      <form
+        className={styles.form}
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault()
+          submit()
+        }}
+      >
+        <strong className={styles.selectedDay}>{toDayLabel(workDate)}</strong>
+        <label>
+          실제 출근
+          <input
+            type="time"
+            value={startTime}
+            onChange={(event) =>
+              setEdited({ ...edited, startTime: event.target.value })
+            }
+          />
+        </label>
+        <label>
+          실제 퇴근
+          <input
+            type="time"
+            value={endTime}
+            onChange={(event) =>
+              setEdited({ ...edited, endTime: event.target.value })
+            }
+          />
+        </label>
+        <button type="submit" className={styles.button}>
+          기록
+        </button>
+        {selectedRecord && (
+          <button type="button" className={styles.button} onClick={remove}>
+            지우기
+          </button>
+        )}
+      </form>
+      {errorMessage && (
+        <p className={styles.errorText} role="alert">
+          {errorMessage}
+        </p>
+      )}
     </Dialog>
   )
 }
@@ -294,13 +291,9 @@ function toTodayText(
 function toRecordError(
   setting: SalarySetting,
   record: { workDate: string; startTime: string; endTime: string },
-  today: string,
 ): string | undefined {
-  if (!record.workDate || !record.startTime || !record.endTime) {
-    return '날짜와 출근 시각과 퇴근 시각을 입력해 주세요.'
-  }
-  if (record.workDate > today) {
-    return '앞으로 올 날짜는 기록할 수 없습니다.'
+  if (!record.startTime || !record.endTime) {
+    return '출근 시각과 퇴근 시각을 입력해 주세요.'
   }
   if (isDayOff(parseDate(record.workDate))) {
     return '주말과 공휴일 근무는 계산하지 않습니다.'
@@ -326,11 +319,6 @@ function toTimeText(date: Date): string {
 function toNextMinuteText(now: Date): string {
   const next = new Date(now.getTime() + MINUTE_MS)
   return next.getDate() === now.getDate() ? toTimeText(next) : '23:59'
-}
-
-function toDayLabel(workDate: string): string {
-  const date = parseDate(workDate)
-  return `${date.getMonth() + 1}/${date.getDate()} (${DAY_LABELS[date.getDay()]})`
 }
 
 function toDurationText(ms: number): string {

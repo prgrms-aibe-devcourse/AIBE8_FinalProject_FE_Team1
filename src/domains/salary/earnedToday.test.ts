@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import {
   isSalarySetting,
   isWorkRecordList,
+  toEarnedOn,
   toEarnedThisMonth,
   toEarnedToday,
   toOvertime,
@@ -75,6 +76,21 @@ test('공휴일과 대체공휴일은 주말처럼 쉬는 날이다', () => {
   assert.equal(toEarnedThisMonth(setting, christmas), 1_800_000)
   assert.equal(toEarnedToday(setting, substitute), 0)
   assert.equal(toOvertime(setting, overtime, nextDay).amount, 0)
+})
+
+test('달력에는 지난 근무일의 하루 금액과 오늘 찬 금액만 적는다', () => {
+  // given: 12월 30일(수) 13시 30분이다
+  const now = new Date(2026, 11, 30, 13, 30)
+  const earnedOn = (month: number, date: number) =>
+    toEarnedOn(setting, new Date(2026, month - 1, date), now)
+
+  // when & then
+  assert.equal(earnedOn(12, 29), 100_000)
+  assert.equal(earnedOn(12, 30), 50_000)
+  assert.equal(earnedOn(12, 31), undefined)
+  assert.equal(earnedOn(12, 25), undefined)
+  // 11월은 근무일이 21일이다
+  assert.equal(earnedOn(11, 30), Math.floor(2_200_000 / 21))
 })
 
 test('공휴일 목록에 없는 해는 주말만 뺀다', () => {
