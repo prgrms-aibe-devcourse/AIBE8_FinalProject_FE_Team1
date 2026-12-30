@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import {
   isSalarySetting,
   isWorkRecordList,
+  toEarnedThisMonth,
   toEarnedToday,
   toOvertime,
 } from './earnedToday.ts'
@@ -36,6 +37,34 @@ test('주말에는 0원이다', () => {
   // given: 12월 26일은 토요일이고 27일은 일요일이다
   assert.equal(toEarnedToday(setting, new Date(2026, 11, 26, 13, 30)), 0)
   assert.equal(toEarnedToday(setting, new Date(2026, 11, 27, 13, 30)), 0)
+})
+
+test('이번 달 금액은 지난 평일을 모두 더하고 오늘은 찬 만큼 더한다', () => {
+  // given: 12월 30일 전에 평일이 21일 있다. 1일은 화요일이다
+  assert.equal(
+    toEarnedThisMonth(setting, new Date(2026, 11, 30, 13, 30)),
+    2_150_000,
+  )
+  assert.equal(toEarnedThisMonth(setting, new Date(2026, 11, 1, 8, 0)), 0)
+})
+
+test('이번 달 금액은 주말에 늘지 않는다', () => {
+  // given: 12월 26일은 토요일이고 25일까지 평일이 19일이다
+  assert.equal(
+    toEarnedThisMonth(setting, new Date(2026, 11, 26, 0, 0)),
+    1_900_000,
+  )
+  assert.equal(
+    toEarnedThisMonth(setting, new Date(2026, 11, 27, 23, 0)),
+    1_900_000,
+  )
+})
+
+test('마지막 평일에 퇴근하면 이번 달 금액이 한 달 월급과 같다', () => {
+  assert.equal(
+    toEarnedThisMonth(setting, new Date(2026, 11, 31, 18, 0)),
+    2_300_000,
+  )
 })
 
 test('계산할 수 없는 저장 값은 쓰지 않는다', () => {
