@@ -239,7 +239,7 @@ export function IntellijWorkbench({ workbench }: IntellijWorkbenchProps) {
                     {openPanelTool === 'services' && (
                       <ServicesToolWindow
                         height={panelHeight.size}
-                        onOpenCommunity={workbench.openCommunity}
+                        onOpenCommunity={workbench.openCommunityList}
                         onHide={layout.togglePanel}
                       />
                     )}

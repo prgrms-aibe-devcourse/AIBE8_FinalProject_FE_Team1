@@ -133,7 +133,7 @@ export function Workbench({ workbench }: WorkbenchProps) {
                     }
                     containers={
                       <ContainersView
-                        onOpenCommunity={workbench.openCommunity}
+                        onOpenCommunity={workbench.openCommunityList}
                       />
                     }
                     onInitializeRepository={() =>

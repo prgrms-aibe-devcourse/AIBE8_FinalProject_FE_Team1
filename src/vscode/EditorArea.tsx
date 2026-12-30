@@ -55,6 +55,7 @@ export function EditorArea({ workbench }: EditorAreaProps) {
           <CommunityView
             memberId={workbench.member?.id}
             isAdmin={workbench.member?.role === 'ADMIN'}
+            listRequestCount={workbench.communityListRequestCount}
             onSignInRequired={() => workbench.signInFlow.open()}
             onError={workbench.notification.show}
           />

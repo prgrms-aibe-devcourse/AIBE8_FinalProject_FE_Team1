@@ -58,6 +58,8 @@ export function toChatMessage(data: string): ChatMessage {
 // 친구와 나눈 1:1 메시지 하나 (백엔드 ChatRoomMessageResponse)
 export type FriendChatMessage = {
   id: number
+  // 대화방 번호 (BE #427). 같은 상대와 대화방이 여러 개일 수 있어서 이 번호로 어느 대화의 메시지인지 안다
+  roomId: number
   // 보낸 회원 번호. 내 회원 번호와 비교해서 내가 보낸 메시지인지 안다
   senderId: number
   // 받은 회원 번호 (BE #410). 실시간으로 받은 메시지가 어느 친구와 나눈 것인지 안다
@@ -69,19 +71,21 @@ export type FriendChatMessage = {
   createdAt: string
 }
 
-// GET /api/chat/friends/{memberId}/messages (BE #393). 로그인해야 부를 수 있다.
-// 최신 메시지 50개를 오래된 순으로 받는다. 나눈 대화가 없으면 빈 목록이 온다
+// GET /api/chat/rooms/{roomId}/messages (BE #427). 로그인해야 부를 수 있다.
+// 오래된 순으로 50개씩 받는다. cursor는 getChatMessages와 같다. 내가 없는 대화방이면 실패한다
 export async function getFriendChatMessages(
-  friendId: number,
-): Promise<FriendChatMessage[]> {
+  roomId: number,
+  cursor?: string,
+): Promise<CursorResponse<FriendChatMessage>> {
   const response = await apiClient.get<CursorResponse<FriendChatMessage>>(
-    `/api/chat/friends/${friendId}/messages`,
+    `/api/chat/rooms/${roomId}/messages`,
+    { params: { cursor } },
   )
-  return response.data.items
+  return response.data
 }
 
 // POST /api/chat/friends/{memberId}/messages (BE #393). 로그인해야 부를 수 있다. 저장한 메시지를 돌려받는다.
-// 나눈 대화가 없던 친구에게도 보낼 수 있다. 친구가 아니거나 300자를 넘으면 실패한다
+// 대화방이 없던 친구에게 보내면 대화방이 생긴다. 친구가 아니거나 300자를 넘으면 실패한다
 export async function sendFriendChatMessage(
   friendId: number,
   content: string,
@@ -91,6 +95,36 @@ export async function sendFriendChatMessage(
     { content },
   )
   return response.data
+}
+
+// 내 1:1 대화방 하나 (백엔드 ChatRoomResponse)
+export type ChatRoom = {
+  roomId: number
+  // 상대의 회원 번호와 지금 닉네임. 탈퇴했으면 nickname이 null이다
+  memberId: number
+  nickname: string | null
+  unreadCount: number
+  // 지금 메시지를 보낼 수 있으면 true (BE #427). 친구를 끊었거나, 다시 친구가 되기 전의 대화방이면 false
+  active: boolean
+}
+
+// GET /api/chat/rooms (BE #419). 최근에 대화한 순서로 온다. 친구를 끊은 상대와 나눈 대화방도 온다
+export async function getChatRooms(): Promise<ChatRoom[]> {
+  const response = await apiClient.get<ChatRoom[]>('/api/chat/rooms')
+  return response.data
+}
+
+// PUT /api/chat/rooms/{roomId}/read (BE #427). messageId까지 읽은 것으로 저장한다. 상대에게는 알리지 않는다
+export async function readFriendChat(
+  roomId: number,
+  messageId: number,
+): Promise<void> {
+  await apiClient.put(`/api/chat/rooms/${roomId}/read`, { messageId })
+}
+
+// DELETE /api/chat/rooms/{roomId} (BE #427). 지난 대화가 나에게만 사라진다. 새 메시지가 오면 방이 다시 생긴다
+export async function leaveChatRoom(roomId: number): Promise<void> {
+  await apiClient.delete(`/api/chat/rooms/${roomId}`)
 }
 
 // WS /api/chat/friends/ws?token= (BE #410). 로그인해야 연결할 수 있다. 받기만 하고 보내기는 sendFriendChatMessage를 쓴다.

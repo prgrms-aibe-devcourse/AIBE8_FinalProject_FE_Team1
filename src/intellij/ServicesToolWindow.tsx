@@ -8,7 +8,7 @@ import styles from './ServicesToolWindow.module.css'
 type ServicesToolWindowProps = {
   // 창 높이(px). 위 경계선을 끈 만큼 바뀐다
   height: number
-  // community 줄을 더블 클릭하면 자유게시판 탭을 연다
+  // community 줄을 더블 클릭하면 자유게시판 탭을 열고 글 목록을 보여 준다
   onOpenCommunity: () => void
   onHide: () => void
 }

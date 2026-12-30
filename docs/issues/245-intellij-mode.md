@@ -38,8 +38,8 @@
  → 화면: 평소에는 위장 코드, ⌥X를 누르는 동안 뉴스
 
 사용자: 왼쪽 아래 Services 버튼 → community를 더블 클릭 (또는 Enter)
- → ServicesToolWindow → useWorkbench의 openCommunity
- → 화면: 자유게시판 탭이 열림     (한 번 누르면 선택만 된다. mysql, redis는 모양만 있다)
+ → ServicesToolWindow → useWorkbench의 openCommunityList
+ → 화면: 자유게시판 탭에 글 목록이 보임     (한 번 누르면 선택만 된다. mysql, redis는 모양만 있다)
 ```
 
 ## 핵심 컴포넌트·함수

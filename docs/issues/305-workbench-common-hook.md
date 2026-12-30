@@ -27,7 +27,8 @@ App
  → Workbench (workbench를 props로 받음): 화면을 배치한다
     → ExplorerView      → useExplorerView(workbench): 폴더 펼치기, 새 파일, 이름 바꾸기
     → EditorArea        → useFileEditor(workbench, 경로): 위장 코드를 보일지 기사를 보일지
-    → SecondarySideBar  → AgentChat: Codex 또는 Claude Code 대화
+    → SecondarySideBar  → useChatRooms: 1:1 대화방 목록 (탭 옆 배지)
+                        → AgentChat: Codex 또는 Claude Code 대화. 대화방 목록은 위에서 받은 것을 쓴다
 
 사용자: 왼쪽 막대의 Containers 아이콘을 누름
  → ActivityBar
@@ -86,6 +87,7 @@ unicodeHighlight: {
 - 화면 전체가 함께 쓰는 상태나 동작은 `Workbench.tsx`가 아니라 `useWorkbench.ts`에 넣고 `return`에 더한다.
 - 그 값이 필요한 컴포넌트는 `workbench`를 props로 받는다. 타입은 `WorkbenchState`다.
 - `useWorkbench()`를 다른 컴포넌트에서 또 부르지 않는다. 부를 때마다 상태가 새로 생겨서 서로 다른 값을 보게 된다.
+- `AgentChat`을 쓰는 창은 `useChatRooms`를 한 번 불러 `chatRooms`로 넘긴다. 배지와 대화 목록이 같은 값을 보고, 목록을 두 번 받지 않는다.
 - 메뉴에 새 동작을 더할 때는 `appMenus.ts`의 `AppMenuActions`에 이름을 넣고, `useWorkbench.ts`의 `menuActions`에 할 일을 적는다.
 - 설정 항목은 `settingItems.tsx`에, 마이페이지 내용은 `MyPageContent.tsx`에 더한다.
 
