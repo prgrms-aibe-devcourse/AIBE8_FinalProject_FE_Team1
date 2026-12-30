@@ -8,8 +8,8 @@ import {
 } from '../../api/chat'
 import { toErrorMessage } from '../../api/client'
 import {
-  addChatMessage,
   addOlderMessages,
+  addReceivedMessage,
   applyLatestMessages,
   isInOpenChat,
   type ChatHistory,
@@ -89,10 +89,9 @@ export function useFriendChatMessages(
 
   // [React] useCallback + []: 함수를 한 번만 만든다. 아래 useEffect가 쓰므로 그릴 때마다 바뀌면 다시 연결된다
   const addMessage = useCallback((message: FriendChatMessage) => {
-    setHistory((current = EMPTY_HISTORY) => ({
-      ...current,
-      messages: addChatMessage(current.messages, message),
-    }))
+    setHistory((current = EMPTY_HISTORY) =>
+      addReceivedMessage(current, message),
+    )
   }, [])
 
   // [React] useEffect + []: 화면이 나타난 뒤 한 번 실행된다. 대화를 바꿔도 다시 연결하지 않는다.

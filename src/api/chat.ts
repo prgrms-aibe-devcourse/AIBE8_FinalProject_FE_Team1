@@ -8,6 +8,8 @@ export type ChatMessage = {
   // 날마다 바뀌는 익명 이름
   nickname: string
   content: string
+  // true면 신고로 가려진 메시지다. content에 원래 내용 대신 안내 문구가 온다
+  hidden: boolean
   // 한국 시각이고 시간대 표시가 없다 (예: 2026-12-26T09:12:30)
   createdAt: string
 }
@@ -46,6 +48,7 @@ export async function getMyChatNickname(): Promise<string> {
 
 // WS /api/public/chat/ws (BE #369). 로그인 없이 연결한다. 받기만 하고 보내기는 sendChatMessage를 쓴다.
 // 새 메시지가 저장될 때마다 연결한 모두에게 온다. 내가 보낸 메시지도 온다
+// 메시지가 가려지거나 다시 보이게 되면 같은 id의 메시지가 또 온다 (BE #435)
 export function openChatSocket(): WebSocket {
   return new WebSocket(toSocketUrl('/api/public/chat/ws'))
 }
@@ -67,6 +70,8 @@ export type FriendChatMessage = {
   // 보낸 회원의 지금 닉네임. 탈퇴했으면 null
   nickname: string | null
   content: string
+  // true면 신고로 가려진 메시지다. content에 원래 내용 대신 안내 문구가 온다
+  hidden: boolean
   // 한국 시각이고 시간대 표시가 없다 (예: 2026-12-26T09:12:30)
   createdAt: string
 }

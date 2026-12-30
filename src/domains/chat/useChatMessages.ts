@@ -9,6 +9,7 @@ import { toErrorMessage, toErrorResponse } from '../../api/client'
 import {
   addChatMessage,
   addOlderMessages,
+  addReceivedMessage,
   applyLatestMessages,
   type ChatHistory,
 } from './chatMessageList'
@@ -58,10 +59,9 @@ export function useChatMessages(isSignedIn: boolean) {
           applyLatestMessages(current, latest),
         ),
       onMessage: (message) =>
-        setHistory((current = EMPTY_HISTORY) => ({
-          ...current,
-          messages: addChatMessage(current.messages, message),
-        })),
+        setHistory((current = EMPTY_HISTORY) =>
+          addReceivedMessage(current, message),
+        ),
       onLoadError: (error) => setErrorMessage(toErrorMessage(error)),
       onConnectionLostChange: setIsConnectionLost,
     })

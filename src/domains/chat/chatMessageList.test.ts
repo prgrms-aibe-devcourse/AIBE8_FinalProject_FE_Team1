@@ -5,6 +5,7 @@ import type { CursorResponse } from '../../api/cursorResponse'
 import {
   addChatMessage,
   addOlderMessages,
+  addReceivedMessage,
   addUnreadMessages,
   applyLatestMessages,
   isInOpenChat,
@@ -16,6 +17,7 @@ function messagesOf(...ids: number[]): ChatMessage[] {
     id,
     nickname: '졸린 자바',
     content: '안녕하세요',
+    hidden: false,
     createdAt: '2026-12-26T09:00:00',
   }))
 }
@@ -36,6 +38,49 @@ test('같은 메시지가 두 번 와도 한 번만 넣는다', () => {
   const result = addChatMessage(current, messagesOf(2)[0])
   // then
   assert.deepEqual(idsOf(result), [1, 2])
+})
+
+test('보고 있던 메시지가 가려지면 그 자리에서 바뀐다', () => {
+  // given
+  const history = { messages: messagesOf(1, 2, 3), olderCursor: undefined }
+  const hidden = { ...messagesOf(2)[0], content: '가려짐', hidden: true }
+  // when
+  const result = addReceivedMessage(history, hidden)
+  // then
+  assert.deepEqual(result.messages, [
+    history.messages[0],
+    hidden,
+    history.messages[2],
+  ])
+})
+
+test('불러오지 않은 이전 메시지가 가려져서 오면 넣지 않는다', () => {
+  // given: 이전 메시지가 더 있고 5번부터 보고 있다
+  const history = { messages: messagesOf(5, 6), olderCursor: '5' }
+  // when
+  const result = addReceivedMessage(history, messagesOf(2)[0])
+  // then
+  assert.deepEqual(idsOf(result.messages), [5, 6])
+})
+
+test('끊긴 동안 가려진 메시지는 다시 받은 최신 메시지로 바뀐다', () => {
+  // given
+  const history = { messages: messagesOf(1, 2), olderCursor: undefined }
+  const latest = pageOf([1, 2], false)
+  latest.items[0].hidden = true
+  // when
+  const result = applyLatestMessages(history, latest)
+  // then
+  assert.equal(result.messages[0].hidden, true)
+})
+
+test('본 메시지가 가려져서 또 와도 안 읽은 메시지로 세지 않는다', () => {
+  // given
+  const unread = { seenId: 3, messages: messagesOf(4) }
+  // when
+  const result = addUnreadMessages(unread, messagesOf(2, 4))
+  // then
+  assert.deepEqual(idsOf(result.messages), [4])
 })
 
 test('늦게 도착한 앞 메시지는 제자리에 넣는다', () => {

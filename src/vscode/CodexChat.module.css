@@ -72,6 +72,12 @@
   text-align: right;
 }
 
+/* 신고로 가려진 메시지 */
+.hidden {
+  color: var(--vscode-descriptionForeground);
+  font-style: italic;
+}
+
 /* inline-block: 자리가 모자라면 이름이 중간에서 잘리지 않고 통째로 다음 줄로 넘어간다 */
 .sender {
   display: inline-block;

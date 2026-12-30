@@ -344,7 +344,7 @@ type MessageLineProps = {
 function MessageLine({ message, previous }: MessageLineProps) {
   const timeLine = toTimeLine(message, previous)
   return (
-    <li>
+    <li className={message.hidden ? styles.hidden : undefined}>
       {/* [React] 조건 && <태그>: 시각이 있을 때만 그린다 */}
       {timeLine !== undefined && (
         <span className={styles.time}>{timeLine}</span>

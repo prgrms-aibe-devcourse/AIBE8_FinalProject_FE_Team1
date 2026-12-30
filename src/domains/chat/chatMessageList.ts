@@ -11,7 +11,8 @@ export type ChatHistory<T> = {
 }
 
 // 메시지 하나를 목록에 넣는다. messages는 오래된 순서다.
-// 내가 보낸 메시지는 보내기 응답과 실시간 받기로 두 번 오므로 id가 같으면 넣지 않는다.
+// 내가 보낸 메시지는 보내기 응답과 실시간 받기로 두 번 오고, 가려진 메시지는 같은 id로 또 온다 (#335).
+// 그래서 id가 같으면 나중에 받은 것으로 바꾼다.
 // 거의 동시에 보낸 메시지는 뒤바뀌어 도착할 수 있어서 id 순서로 맞춘다.
 // T는 넘겨준 메시지의 타입이다. 익명 전체 채팅과 1:1 채팅의 메시지는 모양이 달라서 id만 있으면 받는다
 export function addChatMessage<T extends { id: number }>(
@@ -19,9 +20,24 @@ export function addChatMessage<T extends { id: number }>(
   added: T,
 ): T[] {
   if (messages.some((message) => message.id === added.id)) {
-    return messages
+    return messages.map((message) =>
+      message.id === added.id ? added : message,
+    )
   }
   return [...messages, added].sort((a, b) => a.id - b.id)
+}
+
+// 실시간으로 받은 메시지를 목록에 넣는다 (#335).
+// 아직 불러오지 않은 이전 메시지가 가려져서 온 것이면 버린다. 넣으면 그 사이의 메시지가 빠져 보인다
+export function addReceivedMessage<T extends { id: number }>(
+  history: ChatHistory<T>,
+  received: T,
+): ChatHistory<T> {
+  const firstId = history.messages[0]?.id
+  if (history.olderCursor !== undefined && received.id < firstId) {
+    return history
+  }
+  return { ...history, messages: addChatMessage(history.messages, received) }
 }
 
 // 실시간으로 받은 메시지가 지금 보고 있는 대화의 것인지 (#332).
