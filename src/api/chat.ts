@@ -1,5 +1,6 @@
 import { apiClient, reissueAccessToken } from './client'
 import type { CursorResponse } from './cursorResponse'
+import type { Sanction } from './report'
 import { toSocketUrl } from './socketUrl'
 
 // 익명 전체 채팅 메시지 하나 (백엔드 ChatMessageResponse). 보낸 회원 번호는 응답에 없다
@@ -130,6 +131,12 @@ export async function readFriendChat(
 // DELETE /api/chat/rooms/{roomId} (BE #427). 지난 대화가 나에게만 사라진다. 새 메시지가 오면 방이 다시 생긴다
 export async function leaveChatRoom(roomId: number): Promise<void> {
   await apiClient.delete(`/api/chat/rooms/${roomId}`)
+}
+
+// GET /api/chat/sanctions/me (BE #436). 자유게시판의 제재와 따로 센다. 전체 채팅과 1:1 채팅에 함께 적용된다
+export async function getMyChatSanction(): Promise<Sanction> {
+  const response = await apiClient.get<Sanction>('/api/chat/sanctions/me')
+  return response.data
 }
 
 // WS /api/chat/friends/ws?token= (BE #410). 로그인해야 연결할 수 있다. 받기만 하고 보내기는 sendFriendChatMessage를 쓴다.

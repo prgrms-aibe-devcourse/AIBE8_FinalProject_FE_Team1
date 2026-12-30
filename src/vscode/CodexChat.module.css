@@ -194,6 +194,12 @@
   background: var(--vscode-input-background);
 }
 
+.composer .notice {
+  margin: 0 0 8px;
+  color: var(--vscode-descriptionForeground);
+  font-size: 12px;
+}
+
 .composer .sendError {
   margin: 0 0 8px;
   color: var(--vscode-errorForeground);

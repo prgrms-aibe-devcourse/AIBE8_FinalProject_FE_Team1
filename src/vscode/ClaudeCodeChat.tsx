@@ -22,6 +22,7 @@ import {
 import { toDateLine, toTimeLine } from '../domains/chat/friendChatLines'
 import type { ChatRooms } from '../domains/chat/useChatRooms'
 import { useFriendChatMessages } from '../domains/chat/useFriendChatMessages'
+import { useChatSanction } from '../domains/chat/useChatSanction'
 import { useFriendDrafts } from '../domains/chat/useFriendDrafts'
 import { useFriends } from '../domains/friend/useFriends'
 import { ChatDateLine } from './ChatDateLine'
@@ -69,6 +70,8 @@ export function ClaudeCodeChat({
 type ComposerProps = {
   // true면 쓰거나 보낼 수 없다. 로그인하지 않았거나 친구를 고르지 않았거나 대화를 아직 못 받았을 때다
   isLocked: boolean
+  // 채팅 경고나 금지 안내. 없으면 undefined
+  notice?: string
   // 고른 대화에 보낼 수 없는 이유. 입력창 위에 적는다. 보낼 수 있으면 undefined
   lockedReason?: string
   // 쓰던 글과 보내는 상태. 넘기지 않으면 빈 입력창이다
@@ -83,6 +86,7 @@ type ComposerProps = {
 // 아래 줄의 나머지 아이콘은 실제 Claude Code 창의 모양만 흉내 낸 것이라 화면 낭독기에서는 숨긴다
 function Composer({
   isLocked,
+  notice,
   lockedReason,
   draft = getDraft({}, undefined),
   onChange,
@@ -97,6 +101,11 @@ function Composer({
   return (
     // [React] onSubmit: 입력창에서 Enter를 누르거나 type="submit" 버튼을 누르면 실행된다
     <form className={styles.composer} onSubmit={handleSubmit}>
+      {notice !== undefined && (
+        <p role="alert" className={styles.lockedReason}>
+          {notice}
+        </p>
+      )}
       {lockedReason !== undefined ? (
         <p role="alert" className={styles.lockedReason}>
           {lockedReason}
@@ -201,6 +210,16 @@ function FriendChat({ memberId, chatRooms }: FriendChatProps) {
     loadOlderMessages,
     sendMessage,
   } = useFriendChatMessages(friend?.memberId, friend?.roomId, reloadRooms)
+  const {
+    message: sanctionMessage,
+    isSuspended,
+    checkSuspension,
+  } = useChatSanction(
+    true,
+    messages?.filter(
+      (message) => message.hidden && message.senderId === memberId,
+    ).length ?? 0,
+  )
   // 마이페이지에서 친구를 추가하거나 끊었을 수 있어서 목록을 볼 때마다 다시 받는다
   const reloadList = () => {
     void reload()
@@ -219,6 +238,7 @@ function FriendChat({ memberId, chatRooms }: FriendChatProps) {
           : selected,
       )
     } catch (error) {
+      checkSuspension(error)
       reloadList()
       throw error
     }
@@ -373,7 +393,10 @@ function FriendChat({ memberId, chatRooms }: FriendChatProps) {
       )}
       <Composer
         // 친구를 고르지 않았거나 대화를 아직 못 받았으면 undefined다
-        isLocked={messages === undefined || isUnfriended || isPastRoom}
+        isLocked={
+          messages === undefined || isUnfriended || isPastRoom || isSuspended
+        }
+        notice={sanctionMessage}
         lockedReason={
           isUnfriended
             ? '친구가 아니어서 보낼 수 없습니다'
