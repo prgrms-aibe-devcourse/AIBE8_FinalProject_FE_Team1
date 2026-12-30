@@ -340,6 +340,33 @@
   white-space: nowrap;
 }
 
+/* 입력창 위에 뜨는 새 메시지 버튼. 높이가 0이라 버튼이 생겨도 대화가 밀리지 않는다 */
+.newMessage {
+  position: relative;
+  height: 0;
+}
+
+.newMessage button {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  border: none;
+  border-radius: 14px;
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+  font: inherit;
+  cursor: pointer;
+  transform: translateX(-50%);
+}
+
+.newMessage button:hover {
+  background: var(--vscode-button-hoverBackground);
+}
+
 .composer {
   flex-shrink: 0;
   margin: 8px;
