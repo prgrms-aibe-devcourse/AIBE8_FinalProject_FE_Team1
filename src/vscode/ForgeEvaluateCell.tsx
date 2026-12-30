@@ -82,7 +82,7 @@ export function ForgeEvaluateCell({ forge }: ForgeEvaluateCellProps) {
         <span className={styles.bad}>
           ValueError: no default checkpoint{'   '}
           <span className={styles.note}>
-            # 무기를 만들거나 Set as default를 누르세요
+            # 무기를 만들거나 표의 default에서 *를 누르세요
           </span>
         </span>
       ) : (
