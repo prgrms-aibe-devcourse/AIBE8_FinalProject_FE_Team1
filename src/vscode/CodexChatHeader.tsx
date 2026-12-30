@@ -14,7 +14,7 @@ type OpenMenu = {
 // 메뉴와 버튼 사이의 간격(px)
 const MENU_GAP = 4
 
-// 점 세 개 메뉴. 실제 Codex 창의 모양만 있어서 onSelect가 없다. 누르면 메뉴만 닫힌다
+// 점 세 개 메뉴. 실제 Codex 창의 모양만 있어서 onSelect가 없고, 누를 수 없다
 const MORE_MENU_ITEMS: ContextMenuItem[] = [
   { label: 'Rename' },
   'separator',

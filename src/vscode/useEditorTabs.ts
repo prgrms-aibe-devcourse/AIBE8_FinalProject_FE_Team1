@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { EMPTY_TAB_HISTORY, findHistoryIndex, visitTab } from './tabHistory'
 import { isInside } from './useExplorerTree'
 import { EASY_README_PATH, README_PATH } from './workspaceFiles'
 import { isGamePage, type GamePage } from '../domains/game/games'
@@ -62,6 +63,30 @@ export function useEditorTabs() {
   const [activeTabId, setActiveTabId] = useState<string | undefined>(
     WELCOME_TAB_ID,
   )
+
+  // 보았던 탭의 순서 (뒤로·앞으로)
+  const [history, setHistory] = useState(EMPTY_TAB_HISTORY)
+
+  // 보고 있는 탭이 바뀌었으면 기록한다. 탭을 여는 곳이 여러 군데(탐색기·메뉴·탭 닫기)라 바뀐 결과를 한 곳에서 본다.
+  // [React] 그리는 중에 set 함수를 부르면 React가 새 값으로 곧바로 다시 그린다. 값이 같아지면 멈춘다
+  if (
+    activeTabId !== undefined &&
+    history.tabIds[history.index] !== activeTabId
+  ) {
+    setHistory(visitTab(history, activeTabId))
+  }
+
+  // 뒤로(-1)·앞으로(1) 갈 함수. 갈 곳이 없으면 undefined라서 버튼을 끈다
+  const toHistoryMove = (step: -1 | 1): (() => void) | undefined => {
+    const index = findHistoryIndex(history, openTabIds, activeTabId, step)
+    if (index === undefined) {
+      return undefined
+    }
+    return () => {
+      setHistory({ ...history, index })
+      setActiveTabId(history.tabIds[index])
+    }
+  }
 
   const openTab = (tabId: string) => {
     if (!openTabIds.includes(tabId)) {
@@ -130,5 +155,7 @@ export function useEditorTabs() {
     renameTabsOf,
     replaceTabs,
     selectTab: setActiveTabId,
+    goBack: toHistoryMove(-1),
+    goForward: toHistoryMove(1),
   }
 }
