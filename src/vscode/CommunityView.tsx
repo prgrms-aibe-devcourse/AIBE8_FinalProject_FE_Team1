@@ -40,6 +40,8 @@ type CommunityViewProps = {
   memberId: number | undefined
   // 관리자면 공지 고정과 다른 회원의 글·댓글 지우기, 신고 목록 버튼이 보인다
   isAdmin: boolean
+  // Containers의 community를 누른 횟수. 늘어나면 보던 글을 닫고 글 목록을 보여 준다
+  listRequestCount: number
   // 로그인해야 하는 버튼을 누르면 로그인 선택창을 연다
   onSignInRequired: () => void
   // 실패한 이유를 오른쪽 아래 알림 창에 띄운다
@@ -51,6 +53,7 @@ type CommunityViewProps = {
 export function CommunityView({
   memberId,
   isAdmin,
+  listRequestCount,
   onSignInRequired,
   onError,
 }: CommunityViewProps) {
@@ -63,6 +66,9 @@ export function CommunityView({
   // 열어 본 글의 최신 내용 (글 번호 → 글). 목록으로 돌아왔을 때 목록을 다시 받지 않고도 바뀐 제목과 숫자를 보여 준다
   const [viewedPosts, setViewedPosts] = useState<Record<number, Post>>({})
 
+  // 앞서 처리한 listRequestCount. 값이 달라졌으면 community를 새로 누른 것이다
+  const [previousListRequestCount, setPreviousListRequestCount] =
+    useState(listRequestCount)
   // 내 제재 상태. 다른 화면으로 갈 때마다 다시 받아서, 그사이 받은 제재나 풀린 정지를 반영한다
   const sanction = useMySanction(memberId, `${toPath(page)}/${postReloadCount}`)
   const sanctionMessage = sanction && toSanctionMessage(sanction)
@@ -73,6 +79,14 @@ export function CommunityView({
   const reloadList = () => {
     setViewedPosts({})
     setListReloadCount((count) => count + 1)
+  }
+
+  // 글을 쓰거나 고치는 중에는 쓰던 글이 지워지지 않게 그대로 둔다
+  if (previousListRequestCount !== listRequestCount) {
+    setPreviousListRequestCount(listRequestCount)
+    if (page.kind === 'post' || page.kind === 'reports') {
+      openList()
+    }
   }
 
   // 고치던 중이면 그 글로, 아니면 목록으로 돌아간다
