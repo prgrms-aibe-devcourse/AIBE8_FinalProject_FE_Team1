@@ -108,6 +108,7 @@ export function SettingsDialog({ workbench, openModal }: SettingsDialogProps) {
                 member={member}
                 section={openModal.section}
                 onNicknameChange={auth.changeNickname}
+                onPasswordChange={workbench.changePassword}
                 onWithdraw={auth.withdraw}
               />
             )}

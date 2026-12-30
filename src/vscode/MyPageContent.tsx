@@ -3,6 +3,7 @@ import { toErrorMessage, toErrorResponse } from '../api/client'
 import { SIGN_IN_METHOD_LABELS, type Member } from '../api/member'
 import { FriendsSection } from './FriendsSection'
 import type { MyPageSection } from './myPageSections'
+import { PasswordChangeDialog } from './PasswordChangeDialog'
 import { WithdrawDialog } from './WithdrawDialog'
 import styles from './SettingsPage.module.css'
 
@@ -16,6 +17,12 @@ type MyPageContentProps = {
   section: MyPageSection
   // 닉네임 바꾸기. 실패하면 에러를 던진다 (예: 일주일 안에 또 바꿈, 중복)
   onNicknameChange: (nickname: string) => Promise<void>
+  // 비밀번호 바꾸기. 성공하면 로그아웃되고 마이페이지가 닫힌다. 실패하면 에러를 던진다
+  onPasswordChange: (
+    email: string,
+    currentPassword: string,
+    newPassword: string,
+  ) => Promise<void>
   // 회원 탈퇴. 실패하면 에러를 던진다 (예: 비밀번호가 틀림). 구글 회원은 password 없이 부른다
   onWithdraw: (password?: string) => Promise<void>
 }
@@ -25,8 +32,11 @@ export function MyPageContent({
   member,
   section,
   onNicknameChange,
+  onPasswordChange,
   onWithdraw,
 }: MyPageContentProps) {
+  // 비밀번호 변경 창이 열려 있는지 (Change Password를 누르면 true)
+  const [isPasswordDialogOpen, setIsPasswordDialogOpen] = useState(false)
   // 회원 탈퇴 확인 창이 열려 있는지 (Delete Account를 누르면 true)
   const [isWithdrawDialogOpen, setIsWithdrawDialogOpen] = useState(false)
 
@@ -76,6 +86,25 @@ export function MyPageContent({
         {section === 'Friends' && (
           <FriendsSection myFriendCode={member.friendCode} />
         )}
+        {/* 구글 회원은 비밀번호가 없으므로 이메일 회원에게만 비밀번호 변경 항목을 그린다 */}
+        {section === 'Account' && member.signInMethod === 'EMAIL' && (
+          <div className={styles.item}>
+            <h3 className={styles.title}>
+              <span className={styles.section}>Account: </span>
+              Change Password
+            </h3>
+            <p className={styles.description}>
+              비밀번호 변경. 바꾸면 모든 기기에서 로그아웃됩니다.
+            </p>
+            <button
+              type="button"
+              className={styles.button}
+              onClick={() => setIsPasswordDialogOpen(true)}
+            >
+              Change Password
+            </button>
+          </div>
+        )}
         {/* 고른 목차가 Account일 때만 회원 탈퇴 항목을 그린다 */}
         {section === 'Account' && (
           <div className={styles.item}>
@@ -96,6 +125,15 @@ export function MyPageContent({
           </div>
         )}
       </div>
+      {/* [React] 비밀번호 변경 창이 열려 있을 때만 그린다. 성공하면 마이페이지와 함께 사라진다 */}
+      {isPasswordDialogOpen && (
+        <PasswordChangeDialog
+          onPasswordChange={(currentPassword, newPassword) =>
+            onPasswordChange(member.email, currentPassword, newPassword)
+          }
+          onClose={() => setIsPasswordDialogOpen(false)}
+        />
+      )}
       {/* [React] 확인 창이 열려 있을 때만 그린다. 탈퇴에 성공하면 비로그인 상태가 되어
           이 컴포넌트를 그리던 쪽이 '로그인하면...' 안내로 바꾼다 */}
       {isWithdrawDialogOpen && (

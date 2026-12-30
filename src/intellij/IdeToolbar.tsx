@@ -1,6 +1,7 @@
-import { createAppMenuActions, createAppMenus } from '../vscode/appMenus'
+import { createAppMenus } from '../vscode/appMenus'
 import type { ContextMenuItem } from '../vscode/ContextMenu'
 import { MacWindowButtons } from '../vscode/MacWindowButtons'
+import { NOT_READY_LABEL } from '../vscode/notReady'
 import { useShortcutFormatter } from '../vscode/usePlatform'
 import type { WorkbenchState } from '../vscode/useWorkbench'
 import { WORKSPACE_NAME } from '../vscode/workspaceFiles'
@@ -34,10 +35,9 @@ export function IdeToolbar({
   // 단축키를 지금 OS 모양(⌘, / Ctrl+,)으로 바꿔 주는 함수
   const shortcut = useShortcutFormatter()
   // VSCode 화면의 File~Help 메뉴와 같은 목록. 메뉴 이름마다 하위 메뉴로 넣는다
-  const mainMenuItems = createAppMenus(
-    createAppMenuActions(workbench),
-    shortcut,
-  ).map((menu) => ({ label: menu.name, submenu: menu.items }))
+  const mainMenuItems = createAppMenus(workbench.menuActions, shortcut).map(
+    (menu) => ({ label: menu.name, submenu: menu.items }),
+  )
   return (
     <header className={styles.toolbar}>
       {/* [React] 설정의 Title Bar Style이 mac일 때만 맥 창 버튼(빨강, 노랑, 초록 점)을 그린다. 보이기만 하는 그림이다 */}
@@ -50,14 +50,24 @@ export function IdeToolbar({
         items={mainMenuItems}
         align="left"
       />
-      <button type="button" className={styles.widget}>
+      <button
+        type="button"
+        className={styles.widget}
+        title={NOT_READY_LABEL}
+        disabled
+      >
         <span className={styles.projectBadge} aria-hidden="true">
           {WORKSPACE_NAME[0].toUpperCase()}
         </span>
         {WORKSPACE_NAME}
         <IdeIcon name="chevronDown" />
       </button>
-      <button type="button" className={styles.widget}>
+      <button
+        type="button"
+        className={styles.widget}
+        title={NOT_READY_LABEL}
+        disabled
+      >
         <IdeIcon name="vcs" />
         main
         <IdeIcon name="chevronDown" />
@@ -65,7 +75,12 @@ export function IdeToolbar({
 
       <div className={styles.spacer} />
 
-      <button type="button" className={styles.widget}>
+      <button
+        type="button"
+        className={styles.widget}
+        title={NOT_READY_LABEL}
+        disabled
+      >
         <FileKindIcon kind={runConfiguration.kind} />
         {runConfiguration.name}
         <IdeIcon name="chevronDown" />
@@ -135,7 +150,7 @@ type ToolbarButtonProps = {
   label: string
   // 재시작과 정지 버튼에만 배경색을 넣으려고 넘긴다
   className?: string
-  // 없으면 눌러도 아무 일도 일어나지 않는다
+  // 없으면 모양만 있는 버튼이라 누를 수 없고, 이름 뒤에 '개발 중'이 붙는다
   onClick?: () => void
 }
 
@@ -145,12 +160,14 @@ function ToolbarButton({
   className = '',
   onClick,
 }: ToolbarButtonProps) {
+  const title = onClick ? label : `${label} (${NOT_READY_LABEL})`
   return (
     <button
       type="button"
       className={`${styles.iconButton} ${className}`}
-      title={label}
-      aria-label={label}
+      title={title}
+      aria-label={title}
+      disabled={!onClick}
       onClick={onClick}
     >
       <IdeIcon name={icon} />

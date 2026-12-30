@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import {
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type Ref,
+} from 'react'
 import Editor, { loader, type OnMount } from '@monaco-editor/react'
 import { shikiToMonaco } from '@shikijs/monaco'
 import * as monaco from 'monaco-editor'
@@ -117,6 +123,8 @@ type NewsEditorProps = {
   gutterSize?: EditorGutterSize
   // 안 넘기면 아무것도 그리지 않는다
   gutterIcons?: EditorGutterIcon[]
+  // 메뉴가 쓸 손잡이를 넣을 곳. 에디터가 준비되기 전에는 undefined
+  handleRef?: Ref<EditorHandle | undefined>
 }
 
 // 마지막 줄에서 이 줄 수 안쪽이 화면에 보이면 "끝에 닿았다"고 본다. 딱 끝에 닿기 전에 미리 불러오기 위해서다
@@ -331,6 +339,13 @@ const EDITOR_OPTIONS: monaco.editor.IStandaloneEditorConstructionOptions = {
   },
 }
 
+// 메뉴(Edit·Selection·Go)가 에디터에 일을 시키는 손잡이
+export type EditorHandle = {
+  // Monaco 명령을 이름으로 실행한다. 예) 'undo', 'actions.find'
+  runCommand: (commandId: string) => void
+  save: () => void
+}
+
 // Monaco Editor는 이 컴포넌트와 editorModels.ts에서만 쓴다 (CLEAN_CODE.md 6. 외부 코드와의 경계)
 export function NewsEditor({
   path,
@@ -352,6 +367,7 @@ export function NewsEditor({
   lineHeight = Math.round(fontSize * 1.5),
   gutterSize,
   gutterIcons,
+  handleRef,
 }: NewsEditorProps) {
   const isEditorReady = useEditorReady()
   // Monaco 이벤트는 처음 띄울 때 한 번만 등록하므로, 탭을 바꿔도 지금 경로와 콜백을 쓰도록 ref에 둔다
@@ -380,6 +396,24 @@ export function NewsEditor({
     useRef<monaco.editor.IEditorDecorationsCollection>(undefined)
   // 다른 탭을 보고 돌아왔을 때 같은 검색 결과로 다시 이동하지 않게 한다
   const handledRequestIdRef = useRef<number>(undefined)
+  // [React] useImperativeHandle: 부모가 handleRef로 에디터에 직접 일을 시킬 수 있게 손잡이를 넣어 준다.
+  // 에디터가 화면에서 사라지면 React가 handleRef를 비운다
+  useImperativeHandle(
+    handleRef,
+    () =>
+      editor && {
+        runCommand: (commandId) => {
+          // 메뉴를 누르느라 빠져나간 포커스를 되돌려야 명령이 에디터에 먹는다
+          editor.focus()
+          editor.trigger('menu', commandId, null)
+        },
+        save: () => {
+          const latest = latestRef.current
+          latest.onSave(latest.path, editor.getValue())
+        },
+      },
+    [editor],
+  )
   // [React] useState: 마우스가 올라가 있는 점 자리의 줄 번호. 이 줄에 흐린 점을 찍는다 (누를 수 있는 줄일 때만)
   const [hoveredLineNumber, setHoveredLineNumber] = useState<number>()
   // 지금 에디터에 찍혀 있는 점들. 다시 찍기 전에 지운다

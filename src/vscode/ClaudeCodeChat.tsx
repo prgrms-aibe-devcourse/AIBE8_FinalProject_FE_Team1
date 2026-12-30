@@ -6,6 +6,7 @@ import {
   useState,
   type FormEvent,
   type MouseEvent,
+  type RefObject,
 } from 'react'
 import type { FriendChatMessage } from '../api/chat'
 import type { Friend } from '../api/friend'
@@ -21,6 +22,7 @@ import { useFriends } from '../domains/friend/useFriends'
 import { ChatDateLine } from './ChatDateLine'
 import { IconButton } from './IconButton'
 import { ClaudeCodeIcon } from './icons/ClaudeCodeIcon'
+import { isAtBottom } from './isAtBottom'
 import styles from './ClaudeCodeChat.module.css'
 
 type ClaudeCodeChatProps = {
@@ -155,6 +157,8 @@ function FriendChat({ memberId }: FriendChatProps) {
     friend?.memberId,
     sendMessage,
   )
+  // [React] useRef: 대화의 맨 아래를 보고 있으면 true. 스크롤할 때마다 바뀌는데 화면에 그리는 값이 아니라서 state 대신 ref에 둔다
+  const isAtBottomRef = useRef(true)
 
   // [React] useEffect + [isListOpen]: 목록이 열리면 실행된다.
   // 목록 밖을 누르거나 Esc를 누르면 닫도록 브라우저 이벤트를 등록한다
@@ -186,6 +190,14 @@ function FriendChat({ memberId }: FriendChatProps) {
   const handleSelect = (selected: Friend) => {
     setFriend(selected)
     setIsListOpen(false)
+  }
+
+  const handleSend = async () => {
+    // 위로 올려 둔 채 보내도 내가 보낸 메시지가 보이게 맨 아래로 내린다. 빈 글은 보내지 않으므로 그대로 둔다
+    if (canSend(draft)) {
+      isAtBottomRef.current = true
+    }
+    await send()
   }
 
   return (
@@ -233,6 +245,7 @@ function FriendChat({ memberId }: FriendChatProps) {
           memberId={memberId}
           messages={messages}
           errorMessage={errorMessage}
+          isAtBottomRef={isAtBottomRef}
         />
       )}
       <Composer
@@ -240,7 +253,7 @@ function FriendChat({ memberId }: FriendChatProps) {
         isLocked={messages === undefined}
         draft={draft}
         onChange={changeContent}
-        onSend={send}
+        onSend={handleSend}
       />
     </>
   )
@@ -321,28 +334,49 @@ function FriendList({ selectedId, onSelect }: FriendListProps) {
   )
 }
 
-type ConversationProps = {
+type MessageListProps = {
   memberId: number
   // useFriendChatMessages가 준 값. 받는 중이면 undefined
   messages: FriendChatMessage[] | undefined
   errorMessage: string | undefined
 }
 
+type ConversationProps = MessageListProps & {
+  // 맨 아래를 보고 있으면 true. 스크롤하면 바뀐다
+  isAtBottomRef: RefObject<boolean>
+}
+
 // 고른 친구와 나눈 대화. 메시지를 오래된 순으로 보여 준다
-function Conversation({ memberId, messages, errorMessage }: ConversationProps) {
+function Conversation({
+  memberId,
+  messages,
+  errorMessage,
+  isAtBottomRef,
+}: ConversationProps) {
   // [React] useRef: 화면의 요소를 직접 가리킨다. 여기서는 스크롤되는 메시지 영역이다
   const messagesRef = useRef<HTMLDivElement>(null)
 
-  // [React] useLayoutEffect: 메시지를 화면에 넣은 직후, 눈에 보이기 전에 실행된다. 가장 새 메시지가 보이게 맨 아래로 내린다
+  // [React] useLayoutEffect: 메시지를 화면에 넣은 직후, 눈에 보이기 전에 실행된다.
+  // 맨 아래를 보고 있을 때만 새 메시지까지 내린다. 위로 올려 지난 메시지를 읽는 중이면 그대로 둔다
   useLayoutEffect(() => {
+    // 친구를 고르면 대화를 받는 동안 undefined다. 새로 연 대화는 늘 맨 아래의 최신 메시지부터 보여 준다
+    if (messages === undefined) {
+      isAtBottomRef.current = true
+    }
     const element = messagesRef.current
-    if (element !== null) {
+    if (element !== null && isAtBottomRef.current) {
       element.scrollTop = element.scrollHeight
     }
-  }, [messages])
+  }, [messages, isAtBottomRef])
+
+  const handleScroll = () => {
+    if (messagesRef.current !== null) {
+      isAtBottomRef.current = isAtBottom(messagesRef.current)
+    }
+  }
 
   return (
-    <div ref={messagesRef} className={styles.messages}>
+    <div ref={messagesRef} className={styles.messages} onScroll={handleScroll}>
       <MessageList
         memberId={memberId}
         messages={messages}
@@ -353,7 +387,7 @@ function Conversation({ memberId, messages, errorMessage }: ConversationProps) {
 }
 
 // 실패 문구, 받는 중 표시, 빈 대화 안내, 메시지 가운데 하나를 그린다
-function MessageList({ memberId, messages, errorMessage }: ConversationProps) {
+function MessageList({ memberId, messages, errorMessage }: MessageListProps) {
   if (errorMessage !== undefined) {
     return (
       <div className={styles.empty}>

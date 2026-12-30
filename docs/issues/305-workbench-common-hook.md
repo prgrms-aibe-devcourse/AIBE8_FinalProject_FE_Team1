@@ -10,7 +10,7 @@
 
 | 종류 | 내용 |
 | --- | --- |
-| 새 훅 | `useWorkbench`: 열린 탭, 뉴스, 구독, 로그인, 설정, 모달, 알림의 상태와 동작 |
+| 새 훅 | `useWorkbench`: 열린 탭, 뉴스, 구독, 로그인, 설정, 모달, 알림, 메뉴의 상태와 동작 |
 | 새 훅 | `useExplorerView`(파일 트리), `useFileEditor`(파일 탭에 보일 내용과 구독 점), `useNewsSearch`(뉴스 검색), `useQuickInputStep`(로그인 입력 단계) |
 | 새 컴포넌트 | `MyPageContent`, `SettingItemList`, `AgentChat`, `FilePopovers`, `NameInput`, `FontSizeInput`, `HighlightedText`: 큰 컴포넌트에서 떼어 낸 조각 |
 | 새 목록 | `settingItems`, `myPageSections`, `agentTabs`, `gameLogos`, `accountMenu`: 메뉴와 설정 항목 |
@@ -49,6 +49,15 @@ function App() {
 }
 ```
 
+### `menuActions` (`useWorkbench`가 돌려주는 값)
+
+- 하는 일: File부터 Help까지 메뉴 항목을 눌렀을 때 할 일을 모은 객체. `TitleBar`가 받아 메뉴에 연결한다.
+- 왜: `File → Save`처럼 에디터, 터미널, 탐색기에 일을 시키는 메뉴가 있다. 세 컴포넌트가 화면에 나타나면 `editorHandleRef`, `panelHandleRef`, `explorerHandleRef`에 손잡이(부를 수 있는 함수 묶음)를 넣어 두고, 메뉴는 그 손잡이를 부른다.
+
+```ts
+onSave: () => runInEditor((editor) => editor.save()),
+```
+
 ### `useFileEditor(workbench, path)`
 
 - 하는 일: 파일 탭 하나에 보일 내용, 읽기 전용인지, 구독 점, 기사 창을 정한다.
@@ -77,10 +86,12 @@ unicodeHighlight: {
 - 화면 전체가 함께 쓰는 상태나 동작은 `Workbench.tsx`가 아니라 `useWorkbench.ts`에 넣고 `return`에 더한다.
 - 그 값이 필요한 컴포넌트는 `workbench`를 props로 받는다. 타입은 `WorkbenchState`다.
 - `useWorkbench()`를 다른 컴포넌트에서 또 부르지 않는다. 부를 때마다 상태가 새로 생겨서 서로 다른 값을 보게 된다.
+- 메뉴에 새 동작을 더할 때는 `appMenus.ts`의 `AppMenuActions`에 이름을 넣고, `useWorkbench.ts`의 `menuActions`에 할 일을 적는다.
 - 설정 항목은 `settingItems.tsx`에, 마이페이지 내용은 `MyPageContent.tsx`에 더한다.
 
 ## 헷갈리기 쉬운 것
 
+- `useImperativeHandle`: 부모가 자식 컴포넌트의 함수를 부를 수 있게 ref에 넣어 주는 React 훅. `ExplorerView`가 `startNewFile`을 넣어 준다.
 - `type WorkbenchState = ReturnType<typeof useWorkbench>`: 훅이 돌려주는 값의 모양을 그대로 타입으로 쓴다. 훅의 `return`에 값을 더하면 타입도 따라 바뀐다.
 
 ## 한계·다음 이슈

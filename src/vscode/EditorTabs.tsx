@@ -1,3 +1,5 @@
+import { useState, type MouseEvent } from 'react'
+import { ContextMenu } from './ContextMenu'
 import { ClaudeCodeIcon } from './icons/ClaudeCodeIcon'
 import { CodexIcon } from './icons/CodexIcon'
 import { IconButton } from './IconButton'
@@ -6,7 +8,6 @@ import { getNodeName } from './useExplorerTree'
 import type { AgentTab } from './agentTabs'
 import { GAMES } from '../domains/game/games'
 import { toWebTab } from './useEditorTabs'
-import { useShortcutFormatter } from './usePlatform'
 import { findWelcomeGuide } from './welcomeGuide'
 import styles from './EditorTabs.module.css'
 
@@ -16,6 +17,8 @@ type EditorTabsProps = {
   dirtyPaths: Set<string>
   onSelectTab: (tabId: string) => void
   onCloseTab: (tabId: string) => void
+  onCloseOtherTabs: () => void
+  onCloseAllTabs: () => void
   onRun: () => void
   onOpenAgent: (tab: AgentTab) => void
 }
@@ -26,11 +29,21 @@ export function EditorTabs({
   dirtyPaths,
   onSelectTab,
   onCloseTab,
+  onCloseOtherTabs,
+  onCloseAllTabs,
   onRun,
   onOpenAgent,
 }: EditorTabsProps) {
-  // 단축키를 지금 OS 모양(⌘\ / Ctrl+\)으로 바꿔 주는 함수
-  const shortcut = useShortcutFormatter()
+  // [React] useState: 점 세 개 메뉴를 띄울 위치. undefined면 닫혀 있다
+  const [menuPosition, setMenuPosition] = useState<{ x: number; y: number }>()
+
+  const openMenu = (event: MouseEvent<HTMLElement>) => {
+    // 이 클릭이 window까지 올라가면 ContextMenu가 "메뉴 밖을 눌렀다"고 보고 바로 닫아 버린다
+    event.stopPropagation()
+    const buttonRect = event.currentTarget.getBoundingClientRect()
+    setMenuPosition({ x: buttonRect.right, y: buttonRect.bottom })
+  }
+
   return (
     <div className={styles.tabBar}>
       <div className={styles.tabs}>
@@ -78,10 +91,31 @@ export function EditorTabs({
           onClick={() => onOpenAgent('codex')}
         />
         <IconButton
-          icon="split-horizontal"
-          label={`Split Editor Right (${shortcut('Cmd+\\')})`}
+          icon="ellipsis"
+          label="More Actions..."
+          onClick={openMenu}
         />
-        <IconButton icon="ellipsis" label="More Actions..." />
+        {/* [React] 위치가 있을 때만 메뉴를 그린다. 열린 탭이 없으면 닫을 것도 없어 항목을 끈다 */}
+        {menuPosition && (
+          <ContextMenu
+            x={menuPosition.x}
+            y={menuPosition.y}
+            alignsRight
+            items={[
+              {
+                label: 'Close Others',
+                isDisabled: openTabIds.length < 2,
+                onSelect: onCloseOtherTabs,
+              },
+              {
+                label: 'Close All',
+                isDisabled: openTabIds.length === 0,
+                onSelect: onCloseAllTabs,
+              },
+            ]}
+            onClose={() => setMenuPosition(undefined)}
+          />
+        )}
       </div>
     </div>
   )

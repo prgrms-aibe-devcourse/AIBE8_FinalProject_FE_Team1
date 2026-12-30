@@ -27,13 +27,16 @@ export function EditorArea({ workbench }: EditorAreaProps) {
   // 보고 있는 탭이 도움말 탭이면 그 도움말(개발자용 또는 비개발자용), 아니면 undefined
   const welcomeGuide = findWelcomeGuide(activeTabId, 'vscode')
   return (
-    <section className={styles.editorArea}>
+    // 터미널을 크게 볼 때는 쓰던 글이 남게 지우지 않고 숨긴다
+    <section className={styles.editorArea} hidden={workbench.isPanelMaximized}>
       <EditorTabs
         openTabIds={editorTabs.openTabIds}
         activeTabId={activeTabId}
         dirtyPaths={workbench.dirtyFiles.dirtyPaths}
         onSelectTab={editorTabs.selectTab}
         onCloseTab={workbench.closeEditorTab}
+        onCloseOtherTabs={() => workbench.closeTabsExcept(activeTabId)}
+        onCloseAllTabs={() => workbench.closeTabsExcept(undefined)}
         onRun={workbench.layout.showPanel}
         onOpenAgent={workbench.openAgent}
       />
@@ -119,6 +122,7 @@ function FileEditor({ workbench, path }: FileEditorProps) {
           {/* [React] {...객체}: 객체 안의 값을 하나씩 props로 넘긴다 */}
           <NewsEditor
             {...fileEditor.editor}
+            handleRef={workbench.editorHandleRef}
             fontSize={workbench.fontSize}
             colorTheme={workbench.colorTheme}
           />

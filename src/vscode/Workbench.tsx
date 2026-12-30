@@ -1,4 +1,3 @@
-import { createAppMenuActions } from './appMenus'
 import { PlatformContext } from './usePlatform'
 import { ActivityBar } from './ActivityBar'
 import { CommandPalette } from './CommandPalette'
@@ -17,6 +16,8 @@ import { Panel } from './Panel'
 import { Sash } from './Sash'
 import { QuickInput } from './QuickInput'
 import { ServiceIntroDialog } from './ServiceIntroDialog'
+import { ShortcutsDialog } from './ShortcutsDialog'
+import { ContactDialog } from './ContactDialog'
 import { SecondarySideBar } from './SecondarySideBar'
 import { SideBar } from './SideBar'
 import { SearchView } from './SearchView'
@@ -42,6 +43,7 @@ export function Workbench({ workbench }: WorkbenchProps) {
     layout,
     sideBarWidth,
     panelHeight,
+    isPanelMaximized,
     secondarySideBarWidth,
     unreadChatCount,
     workspaceLayout,
@@ -64,6 +66,11 @@ export function Workbench({ workbench }: WorkbenchProps) {
     openOmok,
     isServiceIntroOpen,
     setIsServiceIntroOpen,
+    isShortcutsOpen,
+    setIsShortcutsOpen,
+    isContactOpen,
+    setIsContactOpen,
+    menuActions,
     platform,
     colorTheme,
     materialIcons,
@@ -90,8 +97,8 @@ export function Workbench({ workbench }: WorkbenchProps) {
               onToggleSideBar={layout.toggleSideBar}
               onTogglePanel={layout.togglePanel}
               onToggleSecondarySideBar={layout.toggleSecondarySideBar}
-              onOpenCommandPalette={layout.openCommandPalette}
-              {...createAppMenuActions(workbench)}
+              onResetLayout={workbench.resetLayout}
+              menuActions={menuActions}
             />
             <div className={styles.main}>
               <ActivityBar workbench={workbench} />
@@ -129,6 +136,12 @@ export function Workbench({ workbench }: WorkbenchProps) {
                         onOpenCommunity={workbench.openCommunity}
                       />
                     }
+                    onInitializeRepository={() =>
+                      notification.show(
+                        "Git not found. Install it or configure it using the 'git.path' setting.",
+                      )
+                    }
+                    onRunAndDebug={menuActions.onRun}
                   />
                   {/* 사이드바 | 에디터 경계. 오른쪽으로 끌면 사이드바가 넓어진다 */}
                   <Sash
@@ -143,16 +156,21 @@ export function Workbench({ workbench }: WorkbenchProps) {
                 <EditorArea workbench={workbench} />
                 {layout.isPanelVisible && (
                   <>
-                    {/* 에디터 / 터미널 경계. 아래로 끌면 터미널이 낮아진다 */}
-                    <Sash
-                      orientation="horizontal"
-                      size={panelHeight.size}
-                      growDirection={-1}
-                      onResize={panelHeight.resize}
-                    />
+                    {/* 에디터 / 터미널 경계. 아래로 끌면 터미널이 낮아진다. 터미널을 크게 키웠으면 끌 경계가 없다 */}
+                    {!isPanelMaximized && (
+                      <Sash
+                        orientation="horizontal"
+                        size={panelHeight.size}
+                        growDirection={-1}
+                        onResize={panelHeight.resize}
+                      />
+                    )}
                     <Panel
                       // [React] key: 테마가 바뀌면 터미널을 새로 연다. 지금 폴더(cd)가 새 테마에는 없을 수 있어서다
                       key={folderStructureTheme}
+                      handleRef={workbench.panelHandleRef}
+                      isMaximized={isPanelMaximized}
+                      onToggleMaximized={workbench.togglePanelMaximized}
                       height={panelHeight.size}
                       newsCategories={news.categories}
                       fileSystem={terminalFileSystem}
@@ -221,6 +239,7 @@ export function Workbench({ workbench }: WorkbenchProps) {
                   member={member}
                   initialSection={openModal.section}
                   onNicknameChange={auth.changeNickname}
+                  onPasswordChange={workbench.changePassword}
                   onWithdraw={auth.withdraw}
                 />
               </ModalEditor>
@@ -236,6 +255,15 @@ export function Workbench({ workbench }: WorkbenchProps) {
               <ServiceIntroDialog
                 onClose={() => setIsServiceIntroOpen(false)}
               />
+            )}
+            {isShortcutsOpen && (
+              <ShortcutsDialog
+                ideMode="vscode"
+                onClose={() => setIsShortcutsOpen(false)}
+              />
+            )}
+            {isContactOpen && (
+              <ContactDialog onClose={() => setIsContactOpen(false)} />
             )}
             {/* 오른쪽 아래 알림들. 여러 개면 위로 쌓인다 */}
             <div className={styles.notifications}>

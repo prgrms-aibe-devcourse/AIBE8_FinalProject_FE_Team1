@@ -97,6 +97,20 @@ export async function changeNickname(nickname: string): Promise<Member> {
   return response.data
 }
 
+// PATCH /api/members/me/password. 비밀번호 바꾸기 (이메일 회원만).
+// 현재 비밀번호가 틀리면 401 "비밀번호가 올바르지 않습니다."
+// 성공하면 서버가 모든 기기의 Refresh Token을 지우므로 여기서도 Access Token을 지운다
+export async function changePassword(
+  currentPassword: string,
+  newPassword: string,
+): Promise<void> {
+  await apiClient.patch('/api/members/me/password', {
+    currentPassword,
+    newPassword,
+  })
+  setAccessToken(undefined)
+}
+
 // DELETE /api/members/me (PRIV-04). 회원 탈퇴. 2주 안에는 복구할 수 있다.
 // 이메일 가입 회원은 비밀번호를 같이 보낸다 (틀리면 401 "비밀번호가 올바르지 않습니다.").
 // 구글 회원은 비밀번호가 없어 password 없이 부르면 본문 없이 보낸다
