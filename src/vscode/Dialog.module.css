@@ -96,3 +96,8 @@
 .primaryButton:hover {
   background: var(--vscode-button-hoverBackground);
 }
+
+/* 어두운 테마에서 브라우저가 그리는 달력과 시계 아이콘도 밝은 색이 되게 한다 */
+:global(:root[data-color-theme='dark-modern']) .dialog {
+  color-scheme: dark;
+}
