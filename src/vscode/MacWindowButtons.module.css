@@ -1,0 +1,45 @@
+.buttons {
+  display: flex;
+  align-items: center;
+}
+
+/* background는 버튼 색, color는 기호 색(SVG의 currentColor)이다 */
+.close,
+.minimize,
+.zoom {
+  width: var(--window-button-size);
+  height: var(--window-button-size);
+  border-radius: 50%;
+}
+
+.close {
+  color: #a00000;
+  background: #ff5f57;
+}
+
+.minimize {
+  color: #a04000;
+  background: #febc2e;
+}
+
+.zoom {
+  color: #006000;
+  background: #28c840;
+}
+
+.buttons svg {
+  display: block;
+  visibility: hidden;
+}
+
+/* 버튼이 아니라 묶음 전체에 마우스가 있는지를 본다. 그래서 세 기호가 같이 나오고, 버튼 사이 틈에서도 깜빡이지 않는다 */
+.buttons:hover svg {
+  visibility: visible;
+}
+
+/* 누르고 있는 버튼만 조금 어두워진다 */
+.close:active,
+.minimize:active,
+.zoom:active {
+  filter: brightness(0.8);
+}

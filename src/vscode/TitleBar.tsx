@@ -4,6 +4,7 @@ import { ContextMenu, type ContextMenuItem } from './ContextMenu'
 import { CountBadge } from './CountBadge'
 import { AppLogoIcon } from './icons/AppLogoIcon'
 import { IconButton } from './IconButton'
+import { MacWindowButtons } from './MacWindowButtons'
 import { usePlatform, useShortcutFormatter } from './usePlatform'
 import { WORKSPACE_NAME } from './workspaceFiles'
 import styles from './TitleBar.module.css'
@@ -228,11 +229,7 @@ function MacLeftControls({
   return (
     // [React] <>...</>(Fragment): 감싸는 태그 없이 여러 요소를 한 번에 돌려줄 때 쓴다
     <>
-      <span className={styles.trafficLights} aria-hidden="true">
-        <span className={styles.closeLight} />
-        <span className={styles.minimizeLight} />
-        <span className={styles.maximizeLight} />
-      </span>
+      <MacWindowButtons className={styles.trafficLights} />
       <IconButton
         icon="menu"
         label="Application Menu"

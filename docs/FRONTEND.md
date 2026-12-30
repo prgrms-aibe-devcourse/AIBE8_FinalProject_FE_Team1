@@ -81,6 +81,8 @@ api/news.ts              getNewsCategories()  ← 지금은 샘플을 돌려준�
   ↓
 domains/news/useNewsCategories.ts   화면이 열릴 때 한 번 받아 온다 (실패하면 상태바에 "Failed to load news")
   ↓
+vscode/useWorkbench.ts   화면 전체의 상태를 모으는 훅. App이 한 번 부른다
+  ↓
 vscode/Workbench.tsx     받은 뉴스를 탐색기·에디터·시작 화면·Command Palette·터미널에 나눠 준다
 ```
 
@@ -92,15 +94,20 @@ vscode/Workbench.tsx     받은 뉴스를 탐색기·에디터·시작 화면·C
 
 | 파일 | 화면 |
 | --- | --- |
-| `Workbench.tsx` | 전체 배치. 각 영역의 열림 상태와 열린 탭을 관리 |
+| `useWorkbench.ts` | 화면 전체의 상태와 동작: 열린 탭, 탐색기, 뉴스, 구독, 로그인, 설정, 모달, 알림. `App.tsx`가 한 번 부른다 |
+| `Workbench.tsx` | 전체 배치. `useWorkbench`의 결과를 받아 그리기만 한다 |
 | `TitleBar.tsx` | 맨 위 줄. 가운데 검색창(누르면 Command Palette), 오른쪽 레이아웃 버튼 |
+| `MacWindowButtons.tsx` | 맥 모양 창 버튼(빨강, 노랑, 초록) |
 | `ActivityBar.tsx` | 맨 왼쪽 아이콘 줄 |
 | `SideBar.tsx`, `ExplorerView.tsx` | 왼쪽 사이드바, 탐색기 (파일·폴더 만들기, 우클릭 메뉴) |
+| `useExplorerView.ts`, `NameInput.tsx` | 파일 트리의 상태와 동작(펼치기, 만들기, 이름 바꾸기, 우클릭), 이름 적는 칸. 탐색기가 쓴다 |
 | `EditorArea.tsx`, `EditorTabs.tsx`, `NewsEditor.tsx` | 가운데 에디터, 탭, Monaco 에디터 |
+| `useFileEditor.ts`, `FilePopovers.tsx` | 파일 탭에 보일 내용, 구독 점, 기사 창을 정하는 훅과 기사 창 |
 | `WelcomePage.tsx` | 처음 열리는 Welcome 탭 |
 | `Panel.tsx`, `NewsTerminal.tsx` | 아래 패널, xterm.js 터미널 (글자 입력, ↑↓ 이전 명령, 결과 표시) |
 | `terminalCommand.ts` | 터미널 명령어 하나의 모양(`TerminalCommand`)과 결과 함수 `success`·`failure` |
 | `terminalCommandRegistry.ts` | 등록된 명령어 목록, 입력을 알맞은 명령으로 보내는 실행기, `help`·`clear` |
+| `AgentChat.tsx`, `agentTabs.tsx` | AI agent 창의 대화와 탭 목록. 보조 사이드바가 쓴다 |
 | `SecondarySideBar.tsx` | 오른쪽 AI agent 창 (채팅 자리) |
 | `CodexChat.tsx` | AI agent 창의 Codex 탭 내용 (익명 전체 채팅 조회와 이전 메시지 더 보기와 보내기와 다시 보내기와 실시간 받기와 연결 끊김 표시와 Chats 처음 화면) |
 | `CodexChatHeader.tsx` | Codex 탭의 제목 줄 (메뉴 아이콘 네 개) |

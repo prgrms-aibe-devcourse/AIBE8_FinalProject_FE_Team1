@@ -1,6 +1,11 @@
-import { useState, type KeyboardEvent } from 'react'
 import styles from './QuickInput.module.css'
 import type { QuickInputStep } from './quickInputStep'
+import {
+  useCheckStep,
+  useInputStep,
+  usePickStep,
+  type StepProps,
+} from './useQuickInputStep'
 
 // [React] props: 부모(Workbench)가 이 컴포넌트에 넘겨주는 값
 type QuickInputProps = {
@@ -79,47 +84,11 @@ export function QuickInput({ step, isBusy = false, onClose }: QuickInputProps) {
   )
 }
 
-// [React] Extract<A, B>: A 중에서 B 모양인 것만 고른 타입. 여기서는 pick 단계만 뜻한다
-type PickStepProps = {
-  step: Extract<QuickInputStep, { kind: 'pick' }>
-  isBusy: boolean
-  onClose: () => void
-}
-
 // 항목 고르기 단계. 글자를 치면 이름에 그 글자가 들어간 항목만 남는다. ↑↓로 고르고 Enter
-function PickStep({ step, isBusy, onClose }: PickStepProps) {
-  // [React] useState: 입력칸 글자와, 지금 파란 줄로 표시된 항목 번호
-  const [filter, setFilter] = useState('')
-  const [activeIndex, setActiveIndex] = useState(0)
-  // 입력칸 글자가 이름에 들어간 항목만 남긴다 (대소문자 구분 없이). 글자를 칠 때마다 다시 계산된다
-  const items = step.items.filter((item) =>
-    item.label.toLowerCase().includes(filter.trim().toLowerCase()),
-  )
-
-  // 입력칸에서 키를 누를 때마다 실행된다
-  // - Esc: 닫기 / ↑↓: 파란 줄을 위아래로 (목록 끝에서 멈춘다) / Enter: 파란 줄 항목 고르기
-  // [React] setActiveIndex((index) => ...): 바로 앞 값을 받아 새 값을 만드는 방식. 빠르게 여러 번 눌러도 값이 꼬이지 않는다
-  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    // 한글을 조합하는 중에 누른 키(예: '테스터'의 마지막 글자를 끝내는 Enter)는 건너뛴다.
-    // 안 막으면 Enter 한 번에 조합 끝 + 다음 단계가 겹쳐 요청이 두 번 갈 수 있다
-    if (event.nativeEvent.isComposing) {
-      return
-    }
-    if (event.key === 'Escape') {
-      onClose()
-    } else if (event.key === 'ArrowDown') {
-      // 브라우저 기본 동작(입력칸 안 커서 이동)을 막는다
-      event.preventDefault()
-      setActiveIndex((index) => Math.min(index + 1, items.length - 1))
-    } else if (event.key === 'ArrowUp') {
-      // 위쪽 화살표는 커서를 맨 앞으로 보내므로 막는다
-      event.preventDefault()
-      setActiveIndex((index) => Math.max(index - 1, 0))
-    } else if (event.key === 'Enter' && !isBusy) {
-      // ?.: 걸러진 항목이 없으면(undefined) 아무것도 하지 않는다
-      items[activeIndex]?.onSelect()
-    }
-  }
+function PickStep(props: StepProps<'pick'>) {
+  const { step, isBusy } = props
+  const { filter, changeFilter, items, activeIndex, ...pick } =
+    usePickStep(props)
 
   return (
     <>
@@ -131,12 +100,8 @@ function PickStep({ step, isBusy, onClose }: PickStepProps) {
         readOnly={isBusy}
         // 선택창이 열리자마자 바로 칠 수 있게 입력칸에 커서를 둔다
         autoFocus
-        onChange={(event) => {
-          setFilter(event.target.value)
-          // 걸러진 목록이 바뀌면 첫 줄부터 다시 고른다
-          setActiveIndex(0)
-        }}
-        onKeyDown={handleKeyDown}
+        onChange={(event) => changeFilter(event.target.value)}
+        onKeyDown={pick.handleKeyDown}
       />
       {/* [React] 조건 && 요소: 오류 메시지가 있을 때만 빨간 상자를 그린다 */}
       {step.errorMessage && (
@@ -153,9 +118,8 @@ function PickStep({ step, isBusy, onClose }: PickStepProps) {
             aria-selected={index === activeIndex}
             className={index === activeIndex ? styles.activeItem : styles.item}
             // 마우스를 올린 줄을 파란 줄로 바꾼다 (VSCode와 같다)
-            onMouseMove={() => setActiveIndex(index)}
-            // 요청 중이 아닐 때만 고른다
-            onClick={() => !isBusy && item.onSelect()}
+            onMouseMove={() => pick.setActiveIndex(index)}
+            onClick={() => pick.selectItem(index)}
           >
             {item.icon && <i className={`codicon codicon-${item.icon}`} />}
             <span>{item.label}</span>
@@ -173,30 +137,10 @@ function PickStep({ step, isBusy, onClose }: PickStepProps) {
   )
 }
 
-type InputStepProps = {
-  step: Extract<QuickInputStep, { kind: 'input' }>
-  isBusy: boolean
-  onClose: () => void
-}
-
 // 글자 입력 단계. Enter를 누르면 입력값을 넘기고, 다음 단계로 갈지·오류를 띄울지는 부르는 쪽이 정한다
-function InputStep({ step, isBusy, onClose }: InputStepProps) {
-  // [React] useState: 입력칸 글자. 처음 값은 앞에서 쓴 값(← 뒤로 왔을 때) 또는 빈칸
-  const [value, setValue] = useState(step.initialValue ?? '')
-
-  // Esc: 닫기 / Enter: 입력값을 부모에게 넘긴다 (요청 중이면 무시해서 두 번 보내지 않는다)
-  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    // 한글을 조합하는 중에 누른 키(예: '테스터'의 마지막 글자를 끝내는 Enter)는 건너뛴다.
-    // 안 막으면 Enter 한 번에 조합 끝 + 다음 단계가 겹쳐 요청이 두 번 갈 수 있다
-    if (event.nativeEvent.isComposing) {
-      return
-    }
-    if (event.key === 'Escape') {
-      onClose()
-    } else if (event.key === 'Enter' && !isBusy) {
-      step.onAccept(value)
-    }
-  }
+function InputStep(props: StepProps<'input'>) {
+  const { step, isBusy } = props
+  const { value, setValue, handleKeyDown } = useInputStep(props)
 
   return (
     <>
@@ -226,46 +170,14 @@ function InputStep({ step, isBusy, onClose }: InputStepProps) {
   )
 }
 
-type CheckStepProps = {
-  step: Extract<QuickInputStep, { kind: 'check' }>
-  isBusy: boolean
-  onClose: () => void
-}
-
 // 체크 단계. 필수 항목을 모두 체크해야 OK 버튼이 눌린다 (와이어프레임 P-12b 약관 동의)
-function CheckStep({ step, isBusy, onClose }: CheckStepProps) {
-  // [React] useState: 체크한 항목 id 목록. 체크박스를 누를 때마다 바뀌고, OK 버튼이 켜질지 다시 계산된다
-  const [checkedIds, setCheckedIds] = useState<string[]>([])
-  // 필수 항목이 모두 체크됐는지. false면 OK 버튼이 흐리게 막힌다
-  const canAccept = step.items.every(
-    (item) => !item.isRequired || checkedIds.includes(item.id),
-  )
-
-  // 체크돼 있으면 빼고, 아니면 넣는다
-  const toggle = (id: string) => {
-    setCheckedIds((ids) =>
-      ids.includes(id)
-        ? ids.filter((checkedId) => checkedId !== id)
-        : [...ids, id],
-    )
-  }
-
-  // OK: 요청 중이 아니고 필수를 다 체크했을 때만 체크한 목록을 넘긴다
-  const accept = () => {
-    if (canAccept && !isBusy) {
-      step.onAccept(checkedIds)
-    }
-  }
+function CheckStep(props: StepProps<'check'>) {
+  const { step, isBusy } = props
+  const { checkedIds, canAccept, toggle, accept, handleKeyDown } =
+    useCheckStep(props)
 
   return (
-    // 선택창 안 어디서든 Esc를 누르면 닫는다 (체크박스에 포커스가 있을 때도)
-    <div
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') {
-          onClose()
-        }
-      }}
-    >
+    <div onKeyDown={handleKeyDown}>
       <ul className={styles.list}>
         {/* [React] 배열.map: 항목마다 체크박스 줄을 하나씩 만든다 */}
         {step.items.map((item, index) => (
@@ -308,7 +220,7 @@ function CheckStep({ step, isBusy, onClose }: CheckStepProps) {
         <button
           type="button"
           className={styles.okButton}
-          disabled={!canAccept || isBusy}
+          disabled={!canAccept}
           onClick={accept}
         >
           OK

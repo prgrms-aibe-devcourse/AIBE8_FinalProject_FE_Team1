@@ -1,0 +1,9 @@
+.lineText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.highlight {
+  background: rgb(234 92 0 / 33%);
+  color: inherit;
+}

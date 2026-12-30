@@ -1,22 +1,7 @@
 import { useState } from 'react'
 import { GAME_PAGES, GAMES, type GamePage } from '../domains/game/games'
-import {
-  GraphLogoIcon,
-  MinesLogoIcon,
-  NotebookLogoIcon,
-  ResponseLogoIcon,
-  SocketLogoIcon,
-} from './icons/GameLogoIcons'
+import { GAME_LOGOS } from './gameLogos'
 import styles from './ExtensionsView.module.css'
-
-// 게임 정보의 logo 이름 → 그림
-const GAME_LOGOS = {
-  graph: <GraphLogoIcon />,
-  notebook: <NotebookLogoIcon />,
-  response: <ResponseLogoIcon />,
-  socket: <SocketLogoIcon />,
-  mines: <MinesLogoIcon />,
-}
 
 // [React] props: 부모(Workbench)가 넘겨주는 값
 type ExtensionsViewProps = {
