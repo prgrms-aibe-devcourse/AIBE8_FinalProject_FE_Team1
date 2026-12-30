@@ -16,6 +16,10 @@ import {
 import type { FailedMessage } from '../domains/chat/failedMessages'
 import { toTimeLine } from '../domains/chat/friendChatLines'
 import { useChatMessages } from '../domains/chat/useChatMessages'
+import {
+  toSuspendedUntil,
+  useChatSanction,
+} from '../domains/chat/useChatSanction'
 import { ChatDateLine } from './ChatDateLine'
 import { CodexChatHeader } from './CodexChatHeader'
 import { CodexChatRow } from './CodexChatRow'
@@ -61,6 +65,16 @@ export function CodexChat({
     sendMessage,
     resendMessage,
   } = useChatMessages(isSignedIn)
+  const {
+    message: sanctionMessage,
+    isSuspended,
+    checkSuspension,
+  } = useChatSanction(
+    isSignedIn,
+    messages?.filter(
+      (message) => message.hidden && message.nickname === nickname,
+    ).length ?? 0,
+  )
   // [React] useState: Chats 처음 화면을 보고 있으면 true. 바뀌면 아래에서 처음 화면과 대화 중 하나를 골라 다시 그린다.
   // 처음 화면에서도 이 컴포넌트는 그대로 있어서 새 메시지를 계속 받는다
   const [isHome, setIsHome] = useState(false)
@@ -136,7 +150,12 @@ export function CodexChat({
   const handleSend = async (content: string) => {
     // 위로 올려 둔 채 보내도 내가 보낸 메시지가 보이게 맨 아래로 내린다
     isAtBottomRef.current = true
-    await sendMessage(content)
+    try {
+      await sendMessage(content)
+    } catch (error) {
+      checkSuspension(error)
+      throw error
+    }
     // 처음 화면에서 보냈으면 보낸 메시지가 있는 대화를 연다. 서버가 거절하면 에러가 나서 여기까지 오지 않는다
     setIsHome(false)
   }
@@ -209,7 +228,8 @@ export function CodexChat({
         isSignedIn={isSignedIn}
         nickname={nickname}
         placeholder={isHome ? 'Do anything' : 'Ask for follow-up changes'}
-        isLocked={isSignedIn && messages === undefined}
+        isLocked={isSignedIn && (messages === undefined || isSuspended)}
+        notice={sanctionMessage}
         onSignIn={onSignIn}
         onSend={handleSend}
       />
@@ -444,6 +464,8 @@ type ComposerProps = {
   placeholder: string
   // true면 입력과 보내기를 막는다
   isLocked: boolean
+  // 채팅 경고나 금지 안내. 없으면 undefined
+  notice: string | undefined
   // 로그인하지 않고 입력창을 누르면 부른다
   onSignIn: () => void
   // useChatMessages의 sendMessage. 서버가 거절하면 에러를 던진다
@@ -456,6 +478,7 @@ function Composer({
   nickname,
   placeholder,
   isLocked,
+  notice,
   onSignIn,
   onSend,
 }: ComposerProps) {
@@ -498,7 +521,10 @@ function Composer({
       setDraft('')
     } catch (error) {
       // 쓴 글(draft)은 지우지 않는다. 고치거나 그대로 다시 보낼 수 있다
-      setErrorMessage(toErrorMessage(error))
+      // 금지 때문이면 notice가 이유를 보여 준다
+      if (toSuspendedUntil(error) === undefined) {
+        setErrorMessage(toErrorMessage(error))
+      }
     } finally {
       setIsSending(false)
     }
@@ -512,6 +538,11 @@ function Composer({
       onSubmit={(event) => void handleSubmit(event)}
     >
       {/* [React] 조건 && <태그>: 조건이 참일 때만 그린다 */}
+      {notice !== undefined && (
+        <p role="alert" className={styles.notice}>
+          {notice}
+        </p>
+      )}
       {errorMessage !== undefined && (
         <p role="alert" className={styles.sendError}>
           {errorMessage}
