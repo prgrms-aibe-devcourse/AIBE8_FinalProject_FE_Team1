@@ -241,6 +241,7 @@ export function CodexChat({
       {reportingId !== undefined && (
         <ReportDialog
           target={{ targetType: 'CHAT_MESSAGE', targetId: reportingId }}
+          message={messages?.find(({ id }) => id === reportingId)}
           onClose={() => setReportingId(undefined)}
         />
       )}

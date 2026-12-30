@@ -222,6 +222,7 @@ function FriendChat({ memberId, chatRooms }: FriendChatProps) {
       (message) => message.hidden && message.senderId === memberId,
     ).length ?? 0,
   )
+  const reportingMessage = messages?.find(({ id }) => id === reportingId)
   // 마이페이지에서 친구를 추가하거나 끊었을 수 있어서 목록을 볼 때마다 다시 받는다
   const reloadList = () => {
     void reload()
@@ -445,6 +446,13 @@ function FriendChat({ memberId, chatRooms }: FriendChatProps) {
       {reportingId !== undefined && (
         <ReportDialog
           target={{ targetType: 'CHAT_ROOM_MESSAGE', targetId: reportingId }}
+          message={
+            friend &&
+            reportingMessage && {
+              nickname: friend.nickname,
+              content: reportingMessage.content,
+            }
+          }
           onClose={() => setReportingId(undefined)}
         />
       )}
