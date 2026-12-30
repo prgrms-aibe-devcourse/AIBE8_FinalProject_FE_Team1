@@ -35,8 +35,8 @@ export function useChatRooms(
   }, [])
 
   const readMessages = useCallback(
-    async (friendId: number, messageId: number) => {
-      await readFriendChat(friendId, messageId).catch(() => undefined)
+    async (roomId: number, messageId: number) => {
+      await readFriendChat(roomId, messageId).catch(() => undefined)
       await reloadRooms()
     },
     [reloadRooms],

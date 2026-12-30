@@ -7,7 +7,7 @@ import {
   addOlderMessages,
   addUnreadMessages,
   applyLatestMessages,
-  isWithFriend,
+  isInOpenChat,
   mergeLatestMessages,
 } from './chatMessageList.ts'
 
@@ -99,6 +99,7 @@ test('1:1 대화에도 이전 메시지를 앞에 붙이고 이어 받을 위치
   // given
   const toFriendMessage = (id: number): FriendChatMessage => ({
     ...messagesOf(id)[0],
+    roomId: 1,
     senderId: 1,
     receiverId: 2,
   })
@@ -153,21 +154,24 @@ test('끊긴 동안 너무 많이 쌓여 사이가 비면 앞의 메시지를 �
   assert.deepEqual(idsOf(merged), [8, 9])
 })
 
-test('보고 있는 친구와 나눈 메시지만 고른다', () => {
-  // given
-  const me = 1
-  const friend = 2
-  const otherFriend = 3
+test('보고 있는 대화방의 메시지만 그 대화의 것으로 본다', () => {
+  // given: 같은 친구와 옛 대화방 20번과 새 대화방 21번이 있다
+  const friendId = 2
+  const message = { roomId: 21, senderId: friendId, receiverId: 1 }
 
-  // when, then
-  assert.equal(isWithFriend({ senderId: friend, receiverId: me }, friend), true)
-  assert.equal(isWithFriend({ senderId: me, receiverId: friend }, friend), true)
-  assert.equal(
-    isWithFriend({ senderId: otherFriend, receiverId: me }, friend),
-    false,
-  )
-  assert.equal(
-    isWithFriend({ senderId: me, receiverId: otherFriend }, friend),
-    false,
-  )
+  // when & then
+  assert.equal(isInOpenChat(message, { friendId, roomId: 21 }), true)
+  assert.equal(isInOpenChat(message, { friendId, roomId: 20 }), false)
+  assert.equal(isInOpenChat(message, {}), false)
+})
+
+test('아직 대화방이 없으면 그 친구와 주고받은 메시지를 그 대화의 것으로 본다', () => {
+  // given
+  const received = { roomId: 21, senderId: 2, receiverId: 1 }
+  const sent = { roomId: 21, senderId: 1, receiverId: 2 }
+
+  // when & then
+  assert.equal(isInOpenChat(received, { friendId: 2 }), true)
+  assert.equal(isInOpenChat(sent, { friendId: 2 }), true)
+  assert.equal(isInOpenChat(received, { friendId: 3 }), false)
 })
