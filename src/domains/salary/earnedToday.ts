@@ -1,4 +1,5 @@
 import type { SalarySetting, WorkRecord } from '../../api/salary'
+import { HOLIDAYS } from './holidays.ts'
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/
 const DATE_PATTERN = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
@@ -41,31 +42,30 @@ export function isWorkRecordList(value: unknown): value is WorkRecord[] {
   )
 }
 
-// 지금까지 찬 오늘 월급(원). 야근은 넣지 않는다. 하루 월급(연봉 ÷ 12 ÷ 이번 달 평일 수)이 근무 시간 동안 일정하게 찬다.
-// shortcut: 공휴일도 평일로 계산한다, 공휴일을 빼 달라는 요청이 오면 공휴일 목록을 넣는다
+// 지금까지 찬 오늘 월급(원). 야근은 넣지 않는다. 하루 월급(연봉 ÷ 12 ÷ 이번 달 근무일 수)이 근무 시간 동안 일정하게 찬다.
 export function toEarnedToday(setting: SalarySetting, now: Date): number {
-  const dailySalary = setting.annualSalary / 12 / countWeekdays(now)
+  const dailySalary = setting.annualSalary / 12 / countWorkdays(now)
   return Math.floor(dailySalary * toWorkedRatio(setting, now))
 }
 
-// 이번 달 1일부터 지금까지 찬 월급(원) (#379). 야근은 넣지 않는다. 지난 평일은 하루를 모두 일한 것으로 본다
+// 이번 달 1일부터 지금까지 찬 월급(원) (#379). 야근은 넣지 않는다. 지난 근무일은 하루를 모두 일한 것으로 본다
 export function toEarnedThisMonth(setting: SalarySetting, now: Date): number {
   const workedDays =
-    countWeekdays(now, now.getDate() - 1) + toWorkedRatio(setting, now)
+    countWorkdays(now, now.getDate() - 1) + toWorkedRatio(setting, now)
   return Math.floor(
-    (setting.annualSalary / 12) * (workedDays / countWeekdays(now)),
+    (setting.annualSalary / 12) * (workedDays / countWorkdays(now)),
   )
 }
 
 // 하루 기록에서 야근한 시간과 금액(원). 입력한 근무 시간을 벗어난 시간을 시급의 1.5배로 계산한다.
-// 퇴근을 적지 않았으면 지금까지 일한 것으로 보고, 지난 날이면 자정까지로 본다. 주말은 0이다
+// 퇴근을 적지 않았으면 지금까지 일한 것으로 보고, 지난 날이면 자정까지로 본다. 주말과 공휴일은 0이다
 export function toOvertime(
   setting: SalarySetting,
   record: WorkRecord,
   now: Date,
 ): { ms: number; amount: number } {
   const day = parseDate(record.workDate)
-  if (isWeekend(day)) {
+  if (isDayOff(day)) {
     return { ms: 0, amount: 0 }
   }
   const baseStartMs = toTimeMs(day, setting.workStartTime)
@@ -79,7 +79,7 @@ export function toOvertime(
   const lateMs = Math.max(endMs - Math.max(startMs, baseEndMs), 0)
   const ms = earlyMs + lateMs
   const salaryPerMs =
-    setting.annualSalary / 12 / countWeekdays(day) / (baseEndMs - baseStartMs)
+    setting.annualSalary / 12 / countWorkdays(day) / (baseEndMs - baseStartMs)
   return { ms, amount: Math.floor(salaryPerMs * OVERTIME_RATE * ms) }
 }
 
@@ -95,8 +95,11 @@ export function parseDate(dateText: string): Date {
   return new Date(year, month - 1, date)
 }
 
-export function isWeekend(date: Date): boolean {
-  return date.getDay() === 0 || date.getDay() === 6
+// 주말이나 공휴일이면 true. 월급이 차지 않고 야근도 계산하지 않는다
+export function isDayOff(date: Date): boolean {
+  return (
+    date.getDay() === 0 || date.getDay() === 6 || HOLIDAYS.has(toDateText(date))
+  )
 }
 
 function toTimeMs(day: Date, time: string): number {
@@ -104,9 +107,9 @@ function toTimeMs(day: Date, time: string): number {
   return new Date(day).setHours(hours, minutes, 0, 0)
 }
 
-// 오늘 근무 시간이 지난 비율. 출근 전과 주말은 0이고 퇴근 뒤는 1이다
+// 오늘 근무 시간이 지난 비율. 출근 전과 쉬는 날은 0이고 퇴근 뒤는 1이다
 function toWorkedRatio(setting: SalarySetting, now: Date): number {
-  if (isWeekend(now)) {
+  if (isDayOff(now)) {
     return 0
   }
   const startMs = toTimeMs(now, setting.workStartTime)
@@ -114,8 +117,8 @@ function toWorkedRatio(setting: SalarySetting, now: Date): number {
   return Math.min(Math.max((now.getTime() - startMs) / (endMs - startMs), 0), 1)
 }
 
-// now가 있는 달의 1일부터 lastDate일까지 평일 수. lastDate를 넘기지 않으면 그 달 전체를 센다
-function countWeekdays(
+// now가 있는 달의 1일부터 lastDate일까지 근무일 수. lastDate를 넘기지 않으면 그 달 전체를 센다
+function countWorkdays(
   now: Date,
   // 다음 달의 0일은 이번 달의 마지막 날이다
   lastDate = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate(),
@@ -124,7 +127,7 @@ function countWeekdays(
   const month = now.getMonth()
   let count = 0
   for (let date = 1; date <= lastDate; date += 1) {
-    if (!isWeekend(new Date(year, month, date))) {
+    if (!isDayOff(new Date(year, month, date))) {
       count += 1
     }
   }
