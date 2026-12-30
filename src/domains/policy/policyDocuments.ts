@@ -11,6 +11,9 @@ export type PolicyDocument = {
 // 탭 id 앞에 붙는 표시. 탐색기 파일 경로와 겹치지 않게 한다 (Welcome 탭의 'welcome://'과 같은 방식)
 const POLICY_TAB_PREFIX = 'policy://'
 
+// 문의 받을 이메일. 약관·개인정보처리방침과 문의하기 창(ContactDialog)이 같이 쓴다
+export const CONTACT_EMAIL = 'mineboy123@naver.com'
+
 const TERMS_OF_SERVICE: PolicyDocument = {
   fileName: '이용약관.md',
   content: `# 이용약관
@@ -46,7 +49,7 @@ const TERMS_OF_SERVICE: PolicyDocument = {
 - 권리자가 요청하면 해당 출처를 끄고 그 출처의 글을 삭제합니다.
 
 ## 6. 문의
-- 이메일: mineboy123@naver.com
+- 이메일: ${CONTACT_EMAIL}
 `,
 }
 
@@ -77,7 +80,7 @@ const PRIVACY_POLICY: PolicyDocument = {
 
 ## 6. 개인정보 보호 책임자
 - 담당: 김영서
-- 이메일: mineboy123@naver.com
+- 이메일: ${CONTACT_EMAIL}
 `,
 }
 

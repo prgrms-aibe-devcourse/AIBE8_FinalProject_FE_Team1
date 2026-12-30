@@ -43,6 +43,8 @@ type SecondarySideBarProps = {
   // Codex 탭의 톱니바퀴 메뉴가 부른다
   onSignOut: () => void
   onOpenSettings: () => void
+  // Codex 톱니바퀴 메뉴의 Keyboard shortcuts → 단축키 안내 창
+  onOpenShortcuts: () => void
   // Codex 탭을 보고 있지 않을 때 온 메시지 개수. 보고 있으면 0이다
   unreadChatCount: number
 }
@@ -58,6 +60,7 @@ export function SecondarySideBar({
   onSignIn,
   onSignOut,
   onOpenSettings,
+  onOpenShortcuts,
   unreadChatCount,
 }: SecondarySideBarProps) {
   // 단축키를 지금 OS 모양(⌥⌘B / Ctrl+Alt+B)으로 바꿔 주는 함수
@@ -106,6 +109,7 @@ export function SecondarySideBar({
           onSignIn={onSignIn}
           onSignOut={onSignOut}
           onOpenSettings={onOpenSettings}
+          onOpenShortcuts={onOpenShortcuts}
         />
       ) : (
         <ClaudeCodeChat memberId={memberId} onSignIn={onSignIn} />

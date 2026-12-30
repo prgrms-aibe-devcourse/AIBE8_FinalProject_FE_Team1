@@ -35,6 +35,8 @@ type CodexChatProps = {
   onSignIn: () => void
   onSignOut: () => void
   onOpenSettings: () => void
+  // Codex 톱니바퀴 메뉴의 Keyboard shortcuts → 단축키 안내 창
+  onOpenShortcuts: () => void
 }
 
 // AI agent 창의 Codex 탭 내용 (#256). SecondarySideBar가 Codex 탭이 열려 있을 때만 그린다.
@@ -44,6 +46,7 @@ export function CodexChat({
   onSignIn,
   onSignOut,
   onOpenSettings,
+  onOpenShortcuts,
 }: CodexChatProps) {
   const {
     messages,
@@ -151,6 +154,7 @@ export function CodexChat({
         onSignIn={onSignIn}
         onSignOut={onSignOut}
         onOpenSettings={onOpenSettings}
+        onOpenShortcuts={onOpenShortcuts}
       />
       {/* [React] 조건 ? A : B: 처음 화면이면 Home을, 아니면 대화를 그린다 */}
       {isHome ? (

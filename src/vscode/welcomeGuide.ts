@@ -1,5 +1,6 @@
 import { OPEN_FILE_LINK_PREFIX } from './MarkdownPreview'
 import { formatShortcut } from './platform'
+import { SHORTCUTS } from './shortcuts'
 import { EASY_WELCOME_TAB_ID, WELCOME_TAB_ID } from './useEditorTabs'
 import type { WorkspaceLayout } from './workspaceLayout'
 import { EASY_README_PATH, README_PATH, WORKSPACE_NAME } from './workspaceFiles'
@@ -42,22 +43,11 @@ export function findWelcomeGuide(
   }
 }
 
-// 단축키 표에 적을 단축키 (useWorkbenchLayout·Workbench가 실제로 받는 키와 맞춘다).
-// keys는 platform.ts의 한 가지 모양으로 적고, 표에는 Mac·Windows 모양을 둘 다 보여 준다 (#221)
-const SHORTCUTS = [
-  { keys: 'Alt+X', action: '**뉴스 보기 (누르고 있는 동안)**' },
-  { keys: 'Cmd+P', action: '파일 · 기사 검색' },
-  { keys: 'Cmd+B', action: '왼쪽 사이드바 열기/닫기' },
-  { keys: 'Cmd+J', action: '터미널 열기/닫기' },
-  { keys: 'Cmd+Alt+B', action: 'AI agent 창 열기/닫기' },
-  { keys: 'Cmd+,', action: '설정 (테마 바꾸기)' },
-]
-
 // SHORTCUTS를 마크다운 표의 줄로 바꾼다. 예) | 파일 · 기사 검색 | `⌘P` | `Ctrl+P` |
 function toShortcutRows(): string {
   return SHORTCUTS.map(
-    ({ keys, action }) =>
-      `| ${action} | \`${formatShortcut(keys, 'mac')}\` | \`${formatShortcut(keys, 'windows')}\` |`,
+    ({ keys, action, isImportant }) =>
+      `| ${isImportant ? `**${action}**` : action} | \`${formatShortcut(keys, 'mac')}\` | \`${formatShortcut(keys, 'windows')}\` |`,
   ).join('\n')
 }
 
