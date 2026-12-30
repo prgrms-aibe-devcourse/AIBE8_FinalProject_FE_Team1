@@ -6,7 +6,6 @@ import {
   useState,
   type FormEvent,
   type MouseEvent,
-  type RefObject,
 } from 'react'
 import { leaveChatRoom, type FriendChatMessage } from '../api/chat'
 import {
@@ -20,6 +19,7 @@ import {
   type FriendDraft,
 } from '../domains/chat/friendDrafts'
 import { toDateLine, toTimeLine } from '../domains/chat/friendChatLines'
+import { findLastReceivedId } from '../domains/chat/lastReceivedId'
 import type { ChatRooms } from '../domains/chat/useChatRooms'
 import { useFriendChatMessages } from '../domains/chat/useFriendChatMessages'
 import { useChatSanction } from '../domains/chat/useChatSanction'
@@ -246,20 +246,42 @@ function FriendChat({ memberId, chatRooms }: FriendChatProps) {
     isPastRoom ? undefined : friend?.memberId,
     sendOrReload,
   )
-  // [React] useRef: 대화의 맨 아래를 보고 있으면 true. 스크롤할 때마다 바뀌는데 화면에 그리는 값이 아니라서 state 대신 ref에 둔다
-  const isAtBottomRef = useRef(true)
+  // [React] useState: 대화의 맨 아래를 보고 있으면 true. 스크롤해서 맨 아래를 벗어나면 false가 된다
+  const [isAtLatest, setIsAtLatest] = useState(true)
+  // 맨 아래에서 본 마지막 메시지의 id. 위로 올려 둔 동안 온 메시지는 이 id보다 크다 (#347)
+  const [seenId, setSeenId] = useState<number>()
+  // [React] 그리는 중의 setState: 새로 연 대화는 늘 맨 아래의 최신 메시지부터 보여 준다. 대화를 받는 동안 messages가 undefined다
+  if (messages === undefined && !isAtLatest) {
+    setIsAtLatest(true)
+  }
+  const latestId = messages?.at(-1)?.id
+  if (isAtLatest && seenId !== latestId) {
+    setSeenId(latestId)
+  }
 
   const friendId = friend?.memberId
   const roomId = friend?.roomId
-  const lastReceivedId = messages?.findLast(
-    (message) => message.senderId === friendId,
-  )?.id
-  // [React] useEffect: 대화를 열거나 보고 있는 친구의 새 메시지가 올 때마다 실행되어 거기까지 읽었다고 알린다
+  const canFindReceived = messages !== undefined && friendId !== undefined
+  const lastReceivedId = canFindReceived
+    ? findLastReceivedId(messages, friendId)
+    : undefined
+  const lastReadId = canFindReceived
+    ? findLastReceivedId(messages, friendId, seenId)
+    : undefined
+  // [React] useEffect: 대화를 열거나 맨 아래에서 상대의 새 메시지를 볼 때마다 실행되어 거기까지 읽었다고 알린다
   useEffect(() => {
-    if (roomId !== undefined && lastReceivedId !== undefined) {
-      void readMessages(roomId, lastReceivedId)
+    if (roomId !== undefined && lastReadId !== undefined) {
+      void readMessages(roomId, lastReadId)
     }
-  }, [roomId, lastReceivedId, readMessages])
+  }, [roomId, lastReadId, readMessages])
+
+  const hasNewMessage = lastReceivedId !== lastReadId
+  // [React] useEffect: 위로 올려 둔 동안 상대의 새 메시지가 올 때마다 실행되어 안 읽은 수를 다시 받는다
+  useEffect(() => {
+    if (hasNewMessage) {
+      void reloadRooms()
+    }
+  }, [hasNewMessage, lastReceivedId, reloadRooms])
 
   // [React] useEffect + [isListOpen]: 목록이 열리면 실행된다.
   // 목록 밖을 누르거나 Esc를 누르면 닫도록 브라우저 이벤트를 등록한다
@@ -318,7 +340,7 @@ function FriendChat({ memberId, chatRooms }: FriendChatProps) {
   const handleSend = async () => {
     // 위로 올려 둔 채 보내도 내가 보낸 메시지가 보이게 맨 아래로 내린다. 빈 글은 보내지 않으므로 그대로 둔다
     if (canSend(draft)) {
-      isAtBottomRef.current = true
+      setIsAtLatest(true)
     }
     await send()
   }
@@ -386,8 +408,18 @@ function FriendChat({ memberId, chatRooms }: FriendChatProps) {
           hasOlder={hasOlder}
           olderErrorMessage={olderErrorMessage}
           onLoadOlder={loadOlderMessages}
-          isAtBottomRef={isAtBottomRef}
+          isAtLatest={isAtLatest}
+          onAtLatestChange={setIsAtLatest}
         />
+      )}
+      {/* 위로 올려 둔 동안 상대의 새 메시지가 왔을 때만 보인다 */}
+      {hasNewMessage && (
+        <div className={styles.newMessage}>
+          <button type="button" onClick={() => setIsAtLatest(true)}>
+            <i className="codicon codicon-arrow-down" aria-hidden="true" />
+            <span>새 메시지</span>
+          </button>
+        </div>
       )}
       <Composer
         // 친구를 고르지 않았거나 대화를 아직 못 받았으면 undefined다
@@ -550,8 +582,10 @@ type OlderStatusProps = {
 
 type ConversationProps = MessageListProps &
   OlderStatusProps & {
-    // 맨 아래를 보고 있으면 true. 스크롤하면 바뀐다
-    isAtBottomRef: RefObject<boolean>
+    // 맨 아래를 보고 있으면 true. true로 바뀌면 맨 아래로 내린다
+    isAtLatest: boolean
+    // 스크롤해서 맨 아래에 닿거나 벗어나면 부른다
+    onAtLatestChange: (isAtLatest: boolean) => void
   }
 
 // 고른 친구와 나눈 대화. 메시지를 오래된 순으로 보여 준다
@@ -563,7 +597,8 @@ function Conversation({
   hasOlder,
   olderErrorMessage,
   onLoadOlder,
-  isAtBottomRef,
+  isAtLatest,
+  onAtLatestChange,
 }: ConversationProps) {
   // [React] useRef: 화면의 요소를 직접 가리킨다. 여기서는 스크롤되는 메시지 영역이다
   const messagesRef = useRef<HTMLDivElement>(null)
@@ -575,17 +610,13 @@ function Conversation({
   // 맨 아래를 보고 있을 때만 새 메시지까지 내린다. 위로 올려 지난 메시지를 읽는 중이면 그대로 둔다.
   // 이전 메시지가 앞에 붙었으면 길어진 만큼 내려서 읽던 메시지를 같은 자리에 둔다
   useLayoutEffect(() => {
-    // 친구를 고르면 대화를 받는 동안 undefined다. 새로 연 대화는 늘 맨 아래의 최신 메시지부터 보여 준다
-    if (messages === undefined) {
-      isAtBottomRef.current = true
-    }
     const element = messagesRef.current
     if (element === null) {
       return
     }
     const firstId = messages?.[0]?.id
     const previousFirstId = firstIdRef.current
-    if (isAtBottomRef.current) {
+    if (isAtLatest) {
       element.scrollTop = element.scrollHeight
     } else if (
       firstId !== undefined &&
@@ -596,7 +627,7 @@ function Conversation({
     }
     firstIdRef.current = firstId
     scrollHeightRef.current = element.scrollHeight
-  }, [messages, isAtBottomRef])
+  }, [messages, isAtLatest])
 
   // [React] useEffect + [onLoadOlder]: 메시지를 받아 다음에 받을 위치가 바뀔 때마다 실행된다.
   // 창이 길어서 50개로 다 차지 않으면 스크롤할 수 없으므로 찰 때까지 여기서 불러온다
@@ -609,7 +640,7 @@ function Conversation({
   const handleScroll = () => {
     const element = messagesRef.current
     if (element !== null) {
-      isAtBottomRef.current = isAtBottom(element)
+      onAtLatestChange(isAtBottom(element))
       // 창 너비가 바뀌면 줄바꿈이 달라져 길이도 바뀌므로 스크롤할 때마다 다시 잰다
       scrollHeightRef.current = element.scrollHeight
       // 받지 못했으면 스크롤할 때마다 다시 부르지 않고 다시 시도 버튼을 기다린다
