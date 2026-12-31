@@ -266,7 +266,11 @@ export function IntellijWorkbench({ workbench }: IntellijWorkbenchProps) {
               <ToolStripe
                 label="Right tool windows"
                 topButtons={[
-                  { icon: 'notifications', label: 'Notifications' },
+                  {
+                    icon: 'notifications',
+                    label: 'Notifications',
+                    onClick: notification.showNotReady,
+                  },
                   {
                     icon: 'toolWindowAskAI',
                     label: 'AI Chat',

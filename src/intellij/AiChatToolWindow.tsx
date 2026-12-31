@@ -42,7 +42,11 @@ export function AiChatToolWindow({ workbench }: AiChatToolWindowProps) {
           </button>
         ))}
         <div className={toolWindowStyles.spacer} />
-        <ToolWindowAction icon="add" label="New Chat" />
+        <ToolWindowAction
+          icon="add"
+          label="New Chat"
+          onClick={workbench.notification.showNotReady}
+        />
         <ToolWindowAction icon="moreVertical" label="Options" />
         <ToolWindowAction
           icon="hide"
