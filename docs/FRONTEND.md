@@ -44,7 +44,7 @@ src/
 | `api/<도메인>.ts` | 그 도메인의 서버 요청 함수 (`getNewsCategories()` 같은). 서버 API가 아직 없으면 여기서만 더미를 돌려준다 | 도메인 담당자 |
 | `vscode/` | 화면 컴포넌트(`.tsx`) 전부: 탐색기, 탭, 에디터, 터미널, 패널, 상태바, Command Palette, Quick Pick, 모달 틀, 아이콘 | 팀장 (고칠 때는 PR에 이유 + 팀장 리뷰) |
 | `domains/<도메인>/` | 데이터 받아 오기(훅), 에디터에 보일 파일 내용 만들기, 탐색기 파일 경로, 터미널 명령어 | 도메인 담당자 |
-| `shared/` | 화면과 상관없이 `vscode/`와 `domains/`가 같이 쓰는 코드: 뉴스처럼 보는 파일의 언어 모양(`newsCodeStyles.ts`), 새로고침해도 남는 상태(`useStoredState.ts`) | 팀장 (고칠 때는 PR에 이유 + 팀장 리뷰) |
+| `shared/` | 화면과 상관없이 `vscode/`와 `domains/`가 같이 쓰는 코드: 뉴스처럼 보는 파일의 언어 모양(`newsCodeStyles.ts`), 새로고침해도 남는 상태(`useStoredState.ts`), 키워드 파일의 구독과 직접 쓴 단어(`useKeywordSubscription.ts`, `keywordLines.ts`) | 팀장 (고칠 때는 PR에 이유 + 팀장 리뷰) |
 
 ## 도메인 폴더
 

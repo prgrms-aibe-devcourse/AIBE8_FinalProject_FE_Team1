@@ -108,6 +108,11 @@ export function toErrorMessage(error: unknown): string {
   return response.message
 }
 
+// 실패한 요청의 HTTP 상태 코드 (예: 400). 서버에 닿지 못했으면 undefined
+export function toErrorResponseStatus(error: unknown): number | undefined {
+  return axios.isAxiosError(error) ? error.response?.status : undefined
+}
+
 // 실패한 요청에서 서버의 실패 응답(ErrorResponse)을 꺼낸다. 서버에 닿지 못했으면 undefined
 export function toErrorResponse(error: unknown): ErrorResponse | undefined {
   if (!axios.isAxiosError(error)) {

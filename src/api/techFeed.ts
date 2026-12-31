@@ -90,7 +90,8 @@ function toHackerNewsItem(item: HackerNewsItemResponse): HackerNewsItem {
 export type TechFeedSubscriptions = {
   // 구독할 수 있는 최대 개수 (10)
   limit: number
-  subscriptions: Keyword[]
+  // userAdded: 기본 목록에 없던 단어를 직접 써서 구독했는지
+  subscriptions: (Keyword & { userAdded: boolean })[]
 }
 
 // 구독한 키워드가 들어간 테크 피드 글 하나. GeekNews 글과 HN 글이 섞여 최신순으로 온다.
@@ -125,7 +126,8 @@ export async function getMyTechFeedSubscriptions(): Promise<TechFeedSubscription
 
 // POST /api/tech-feeds/subscriptions { word }. 로그인이 필요하다.
 // 새로 구독하면 201, 이미 구독했으면 200 (둘 다 성공).
-// 실패: 10개를 넘으면 409 SUBSCRIPTION_LIMIT_EXCEEDED_EXCEPTION, 목록에 없는 단어면 404 KEYWORD_NOT_FOUND_EXCEPTION
+// 목록에 없는 단어도 받고, 별칭(Anthropic)을 보내면 대표 단어(앤트로픽)를 돌려준다.
+// 실패: 10개를 넘으면 409 SUBSCRIPTION_LIMIT_EXCEEDED_EXCEPTION, 쓸 수 없는 단어면 400과 이유(message)
 export async function createTechFeedSubscription(
   word: string,
 ): Promise<Keyword> {

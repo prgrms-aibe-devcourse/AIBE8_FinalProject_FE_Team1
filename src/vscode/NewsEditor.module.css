@@ -28,6 +28,13 @@
   opacity: 0.4;
 }
 
+/* 쓸 수 없는 단어를 구독했을 때 줄 끝에 보이는 이유. VSCode editorError.foreground 색.
+   Monaco가 같은 글자에 붙이는 색 클래스(.mtk1)보다 우선하도록 span을 붙인다 */
+span.lineError {
+  color: #f14c4c;
+  font-style: italic;
+}
+
 /* 마우스를 올리면 창이 뜨는 글자 자리 (테크 피드 구독한 글 파일의 변수 이름, "더 보기" 줄) */
 .hotspot {
   cursor: pointer;

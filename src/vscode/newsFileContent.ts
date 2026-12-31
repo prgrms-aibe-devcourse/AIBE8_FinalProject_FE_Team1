@@ -10,7 +10,7 @@ import {
 } from '../domains/news/subscribedNewsFile'
 import type { NewsCategory } from '../domains/news/useNewsCategories'
 import { toKeywordFile } from '../domains/news/keywordFile'
-import type { KeywordGroup } from '../api/news'
+import type { Keyword, KeywordGroup } from '../api/news'
 import {
   toGeekNewsFileContent,
   toHackerNewsFileContent,
@@ -27,6 +27,8 @@ export type NewsFileSources = {
   subscribedNews: SubscribedNews
   // 키워드 파일(#177)에 보일 카테고리별 키워드
   keywordGroups: KeywordGroup[]
+  // 기본 목록에 없던, 내가 직접 추가한 단어 (#349)
+  customWords: Keyword[]
   techBlogCompanies: TechBlogCompany[]
   geekNews: GeekNews
   hackerNews: HackerNewsItems
@@ -36,7 +38,7 @@ export type NewsFileSources = {
 // 테크 피드 구독 폴더(키워드 파일·구독한 글 파일)의 재료 (useTechFeedSubscription)
 export type TechFeedSubscriptionSources = {
   keywordGroups: KeywordGroup[]
-  subscribedKeywordIds: Set<number>
+  customWords: Keyword[]
   // 구독한 키워드마다 최신 글 5개와 전체 글 수
   subscribedBlocks: TechFeedSubscribedBlock[]
 }
@@ -58,10 +60,14 @@ export function toNewsFileContentByPath(
   if (path === layout.subscribedNewsFilePath) {
     return toSubscribedNewsFile(sources.subscribedNews, style).content
   }
-  // 키워드 파일은 구독 표시(점) 없이 키워드 목록만 (터미널 cat). 에디터는 같은 함수로 줄 번호도 받아 점을 찍는다
+  // 키워드 파일은 구독 표시(점) 없이 키워드 목록만 (터미널 cat). 에디터에서 고치는 중인 글은 넣지 않는다
   if (path === layout.keywordFilePath) {
-    return toKeywordFile(sources.keywordGroups, sources.newsCategories, style)
-      .content
+    return toKeywordFile(
+      sources.keywordGroups,
+      sources.newsCategories,
+      sources.customWords,
+      style,
+    )
   }
   const techBlogCompany = layout.findTechBlogCompany(
     sources.techBlogCompanies,
@@ -82,8 +88,9 @@ export function toNewsFileContentByPath(
     return toTechFeedKeywordsFile(
       techFeedSubscription.keywordGroups,
       sources.newsCategories,
+      techFeedSubscription.customWords,
       style,
-    ).content
+    )
   }
   if (path === layout.techFeedSubscribedFilePath) {
     return toTechFeedSubscribedFile(
