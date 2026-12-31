@@ -77,6 +77,9 @@ export function toKeywordBlocksFile<Article>(
   const keywordSpots: KeywordSpot[] = []
   // 파일 앞에 붙는 줄(Vue의 <script setup>)만큼 실제 줄 번호가 밀린다
   const lineNumberOffset = style.fileStartLines.length
+  // 배열을 여는 줄에서 변수 이름이 시작하는 자리. 이름을 비운 줄에서 등호 앞의 길이로 잰다.
+  // 단어로 찾으면 on이 const 안의 글자에 걸린다
+  const variableIndex = style.toArrayLines('', [])[0].indexOf(' = ')
 
   blocks.forEach((block) => {
     lines.push('')
@@ -85,8 +88,6 @@ export function toKeywordBlocksFile<Article>(
       block.articles.map(options.toFields),
     )
     // 배열을 여는 줄(첫 줄)의 변수 이름 자리
-    const variableLine = arrayLines[0]
-    const variableIndex = variableLine.indexOf(block.word)
     keywordSpots.push({
       keywordId: block.keywordId,
       word: block.word,

@@ -21,13 +21,26 @@ const CUSTOM_WORDS_VARIABLE_NAME = '내가_추가한_단어'
 // 배열을 닫는 줄 (']', '];', ');')이나 괄호만 있는 줄
 const BRACKETS_ONLY = /^[[\](){};]+$/
 
-// 한 줄에 적힌 단어. "스레드", '스레드', 스레드를 모두 받고 끝의 쉼표는 뺀다.
+// 줄 맨 앞의 따옴표로 감싼 글. \" 처럼 역슬래시가 붙은 따옴표는 글의 일부로 본다
+const LEADING_QUOTED_TEXT = /^(["'])(?:\\.|(?!\1)[^\\])*\1/
+
+// 줄 끝 주석을 뺀 글. 주석 기호 앞에 공백이나 쉼표가 있을 때만 주석으로 본다 (C#은 단어다).
+// 따옴표 안에 있는 주석 기호는 단어의 일부라서 찾지 않는다
+function withoutTrailingComment(code: string, style: NewsCodeStyle): string {
+  const quotedLength = code.match(LEADING_QUOTED_TEXT)?.[0].length ?? 0
+  const commentIndex = code
+    .slice(quotedLength)
+    .search(new RegExp(`[\\s,]${style.commentPrefix}`))
+  return commentIndex === -1 ? code : code.slice(0, quotedLength + commentIndex)
+}
+
+// 한 줄에 적힌 단어. "스레드", '스레드', 스레드를 모두 받고 끝의 쉼표와 주석은 뺀다.
 // 주석, 빈 줄, 배열을 열고 닫는 줄, Vue의 <script> 줄이면 undefined
 export function readKeywordWord(
   line: string,
   style: NewsCodeStyle,
 ): string | undefined {
-  const code = line.trim().replace(/[,\s]+$/, '')
+  const code = withoutTrailingComment(line.trim(), style).replace(/[,\s]+$/, '')
   if (
     code.startsWith(style.commentPrefix) ||
     style.fileStartLines.includes(code) ||
@@ -45,8 +58,8 @@ export function readKeywordWord(
 
   // 따옴표를 한쪽만 쓴 줄("스레드)도 단어로 읽는다. 따옴표째 보내면 서버에 따옴표가 든 단어가 생긴다
   const word = code.replace(/^["']|["']$/g, '').trim()
-  // 등호가 있으면 배열을 여는 줄, 따옴표가 더 있으면 단어가 여러 개인 줄이다
-  return word === '' || /[="]/.test(word) ? undefined : word
+  // 등호가 있으면 배열을 여는 줄, 쉼표나 따옴표가 더 있으면 단어가 여러 개인 줄이다
+  return word === '' || /[=",]/.test(word) ? undefined : word
 }
 
 // 글에서 단어가 적힌 줄을 모두 찾는다

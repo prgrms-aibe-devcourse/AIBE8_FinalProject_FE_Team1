@@ -85,6 +85,19 @@ for (const { theme, news, techFeed } of THEME_FILES) {
       ])
     })
 
+    test(`${theme} ${name}: 줄 끝에 주석을 달아도 같은 단어로 읽는다`, () => {
+      const text = toFile(GROUPS, CATEGORIES, CUSTOM_WORDS, style)
+      const commentedText = text
+        .split('\n')
+        .map((line) => `${line} ${style.commentPrefix} 메모`)
+        .join('\n')
+
+      assert.deepEqual(
+        toKeywordLines(commentedText, style),
+        toKeywordLines(text, style),
+      )
+    })
+
     test(`${theme} ${name}: 단어가 하나도 없는 파일에는 누를 줄이 없다`, () => {
       const text = toFile([], CATEGORIES, [], style)
 

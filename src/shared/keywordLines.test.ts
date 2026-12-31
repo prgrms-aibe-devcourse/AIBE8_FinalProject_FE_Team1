@@ -166,3 +166,48 @@ test('로그아웃으로 글과 구독이 비워지면 해제하지 않는다', 
     [],
   )
 })
+
+test('줄 끝 주석을 빼고 단어만 읽는다', () => {
+  for (const [path, mark] of [
+    ['keywords.ts', '//'],
+    ['keywords.py', '#'],
+  ]) {
+    const style = toNewsCodeStyle(path)
+    for (const line of [
+      `"구글", ${mark} 메모`,
+      `"구글" ${mark} "메모", 둘`,
+      `'구글',${mark}메모`,
+      `구글 ${mark} 메모`,
+      `  구글, ${mark} 가, 나 = 다`,
+    ]) {
+      assert.equal(readKeywordWord(line, style), '구글', line)
+    }
+    assert.equal(readKeywordWord(`] ${mark} 끝`, style), undefined)
+    assert.equal(readKeywordWord(`, ${mark} 메모`, style), undefined)
+  }
+})
+
+test('따옴표 안이나 단어에 붙은 주석 기호는 단어의 일부다', () => {
+  const python = toNewsCodeStyle('keywords.py')
+  const typescript = toNewsCodeStyle('keywords.ts')
+
+  assert.equal(readKeywordWord('"가 # 나", # 메모', python), '가 # 나')
+  assert.equal(readKeywordWord('C# # 메모', python), 'C#')
+  assert.equal(readKeywordWord('"가 // 나", // 메모', typescript), '가 // 나')
+  assert.equal(readKeywordWord('가//나', typescript), '가//나')
+  assert.equal(readKeywordWord('C #', typescript), 'C #')
+})
+
+test('쉼표로 여러 단어를 쓴 줄은 단어가 아니다', () => {
+  const style = toNewsCodeStyle('keywords.ts')
+  for (const line of [
+    '구글, 애플',
+    '구글,애플,',
+    "'구글', '애플'",
+    '"구글", "애플"',
+    '구글, 애플 // 메모',
+  ]) {
+    assert.equal(readKeywordWord(line, style), undefined, line)
+  }
+  assert.equal(readKeywordWord('"구글, 애플"', style), '구글, 애플')
+})
