@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   readKeywordWord,
+  toDeletedSubscriptions,
   toMissingCustomWordsText,
   toSubscribedLineNumbers,
 } from './keywordLines.ts'
@@ -86,4 +87,82 @@ test('별칭으로 쓴 단어는 덧붙이지 않는다', () => {
   )
 
   assert.equal(text, '')
+})
+
+// 떠날 때의 비교: 앤트로픽(2)과 스레드(90)를 구독했고, 두 단어가 글에 있는 것을 본 상태가 기본이다
+const LEFT_FILE = {
+  text: '"GPT",\n"앤트로픽",\n"스레드",\n',
+  trackedWords: new Set(['GPT', '앤트로픽', '스레드']) as
+    Set<string> | undefined,
+  keywordIdByWord: new Map([
+    ['GPT', 1],
+    ['앤트로픽', 2],
+    ['Anthropic', 2],
+    ['스레드', 90],
+  ]),
+  subscribedKeywordIds: new Set([2, 90]),
+}
+
+function toDeletedWords(file: Partial<typeof LEFT_FILE>): string[] {
+  return toDeletedSubscriptions(
+    { ...LEFT_FILE, ...file },
+    toNewsCodeStyle('keywords.ts'),
+  ).map(({ word }) => word)
+}
+
+test('떠날 때 줄이 사라진 구독만 해제한다. 구독하지 않은 단어는 지워도 해제하지 않는다', () => {
+  assert.deepEqual(toDeletedWords({}), [])
+  assert.deepEqual(toDeletedWords({ text: '"앤트로픽",\n' }), ['스레드'])
+  assert.deepEqual(toDeletedWords({ text: '' }), ['앤트로픽', '스레드'])
+})
+
+test('구독 목록이 아직 글에 들어가지 않았으면 해제하지 않는다', () => {
+  assert.deepEqual(toDeletedWords({ text: '', trackedWords: undefined }), [])
+})
+
+test('구독 중이어도 글에 보인 적 없는 단어는 해제하지 않는다', () => {
+  assert.deepEqual(
+    toDeletedWords({ text: '"GPT",\n', trackedWords: new Set(['GPT']) }),
+    [],
+  )
+})
+
+test('별칭으로 쓴 줄이 남아 있으면 해제하지 않고, 둘 다 지우면 한 번만 해제한다', () => {
+  const trackedWords = new Set(['앤트로픽', 'Anthropic', '스레드'])
+  assert.deepEqual(
+    toDeletedWords({ text: 'Anthropic\n스레드', trackedWords }),
+    [],
+  )
+  assert.deepEqual(toDeletedWords({ text: '스레드', trackedWords }), [
+    '앤트로픽',
+  ])
+})
+
+test('같은 단어 두 줄 중 하나만 지우면 해제하지 않는다', () => {
+  assert.deepEqual(
+    toDeletedWords({ text: '"앤트로픽",\n스레드\n"스레드",' }),
+    [],
+  )
+  assert.deepEqual(toDeletedWords({ text: '"앤트로픽",\n"스레드",' }), [])
+})
+
+test('줄을 옮기면 해제하지 않고, 주석으로 바꾸면 해제한다', () => {
+  assert.deepEqual(
+    toDeletedWords({ text: '스레드\n\n"GPT",\n"앤트로픽",' }),
+    [],
+  )
+  assert.deepEqual(toDeletedWords({ text: '"앤트로픽",\n// "스레드",' }), [
+    '스레드',
+  ])
+})
+
+test('로그아웃으로 글과 구독이 비워지면 해제하지 않는다', () => {
+  assert.deepEqual(
+    toDeletedWords({
+      text: '',
+      trackedWords: undefined,
+      subscribedKeywordIds: new Set(),
+    }),
+    [],
+  )
 })

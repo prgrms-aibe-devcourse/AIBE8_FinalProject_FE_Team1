@@ -193,7 +193,7 @@ export function useWorkbench() {
     restoreAccount: auth.restoreAccount,
     onSignUp: () => signUpFlow.open(),
   })
-  // 오른쪽 아래 알림 창 (#177). 키워드 구독이 실패한 이유를 몇 초 동안 보여 준다
+  // 오른쪽 아래 알림 창 (#177). 키워드 구독이 실패한 이유나 줄을 지워 해제한 결과를 몇 초 동안 보여 준다
   const notification = useNotification()
   // 키워드 파일의 키워드 목록과 브레이크포인트 구독 (KEYWORD-04, #177).
   // 비로그인으로 누르면 로그인 선택창, 구독이 바뀌면 구독한 키워드 기사 파일을 첫 페이지부터 다시 불러온다
@@ -201,19 +201,63 @@ export function useWorkbench() {
     isSignedIn: auth.authState.status === 'signedIn',
     onSignInRequired: () => signInFlow.open(),
     onSubscriptionChanged: () => void subscription.reload(),
-    onError: notification.show,
+    onNotify: notification.show,
   })
   // 테크 피드 키워드 구독 (techfeed/subscription 폴더). 뉴스 키워드 구독과 따로 센다.
   // 뉴스처럼 비로그인으로 누르면 로그인 선택창을 열고, 실패하면 같은 알림 창에 띄운다
   const techFeedSubscription = useTechFeedSubscription({
     isSignedIn: auth.authState.status === 'signedIn',
     onSignInRequired: () => signInFlow.open(),
-    onError: notification.show,
+    onNotify: notification.show,
   })
-  // [React] useEffect + [signOutCount]: 로그아웃할 때마다 실행돼 앞 계정이 고친 키워드 파일을 지운다.
+  // [React] useState: 고친 키워드 파일을 떠난 횟수
+  const [keywordLeaveCount, setKeywordLeaveCount] = useState(0)
+  // 키워드 파일을 떠나거나 로그아웃하면 달라지는 값. 달라지면 에디터가 키워드 파일을 새로 만든다
+  const keywordModelVersion = `${keywordFile.signOutCount}-${keywordLeaveCount}`
+  // [React] useRef: 바로 앞에 보고 있던 화면. 지금과 다르면 그 파일을 떠난 것이다.
+  // 로그인 창, 설정 창, 알림은 이 값들을 바꾸지 않아서 떠난 것으로 보지 않는다
+  const viewedRef = useRef({
+    tabId: editorTabs.activeTabId,
+    ideMode,
+    folderStructureTheme,
+  })
+  // [React] useEffect + [보던 화면, 구독]: 탭, 모드, 폴더 구조 테마가 바뀌면 떠난 파일의 구독을 글에 맞춘다
+  useEffect(() => {
+    const left = viewedRef.current
+    if (
+      left.tabId === editorTabs.activeTabId &&
+      left.ideMode === ideMode &&
+      left.folderStructureTheme === folderStructureTheme
+    ) {
+      return
+    }
+    viewedRef.current = {
+      tabId: editorTabs.activeTabId,
+      ideMode,
+      folderStructureTheme,
+    }
+    if (left.tabId === undefined) {
+      return
+    }
+    const hasLeftNews = keywordFile.leaveFile(left.tabId)
+    const hasLeftTechFeed = techFeedSubscription.leaveFile(left.tabId)
+    if (hasLeftNews || hasLeftTechFeed) {
+      setKeywordLeaveCount((count) => count + 1)
+    }
+  }, [
+    editorTabs.activeTabId,
+    ideMode,
+    folderStructureTheme,
+    keywordFile,
+    techFeedSubscription,
+  ])
+
+  // [React] useEffect + [keywordModelVersion]: 키워드 파일을 새로 만들 때마다 실행돼 옛 파일을 지운다.
   // 안쪽 컴포넌트(에디터)의 effect가 먼저 실행되므로, 이때 에디터는 이미 새 파일을 보고 있다
-  const signOutCount = keywordFile.signOutCount
-  useEffect(() => disposeOldKeywordModels(signOutCount), [signOutCount])
+  useEffect(
+    () => disposeOldKeywordModels(keywordModelVersion),
+    [keywordModelVersion],
+  )
   // 뉴스처럼 보는 파일의 내용을 만들 재료. 에디터와 터미널이 같이 쓴다
   const newsFileSources: NewsFileSources = {
     newsCategories: news.categories,
@@ -672,6 +716,7 @@ export function useWorkbench() {
     techFeed,
     techFeedSubscription,
     keywordFile,
+    keywordModelVersion,
     newsFileSources,
     // 뉴스, 구독, 기술 블로그, 테크 피드 중 하나라도 불러오지 못했으면 true. 상태바에 알린다
     hasNewsLoadError:

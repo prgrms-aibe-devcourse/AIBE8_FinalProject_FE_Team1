@@ -1,7 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { toErrorMessage, toErrorResponseStatus } from '../api/client'
 import type { Keyword, KeywordGroup } from '../api/news'
-import { toKeywordLines } from './keywordLines'
+import {
+  toDeletedSubscriptions,
+  toKeywordLines,
+  type KeywordWord,
+} from './keywordLines'
 import { toNewsCodeStyle } from './newsCodeStyles'
 
 // 구독 API 묶음. 뉴스와 테크 피드는 주소만 다르고 하는 일이 같아서, 각 도메인이 자기 api 함수를 넘긴다.
@@ -23,9 +27,9 @@ export type KeywordSubscriptionOptions = {
   onSignInRequired: () => void
   // 구독, 해제가 성공했을 때 (구독한 글 파일을 다시 불러온다)
   onSubscriptionChanged: () => void | Promise<void>
-  // 구독, 해제가 실패했을 때 보여 줄 문장 (Workbench가 오른쪽 아래 알림 창에 띄운다).
+  // 구독, 해제가 실패했거나 줄을 지워 해제했을 때 보여 줄 문장 (Workbench가 오른쪽 아래 알림 창에 띄운다).
   // 10개를 넘기면 서버 메시지 "구독은 10개까지 할 수 있습니다." (KEYWORD-P06)
-  onError: (message: string) => void
+  onNotify: (message: string) => void
 }
 
 // 서버가 쓸 수 없다고(400) 답한 단어와 그 이유. 이 단어가 적힌 줄에 빨간 밑줄을 긋는다
@@ -34,21 +38,30 @@ export type RejectedWord = {
   message: string
 }
 
+// 보고 있는 키워드 파일 하나의 상태. 파일을 떠나면 버린다
+type OpenedFile = {
+  // 사용자가 고친 글 (덧붙이기만 했으면 덧붙인 글)
+  text: string
+  // 구독 목록이 글에 들어간 때의 단어와 그 뒤에 점을 누른 단어. 떠날 때 이 중에서 사라진 단어를 찾는다.
+  // undefined면 구독 목록이 아직 글에 들어가지 않았다
+  trackedWords?: Set<string>
+}
+
 // 로그인한 계정에 딸린 값. 로그아웃하면 한꺼번에 처음 값으로 돌려 앞 계정의 단어가 남지 않게 한다
 type AccountState = {
   // 구독한 키워드 id. 이 id의 단어가 적힌 줄에 점(브레이크포인트)이 찍힌다
   subscribedKeywordIds: Set<number>
-  // 기본 목록에 없는 단어. 파일 맨 아래 "내가 추가한 단어" 묶음에 보인다. 해제해도 줄은 남으므로 여기서 빼지 않는다
+  // 구독 중인 단어 중 기본 목록에 없는 것. 파일 맨 아래 "내가 추가한 단어" 묶음에 보인다
   customWords: Keyword[]
   // 서버가 알려 준 단어와 키워드 id. 내가 쓴 별칭(Anthropic)도 대표 단어(앤트로픽)의 id로 기억한다
   learnedKeywordIds: Map<string, number>
   rejectedWords: RejectedWord[]
-  // 파일 경로마다 사용자가 고친 글. 메모리에만 둔다. 고친 적 없는 파일은 없다
-  editedTextByPath: Record<string, string>
+  // 줄을 지우고 떠나서 해제하는 중인 키워드 id. 서버의 답이 오기 전에도 다시 연 파일에 보이지 않게 가린다
+  releasingKeywordIds: Set<number>
+  // 파일 경로마다 보고 있는 키워드 파일의 상태. 메모리에만 둔다
+  openedFiles: Record<string, OpenedFile>
   // 내 구독 목록을 받았는지
   hasLoadedSubscriptions: boolean
-  // 받은 목록에서 빠진 단어를 이미 덧붙인 파일. 한 번만 덧붙여야 사용자가 지운 줄이 다시 생기지 않는다
-  appendedPaths: Set<string>
 }
 
 const EMPTY_ACCOUNT_STATE: AccountState = {
@@ -56,9 +69,9 @@ const EMPTY_ACCOUNT_STATE: AccountState = {
   customWords: [],
   learnedKeywordIds: new Map(),
   rejectedWords: [],
-  editedTextByPath: {},
+  releasingKeywordIds: new Set(),
+  openedFiles: {},
   hasLoadedSubscriptions: false,
-  appendedPaths: new Set(),
 }
 
 // 키워드 파일 하나의 재료와 브레이크포인트 구독 (KEYWORD-04, #177, 직접 쓴 단어 #349).
@@ -69,7 +82,7 @@ export function useKeywordSubscription(
     isSignedIn,
     onSignInRequired,
     onSubscriptionChanged,
-    onError,
+    onNotify,
   }: KeywordSubscriptionOptions,
 ) {
   // [React] useState: 구독할 수 있는 키워드 묶음. 받기 전에는 빈 목록이라 파일에 맨 위 주석만 보인다
@@ -78,17 +91,33 @@ export function useKeywordSubscription(
   const [account, setAccount] = useState(EMPTY_ACCOUNT_STATE)
   // [React] useState: 로그아웃한 횟수. 바뀌면 에디터가 키워드 파일을 새로 만들어 실행 취소로도 앞 계정의 글이 돌아오지 않는다
   const [signOutCount, setSignOutCount] = useState(0)
+  // [React] useRef: account의 최신 값. 요청을 기다린 뒤에는 함수가 만들어질 때의 account가 옛 값이라서 여기서 읽는다
+  const accountRef = useRef(account)
   const [hasLoadError, setHasLoadError] = useState(false)
   // [React] useRef: 구독, 해제 요청을 보내는 중인지. 화면에 보일 값이 아니라서 state 대신 ref에 둔다.
   // 같은 줄을 빠르게 두 번 눌러도 앞 요청이 끝나기 전에는 다음 요청을 보내지 않는다
   const isTogglingRef = useRef(false)
-  // [React] useRef: 지금 로그인했는지. 요청을 기다린 뒤 "그사이 로그아웃했는지" 보려고 둔다.
-  // 함수가 만들어질 때의 isSignedIn은 기다리는 동안 바뀌어도 그대로라서, 늘 최신 값이 들어 있는 ref로 본다
-  const isSignedInRef = useRef(isSignedIn)
-  // [React] useEffect(의존성 배열 없음): 그릴 때마다 실행돼 ref를 지금 로그인 상태로 맞춘다
-  useEffect(() => {
-    isSignedInRef.current = isSignedIn
-  })
+  // [React] useRef: 마지막으로 보낸 요청. 다음 요청은 이 요청이 끝난 뒤에 보내서 구독과 해제의 순서가 바뀌지 않게 한다
+  const lastRequestRef = useRef<Promise<void>>(Promise.resolve())
+  // [React] useRef: 키워드 파일을 떠난 횟수. 요청을 기다리는 사이에 떠났는지 볼 때 쓴다
+  const leaveCountRef = useRef(0)
+  // [React] useRef: 로그아웃한 횟수의 최신 값. 요청을 기다린 뒤 달라졌으면 앞 계정의 요청이라 결과를 버린다.
+  // 로그인 여부로 보면, 그사이 다른 계정으로 로그인한 것을 알 수 없다
+  const signOutCountRef = useRef(signOutCount)
+  // [React] useLayoutEffect: useEffect와 같지만 화면이 바뀌는 즉시 실행된다.
+  // 늦으면 그 틈에 온 응답이 앞 계정의 값을 되살릴 수 있다
+  useLayoutEffect(() => {
+    if (signOutCountRef.current !== signOutCount) {
+      signOutCountRef.current = signOutCount
+      accountRef.current = EMPTY_ACCOUNT_STATE
+    }
+  }, [signOutCount])
+
+  // account를 바꾸는 유일한 방법. ref와 state를 같이 바꿔 둘이 어긋나지 않게 한다 (로그아웃만 따로 비운다)
+  const updateAccount = (change: (current: AccountState) => AccountState) => {
+    accountRef.current = change(accountRef.current)
+    setAccount(accountRef.current)
+  }
   // [React] useState: 마지막으로 본 로그인 여부. 그릴 때 지금 값과 비교해 로그인 상태가 바뀐 순간을 알아낸다
   const [previousIsSignedIn, setPreviousIsSignedIn] = useState(isSignedIn)
 
@@ -137,9 +166,9 @@ export function useKeywordSubscription(
       try {
         const { subscriptions } = await api.getMySubscriptions()
         if (!isCancelled) {
-          // [React] setState(이전 값 => 새 값): 기다리는 동안 사용자가 쓴 글은 그대로 두고 구독만 채운다
-          setAccount((current) => ({
-            ...current,
+          // 기다리는 동안 사용자가 쓴 글은 그대로 두고 구독만 채운다
+          accountRef.current = {
+            ...accountRef.current,
             subscribedKeywordIds: new Set(
               subscriptions.map((keyword) => keyword.keywordId),
             ),
@@ -148,7 +177,8 @@ export function useKeywordSubscription(
               subscriptions.map(({ word, keywordId }) => [word, keywordId]),
             ),
             hasLoadedSubscriptions: true,
-          }))
+          }
+          setAccount(accountRef.current)
         }
       } catch {
         if (!isCancelled) {
@@ -163,17 +193,27 @@ export function useKeywordSubscription(
   }, [api, isSignedIn])
 
   // 단어로 키워드 id를 찾는 표: 기본 목록의 단어 + 서버가 알려 준 단어(직접 쓴 단어, 별칭)
-  const keywordIdByWord = new Map([
-    ...keywordGroups
-      .flatMap((group) => group.keywords)
-      .map(({ word, keywordId }) => [word, keywordId] as const),
-    ...account.learnedKeywordIds,
-  ])
+  const toKeywordIdByWord = ({ learnedKeywordIds }: AccountState) =>
+    new Map([
+      ...keywordGroups
+        .flatMap((group) => group.keywords)
+        .map(({ word, keywordId }) => [word, keywordId] as const),
+      ...learnedKeywordIds,
+    ])
+  const keywordIdByWord = toKeywordIdByWord(account)
+  // 화면에 보일 구독. 줄을 지워 해제하는 중인 단어는 뺀다
+  const subscribedKeywordIds = withoutIds(
+    account.subscribedKeywordIds,
+    account.releasingKeywordIds,
+  )
+  const customWords = account.customWords.filter(
+    ({ keywordId }) => !account.releasingKeywordIds.has(keywordId),
+  )
 
   // 줄 옆을 눌렀을 때: 비로그인이면 로그인 선택창, 구독한 단어면 해제, 아니면 구독.
   // 점은 서버가 성공이라고 답한 뒤에만 바꾼다. 먼저 찍고 실패하면 지우는 방식은 점이 깜빡인다.
   // 10개 넘었는지는 화면에서 세지 않고 서버(409)에 맡긴다. 다른 탭에서 한 구독까지 같은 기준으로 센다
-  const toggleSubscription = async (word: string) => {
+  const toggleSubscription = async (path: string, word: string) => {
     if (!isSignedIn) {
       onSignInRequired()
       return
@@ -184,35 +224,67 @@ export function useKeywordSubscription(
 
     isTogglingRef.current = true
     const keywordId = keywordIdByWord.get(word)
+    const isSubscribed =
+      keywordId !== undefined && subscribedKeywordIds.has(keywordId)
+    updateAccount((current) => withTrackedWord(current, path, word))
+    const request = sendToggleRequest(
+      lastRequestRef.current,
+      word,
+      isSubscribed ? keywordId : undefined,
+    )
+    lastRequestRef.current = request
+    await request
+    isTogglingRef.current = false
+  }
+
+  // 앞 요청이 끝나면 구독(subscribedId가 없을 때)하거나 해제한다. 실패해도 에러를 던지지 않고 화면에 알린다
+  const sendToggleRequest = async (
+    previousRequest: Promise<void>,
+    word: string,
+    subscribedId: number | undefined,
+  ) => {
+    const leaveCount = leaveCountRef.current
+    const isSignedOut = () => signOutCountRef.current !== signOutCount
+    await previousRequest
+    if (isSignedOut()) {
+      return
+    }
     try {
-      if (
-        keywordId !== undefined &&
-        account.subscribedKeywordIds.has(keywordId)
-      ) {
-        await api.deleteSubscription(keywordId)
+      if (subscribedId !== undefined) {
+        await api.deleteSubscription(subscribedId)
         // 기다리는 사이 로그아웃했으면 바꾸지 않는다 (로그아웃할 때 모두 지웠다)
-        if (!isSignedInRef.current) {
+        if (isSignedOut()) {
           return
         }
-        setAccount((current) => withoutSubscription(current, keywordId))
+        updateAccount((current) => withoutSubscription(current, subscribedId))
       } else {
         const keyword = await api.createSubscription(word)
-        if (!isSignedInRef.current) {
+        if (isSignedOut()) {
           return
         }
         const isListed = keywordGroups.some((group) =>
           group.keywords.some((item) => item.keywordId === keyword.keywordId),
         )
-        setAccount((current) =>
-          withSubscription(current, word, keyword, isListed),
-        )
+        updateAccount((current) => {
+          const next = withSubscription(current, word, keyword, isListed)
+          // 기다리는 사이 떠났다가 다시 열었으면, 새로 만든 글에 이 단어가 없으므로 덧붙인다
+          return leaveCountRef.current === leaveCount
+            ? next
+            : withAppendRequested(next)
+        })
       }
       await onSubscriptionChanged()
     } catch (error) {
-      // 쓸 수 없는 단어(400)는 알림 대신 그 줄에 이유를 보여 준다
-      if (toErrorResponseStatus(error) === 400) {
+      if (isSignedOut()) {
+        return
+      }
+      // 쓸 수 없는 단어(400)는 알림 대신 그 줄에 이유를 보여 준다. 이미 떠났으면 줄이 없으므로 알림으로 알린다
+      if (
+        toErrorResponseStatus(error) === 400 &&
+        leaveCountRef.current === leaveCount
+      ) {
         const rejectedWord = { word, message: toErrorMessage(error) }
-        setAccount((current) => ({
+        updateAccount((current) => ({
           ...current,
           rejectedWords: [
             ...current.rejectedWords.filter((item) => item.word !== word),
@@ -221,54 +293,207 @@ export function useKeywordSubscription(
         }))
         return
       }
-      onError(toErrorMessage(error))
-    } finally {
-      isTogglingRef.current = false
+      onNotify(toErrorMessage(error))
     }
   }
 
   // 에디터에서 글이 바뀔 때마다 부른다. 고친 글을 기억하고, 글에서 사라진 단어의 밑줄을 지운다
   const changeText = (path: string, text: string) => {
-    const words = new Set(
-      toKeywordLines(text, toNewsCodeStyle(path)).map((line) => line.word),
-    )
-    setAccount((current) => ({
+    const words = toWords(path, text)
+    updateAccount((current) => ({
       ...current,
-      editedTextByPath: { ...current.editedTextByPath, [path]: text },
+      openedFiles: {
+        ...current.openedFiles,
+        [path]: { ...current.openedFiles[path], text },
+      },
       rejectedWords: current.rejectedWords.filter(({ word }) =>
         words.has(word),
       ),
     }))
   }
 
-  // 빠진 단어를 덧붙인 뒤 에디터가 부른다. 같은 파일에 다시 덧붙이지 않게 적어 둔다
+  // 빠진 단어를 덧붙인 뒤 에디터가 부른다. 이때 글에 있는 단어를 적어 두고, 떠날 때 사라진 단어를 찾는다
   const finishAppend = (path: string, text: string) => {
     changeText(path, text)
-    setAccount((current) => ({
+    updateAccount((current) => ({
       ...current,
-      appendedPaths: new Set([...current.appendedPaths, path]),
+      openedFiles: {
+        ...current.openedFiles,
+        [path]: { text, trackedWords: toWords(path, text) },
+      },
     }))
+  }
+
+  // 키워드 파일을 떠날 때 부른다. 고친 글을 버리고, 줄을 지운 단어의 구독을 해제한다.
+  // 버린 글이 있으면 true. 이때 Workbench가 에디터 파일을 새로 만든다
+  const leaveFile = (path: string): boolean => {
+    const file = accountRef.current.openedFiles[path]
+    if (file === undefined) {
+      return false
+    }
+    leaveCountRef.current += 1
+    const deletedIds = findDeletedSubscriptions(path, file).map(
+      ({ keywordId }) => keywordId,
+    )
+    updateAccount((current) => ({
+      ...current,
+      openedFiles: {},
+      rejectedWords: [],
+      releasingKeywordIds: new Set([
+        ...current.releasingKeywordIds,
+        ...deletedIds,
+      ]),
+    }))
+    lastRequestRef.current = releaseDeletedSubscriptions(
+      lastRequestRef.current,
+      path,
+      file,
+      deletedIds,
+    )
+    return true
+  }
+
+  const findDeletedSubscriptions = (path: string, file: OpenedFile) =>
+    toDeletedSubscriptions(
+      {
+        text: file.text,
+        trackedWords: file.trackedWords,
+        keywordIdByWord: toKeywordIdByWord(accountRef.current),
+        subscribedKeywordIds: accountRef.current.subscribedKeywordIds,
+      },
+      toNewsCodeStyle(path),
+    )
+
+  // 떠난 파일에서 줄을 지운 단어를 서버에서도 해제하고 결과를 알림 하나로 알린다.
+  // 보내던 구독 요청이 끝난 뒤에 다시 비교해야, 방금 구독한 단어의 줄을 지우고 떠난 경우도 빠지지 않는다
+  const releaseDeletedSubscriptions = async (
+    previousRequest: Promise<void>,
+    path: string,
+    file: OpenedFile,
+    hiddenIds: number[],
+  ) => {
+    const isSignedOut = () => signOutCountRef.current !== signOutCount
+    await previousRequest
+    if (isSignedOut()) {
+      return
+    }
+
+    const released: KeywordWord[] = []
+    const errorMessages = new Set<string>()
+    for (const keyword of findDeletedSubscriptions(path, file)) {
+      try {
+        await api.deleteSubscription(keyword.keywordId)
+        released.push(keyword)
+      } catch (error) {
+        errorMessages.add(toErrorMessage(error))
+      }
+      // 기다리는 사이 로그아웃했으면 남은 요청을 보내지 않는다. 다른 계정의 구독을 해제할 수 있다
+      if (isSignedOut()) {
+        return
+      }
+    }
+
+    updateAccount((current) => {
+      const next = {
+        ...released.reduce(
+          (account, { keywordId }) => withoutSubscription(account, keywordId),
+          current,
+        ),
+        releasingKeywordIds: withoutIds(
+          current.releasingKeywordIds,
+          new Set(hiddenIds),
+        ),
+      }
+      // 실패한 단어는 구독이 그대로다. 그사이 파일을 다시 열었으면 가려 둔 단어를 덧붙인다
+      return errorMessages.size > 0 ? withAppendRequested(next) : next
+    })
+    if (released.length > 0) {
+      try {
+        await onSubscriptionChanged()
+      } catch (error) {
+        errorMessages.add(toErrorMessage(error))
+      }
+    }
+    if (isSignedOut()) {
+      return
+    }
+    const messages = [
+      ...(released.length > 0
+        ? [
+            `${released.map(({ word }) => word).join(', ')} 구독을 해제했습니다.`,
+          ]
+        : []),
+      ...errorMessages,
+    ]
+    if (messages.length > 0) {
+      onNotify(messages.join(' '))
+    }
   }
 
   return {
     keywordGroups,
-    subscribedKeywordIds: account.subscribedKeywordIds,
-    customWords: account.customWords,
+    subscribedKeywordIds,
+    customWords,
     rejectedWords: account.rejectedWords,
-    editedTextByPath: account.editedTextByPath,
+    // 이 파일에서 고친 글. 고친 적이 없으면 undefined
+    getEditedText: (path: string) => account.openedFiles[path]?.text,
     keywordIdByWord,
     signOutCount,
     hasLoadError,
     // 내 구독 목록을 받았는데 이 파일에 아직 덧붙이지 않았는지
     needsAppend: (path: string) =>
-      account.hasLoadedSubscriptions && !account.appendedPaths.has(path),
+      account.hasLoadedSubscriptions &&
+      account.openedFiles[path]?.trackedWords === undefined,
     toggleSubscription,
     changeText,
     finishAppend,
+    leaveFile,
   }
 }
 
 export type KeywordSubscription = ReturnType<typeof useKeywordSubscription>
+
+function withoutIds(ids: Set<number>, removedIds: Set<number>): Set<number> {
+  return new Set([...ids].filter((id) => !removedIds.has(id)))
+}
+
+function toWords(path: string, text: string): Set<string> {
+  return new Set(
+    toKeywordLines(text, toNewsCodeStyle(path)).map((line) => line.word),
+  )
+}
+
+// 점을 누른 단어를 적어 둔다. 구독 목록이 들어간 뒤에 새로 쓴 단어도 떠날 때 비교하려고
+function withTrackedWord(
+  account: AccountState,
+  path: string,
+  word: string,
+): AccountState {
+  const file = account.openedFiles[path]
+  if (file?.trackedWords === undefined) {
+    return account
+  }
+  return {
+    ...account,
+    openedFiles: {
+      ...account.openedFiles,
+      [path]: { ...file, trackedWords: new Set([...file.trackedWords, word]) },
+    },
+  }
+}
+
+// 열려 있는 파일에 빠진 "내가 추가한 단어"를 다시 덧붙이게 한다
+function withAppendRequested(account: AccountState): AccountState {
+  return {
+    ...account,
+    openedFiles: Object.fromEntries(
+      Object.entries(account.openedFiles).map(([path, { text }]) => [
+        path,
+        { text },
+      ]),
+    ),
+  }
+}
 
 // 구독한 뒤의 값. 내가 쓴 단어(word)와 서버가 돌려준 대표 단어를 같은 키워드 id로 기억한다.
 // Set과 Map은 고치지 않고 새로 만들어야 React가 바뀐 것을 알아채고 다시 그린다
@@ -306,8 +531,12 @@ function withoutSubscription(
 ): AccountState {
   return {
     ...account,
-    subscribedKeywordIds: new Set(
-      [...account.subscribedKeywordIds].filter((id) => id !== keywordId),
+    subscribedKeywordIds: withoutIds(
+      account.subscribedKeywordIds,
+      new Set([keywordId]),
+    ),
+    customWords: account.customWords.filter(
+      (keyword) => keyword.keywordId !== keywordId,
     ),
   }
 }

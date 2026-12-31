@@ -4,7 +4,7 @@ import { toComment, type NewsCodeStyle } from './newsCodeStyles.ts'
 // 사용자가 줄을 넣거나 지우면 줄 번호가 밀리므로, 점과 밑줄의 위치는 늘 지금 글을 다시 읽어서 정한다
 
 // 구독할 수 있는 키워드 하나 (api/news.ts의 Keyword와 같은 모양)
-type KeywordWord = {
+export type KeywordWord = {
   keywordId: number
   word: string
 }
@@ -72,6 +72,45 @@ export function toSubscribedLineNumbers(
       return keywordId !== undefined && subscribedKeywordIds.has(keywordId)
     })
     .map((line) => line.lineNumber)
+}
+
+// 키워드 파일을 떠날 때의 글과 구독 상태
+type LeftKeywordFile = {
+  text: string
+  // 구독 목록이 글에 들어간 뒤 글에 있던 단어. 목록이 아직 안 왔으면 undefined
+  trackedWords: Set<string> | undefined
+  keywordIdByWord: Map<string, number>
+  subscribedKeywordIds: Set<number>
+}
+
+// 키워드 파일을 떠날 때 해제할 구독: 글에 있던 단어 중 구독 중인데 이제 어느 줄에도 없는 것.
+// 키워드 id로 비교하므로 줄을 옮겼거나, 별칭이나 같은 단어의 다른 줄이 남아 있으면 해제하지 않는다.
+// 구독 중이어도 글에 보인 적이 없는 단어는 사용자가 지운 것이 아니므로 넣지 않는다
+export function toDeletedSubscriptions(
+  {
+    text,
+    trackedWords,
+    keywordIdByWord,
+    subscribedKeywordIds,
+  }: LeftKeywordFile,
+  style: NewsCodeStyle,
+): KeywordWord[] {
+  const writtenIds = new Set(
+    toKeywordLines(text, style).map(({ word }) => keywordIdByWord.get(word)),
+  )
+  const deletedWordById = new Map<number, string>()
+  for (const word of trackedWords ?? []) {
+    const keywordId = keywordIdByWord.get(word)
+    if (
+      keywordId !== undefined &&
+      subscribedKeywordIds.has(keywordId) &&
+      !writtenIds.has(keywordId) &&
+      !deletedWordById.has(keywordId)
+    ) {
+      deletedWordById.set(keywordId, word)
+    }
+  }
+  return [...deletedWordById].map(([keywordId, word]) => ({ keywordId, word }))
 }
 
 // 파일 맨 아래 "내가 추가한 단어" 묶음의 줄들. 단어가 없으면 묶음도 없다

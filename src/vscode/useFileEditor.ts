@@ -147,7 +147,7 @@ export function useFileEditor(workbench: WorkbenchState, path: string) {
   // 에디터에 넘길 모델 경로. 뉴스를 보여줄 때와 키워드 파일을 고칠 수 있을 때만 다른 경로로 바꾼다
   const toModelPath = () => {
     if (isKeywordFileEditable) {
-      return toKeywordModelPath(path, keywordSubscription.signOutCount)
+      return toKeywordModelPath(path, workbench.keywordModelVersion)
     }
     return isShowingNews ? NEWS_MODEL_PREFIX + path : path
   }
@@ -169,7 +169,7 @@ export function useFileEditor(workbench: WorkbenchState, path: string) {
       // 원래 위장 코드 모양은 폴더 구조 테마와 카테고리마다 다르다 (React 컴포넌트, Spring 서비스 …)
       return disguiseEdits.editedCodeByPath[path] ?? layout.toDisguiseCode(path)
     }
-    const editedKeywordText = keywordSubscription?.editedTextByPath[path]
+    const editedKeywordText = keywordSubscription?.getEditedText(path)
     if (editedKeywordText !== undefined) {
       return editedKeywordText
     }
@@ -370,7 +370,7 @@ function toKeywordEditor(
         (line) => line.lineNumber === lineNumber,
       )
       if (keywordLine) {
-        void subscription.toggleSubscription(keywordLine.word)
+        void subscription.toggleSubscription(path, keywordLine.word)
       }
     },
   }

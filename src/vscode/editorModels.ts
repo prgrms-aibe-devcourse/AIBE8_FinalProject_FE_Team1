@@ -29,22 +29,22 @@ export function moveFileContents(path: string, newPath: string) {
   })
 }
 
-// 키워드 파일을 고칠 수 있게 연 모델의 경로 (#349). 원래 경로 앞에 로그아웃 횟수를 붙인다.
-// 로그아웃하면 경로가 달라져 Monaco가 모델을 새로 만든다. 글을 되돌리기만 하면 실행 취소로 앞 계정의 글이 돌아온다
+// 키워드 파일을 고칠 수 있게 연 모델의 경로 (#349). 원래 경로 앞에 version을 붙인다.
+// 파일을 떠나거나 로그아웃하면 version이 달라져 Monaco가 모델을 새로 만든다. 글을 되돌리기만 하면 실행 취소로 옛 글이 돌아온다
 const KEYWORD_MODEL_SCHEME = 'keyword-edit-'
 
-export function toKeywordModelPath(path: string, signOutCount: number) {
-  return `${KEYWORD_MODEL_SCHEME}${signOutCount}://${path}`
+export function toKeywordModelPath(path: string, version: string) {
+  return `${KEYWORD_MODEL_SCHEME}${version}://${path}`
 }
 
-// 로그아웃하기 전의 키워드 파일 모델을 지운다. 남겨 두면 앞 계정의 단어가 다른 파일의 자동 완성에 나온다
-export function disposeOldKeywordModels(signOutCount: number) {
+// 지금 version이 아닌 키워드 파일 모델을 지운다. 남겨 두면 버린 단어가 다른 파일의 자동 완성에 나온다
+export function disposeOldKeywordModels(version: string) {
   monaco.editor
     .getModels()
     .filter(
       ({ uri }) =>
         uri.scheme.startsWith(KEYWORD_MODEL_SCHEME) &&
-        uri.scheme !== `${KEYWORD_MODEL_SCHEME}${signOutCount}`,
+        uri.scheme !== `${KEYWORD_MODEL_SCHEME}${version}`,
     )
     .forEach((model) => model.dispose())
 }
