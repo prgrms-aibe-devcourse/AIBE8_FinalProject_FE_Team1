@@ -3,6 +3,7 @@ import type { NewsCategory } from '../domains/news/useNewsCategories'
 import { FileIcon } from './FileIcon'
 import { HighlightedText } from './HighlightedText'
 import { toFolderPath, useNewsSearch } from './useNewsSearch'
+import { IconButton } from './IconButton'
 import styles from './SearchView.module.css'
 
 type SearchViewProps = {
@@ -11,15 +12,18 @@ type SearchViewProps = {
   input: string
   onInputChange: (input: string) => void
   onSelectMatch: (match: NewsLineMatch, keyword: string) => void
+  // 아직 없는 검색 옵션을 눌렀을 때
+  onNotReady: () => void
 }
 
 // 사이드바 Search (VSCode 검색 모양). Command Palette와 같은 함수로 화면에 받아 둔 기사에서 찾고,
-// 결과를 파일별로 묶어 보여준다. 대소문자·단어·정규식 아이콘은 모양만 있다
+// 결과를 파일별로 묶어 보여준다. 대소문자·단어·정규식 옵션은 아직 없어서 누르면 개발 중 알림이 뜬다
 export function SearchView({
   newsCategories,
   input,
   onInputChange,
   onSelectMatch,
+  onNotReady,
 }: SearchViewProps) {
   const { keyword, fileMatchesList, matchCount, collapsedPaths, toggleFile } =
     useNewsSearch(newsCategories, input)
@@ -35,9 +39,21 @@ export function SearchView({
             placeholder="Search (news/ai:keyword)"
             autoFocus
           />
-          <i className="codicon codicon-case-sensitive" title="Match Case" />
-          <i className="codicon codicon-whole-word" title="Match Whole Word" />
-          <i className="codicon codicon-regex" title="Use Regular Expression" />
+          <IconButton
+            icon="case-sensitive"
+            label="Match Case"
+            onClick={onNotReady}
+          />
+          <IconButton
+            icon="whole-word"
+            label="Match Whole Word"
+            onClick={onNotReady}
+          />
+          <IconButton
+            icon="regex"
+            label="Use Regular Expression"
+            onClick={onNotReady}
+          />
         </div>
       </div>
 

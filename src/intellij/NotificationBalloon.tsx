@@ -18,7 +18,7 @@ export function NotificationBalloon({
   return (
     // role="alert": 화면 읽기 프로그램이 뜨자마자 읽어 준다
     <div className={styles.balloon} role="alert">
-      <IdeIcon name="errorDialog" />
+      <IdeIcon name={notification.isInfo ? 'notifications' : 'errorDialog'} />
       <span className={styles.message}>{notification.message}</span>
       <ToolWindowAction icon="closeSmall" label="Close" onClick={onClose} />
     </div>

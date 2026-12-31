@@ -123,6 +123,7 @@ export function Workbench({ workbench }: WorkbenchProps) {
                         input={searchViewInput}
                         onInputChange={setSearchViewInput}
                         onSelectMatch={revealSearchMatch}
+                        onNotReady={notification.showNotReady}
                       />
                     }
                     extensions={
@@ -284,6 +285,7 @@ export function Workbench({ workbench }: WorkbenchProps) {
               hasNewsLoadError={hasNewsLoadError}
               revealMode={revealMode}
               onToggleRevealMode={toggleRevealMode}
+              onNotReady={notification.showNotReady}
             />
           </div>
         </WorkspaceLayoutContext.Provider>

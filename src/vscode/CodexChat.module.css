@@ -52,6 +52,7 @@
 
 .answerActions {
   display: flex;
+  align-items: center;
   gap: 12px;
   color: var(--vscode-descriptionForeground);
 }

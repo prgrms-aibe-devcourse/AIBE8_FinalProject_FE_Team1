@@ -46,6 +46,8 @@ type CodexChatProps = {
   onOpenSettings: () => void
   // Codex 톱니바퀴 메뉴의 Keyboard shortcuts → 단축키 안내 창
   onOpenShortcuts: () => void
+  // 아직 없는 메시지 복사를 눌렀을 때
+  onNotReady: () => void
 }
 
 // AI agent 창의 Codex 탭 내용 (#256). SecondarySideBar가 Codex 탭이 열려 있을 때만 그린다.
@@ -56,6 +58,7 @@ export function CodexChat({
   onSignOut,
   onOpenSettings,
   onOpenShortcuts,
+  onNotReady,
 }: CodexChatProps) {
   const {
     messages,
@@ -211,6 +214,7 @@ export function CodexChat({
                 errorMessage={errorMessage}
                 myNickname={nickname}
                 onReport={isSignedIn ? setReportingId : undefined}
+                onNotReady={onNotReady}
               />
               {failedMessages.length > 0 && (
                 <ul className={styles.failedMessages}>
@@ -330,10 +334,17 @@ type AnswerProps = {
   myNickname: string | undefined
   // 신고 창을 연다. 로그인하지 않았으면 undefined
   onReport: ((messageId: number) => void) | undefined
+  onNotReady: () => void
 }
 
 // Codex의 답변 자리. 실패 문구, 받는 중 표시, 메시지 목록 가운데 하나를 그린다
-function Answer({ messages, errorMessage, myNickname, onReport }: AnswerProps) {
+function Answer({
+  messages,
+  errorMessage,
+  myNickname,
+  onReport,
+  onNotReady,
+}: AnswerProps) {
   if (errorMessage !== undefined) {
     // role="alert": 화면 낭독기가 실패 문구를 바로 읽는다
     return <p role="alert">{errorMessage}</p>
@@ -375,10 +386,10 @@ function Answer({ messages, errorMessage, myNickname, onReport }: AnswerProps) {
                 />
               ))}
             </ol>
-            {/* 실제 Codex 답변 아래의 아이콘. 모양만 있어서 버튼으로 만들지 않는다 */}
-            <div className={styles.answerActions} aria-hidden="true">
-              <i className="codicon codicon-copy" />
-              <i className="codicon codicon-ellipsis" />
+            {/* 실제 Codex 답변 아래의 아이콘. 복사는 아직 없어서 누르면 개발 중 알림이 뜨고, 점 세 개는 모양만 있다 */}
+            <div className={styles.answerActions}>
+              <IconButton icon="copy" label="Copy" onClick={onNotReady} />
+              <i className="codicon codicon-ellipsis" aria-hidden="true" />
             </div>
           </section>
         </Fragment>

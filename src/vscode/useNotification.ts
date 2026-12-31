@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { NOT_READY_MESSAGE } from './notReady'
 
 // 알림이 저절로 사라지기까지 시간
 export const NOTIFICATION_HIDE_MS = 5000
@@ -9,6 +10,8 @@ export const NOTIFICATION_HIDE_MS = 5000
 export type Notification = {
   id: number
   message: string
+  // 실패가 아닌 안내면 true. 빨간 오류 아이콘 대신 안내 아이콘을 보여 준다
+  isInfo?: boolean
 }
 
 // 오른쪽 아래 알림 창의 상태. show로 띄우면 몇 초 뒤 저절로 사라지고, close로 바로 닫는다.
@@ -34,9 +37,18 @@ export function useNotification() {
     setNotification({ id: Date.now(), message })
   }
 
+  // 아직 없는 기능을 눌렀을 때 (#387)
+  const showNotReady = () => {
+    setNotification({
+      id: Date.now(),
+      message: NOT_READY_MESSAGE,
+      isInfo: true,
+    })
+  }
+
   const close = () => {
     setNotification(undefined)
   }
 
-  return { notification, show, close }
+  return { notification, show, showNotReady, close }
 }
