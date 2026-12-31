@@ -14,22 +14,35 @@ export type ChatHistory<T> = {
 // 내가 보낸 메시지는 보내기 응답과 실시간 받기로 두 번 오고, 가려진 메시지는 같은 id로 또 온다 (#335).
 // 그래서 id가 같으면 나중에 받은 것으로 바꾼다.
 // 거의 동시에 보낸 메시지는 뒤바뀌어 도착할 수 있어서 id 순서로 맞춘다.
+// 실시간으로 받은 메시지는 mine이 항상 false라서 이미 내 메시지로 받았으면 그대로 둔다 (#344).
 // T는 넘겨준 메시지의 타입이다. 익명 전체 채팅과 1:1 채팅의 메시지는 모양이 달라서 id만 있으면 받는다
-export function addChatMessage<T extends { id: number }>(
+export function addChatMessage<T extends { id: number; mine?: boolean }>(
   messages: T[],
   added: T,
 ): T[] {
   if (messages.some((message) => message.id === added.id)) {
-    return messages.map((message) =>
-      message.id === added.id ? added : message,
-    )
+    return messages.map((message) => {
+      if (message.id !== added.id) {
+        return message
+      }
+      return message.mine ? { ...added, mine: true } : added
+    })
   }
   return [...messages, added].sort((a, b) => a.id - b.id)
 }
 
+// 익명 전체 채팅에서 내가 쓴 메시지인지 (#344). nickname은 내 오늘 익명 이름이다.
+// 다른 창에서 보낸 내 메시지는 실시간으로 와서 mine이 false이므로 이름도 비교한다
+export function isMyMessage(
+  message: ChatMessage,
+  nickname: string | undefined,
+): boolean {
+  return message.mine || message.nickname === nickname
+}
+
 // 실시간으로 받은 메시지를 목록에 넣는다 (#335).
 // 아직 불러오지 않은 이전 메시지가 가려져서 온 것이면 버린다. 넣으면 그 사이의 메시지가 빠져 보인다
-export function addReceivedMessage<T extends { id: number }>(
+export function addReceivedMessage<T extends { id: number; mine?: boolean }>(
   history: ChatHistory<T>,
   received: T,
 ): ChatHistory<T> {
@@ -57,7 +70,7 @@ export function isInOpenChat(
 // 조회 API로 받은 최신 메시지(latest)를 목록에 넣는다. 조회를 기다리는 동안 실시간으로 받은 메시지는 남긴다.
 // latest의 첫 메시지가 목록에 있으면 서로 이어지므로 그보다 오래된 메시지도 남긴다.
 // 없으면 끊긴 동안 50개 넘게 쌓여 그 사이가 비었을 수 있으므로 latest보다 오래된 메시지를 버린다
-export function mergeLatestMessages<T extends { id: number }>(
+export function mergeLatestMessages<T extends { id: number; mine?: boolean }>(
   messages: T[],
   latest: T[],
 ): T[] {
@@ -73,7 +86,7 @@ export function mergeLatestMessages<T extends { id: number }>(
 
 // 조회 API로 받은 최신 메시지(latest)를 목록에 반영한다.
 // 불러온 이전 메시지(#264)를 남겼으면 cursor도 그대로 두고, 버렸으면 latest의 cursor로 바꾼다
-export function applyLatestMessages<T extends { id: number }>(
+export function applyLatestMessages<T extends { id: number; mine?: boolean }>(
   history: ChatHistory<T>,
   latest: CursorResponse<T>,
 ): ChatHistory<T> {

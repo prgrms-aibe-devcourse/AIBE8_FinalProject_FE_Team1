@@ -1,5 +1,3 @@
-import { countUnreadMessages } from '../domains/chat/chatPartners'
-import { useChatRooms } from '../domains/chat/useChatRooms'
 import { AgentChat } from '../vscode/AgentChat'
 import { AGENT_TABS } from '../vscode/agentTabs'
 import { CountBadge } from '../vscode/CountBadge'
@@ -15,11 +13,6 @@ type AiChatToolWindowProps = {
 // 오른쪽 AI Chat 창. 탭과 대화는 VSCode 화면의 AI agent 창과 같고 틀만 IntelliJ 모양이다
 export function AiChatToolWindow({ workbench }: AiChatToolWindowProps) {
   const { agentTab, setAgentTab, layout, secondarySideBarWidth } = workbench
-  // 1:1 대화방 목록. 어느 탭을 보고 있어도 배지를 그려야 해서 여기서 받아 AgentChat에 넘긴다 (#328)
-  const chatRooms = useChatRooms(
-    workbench.member?.id,
-    agentTab === 'claude-code',
-  )
   return (
     <section
       className={toolWindowStyles.toolWindow}
@@ -43,7 +36,7 @@ export function AiChatToolWindow({ workbench }: AiChatToolWindowProps) {
               count={
                 tab === 'codex'
                   ? workbench.unreadChatCount
-                  : countUnreadMessages(chatRooms.rooms)
+                  : workbench.unreadFriendChatCount
               }
             />
           </button>
@@ -57,7 +50,7 @@ export function AiChatToolWindow({ workbench }: AiChatToolWindowProps) {
           onClick={layout.toggleSecondarySideBar}
         />
       </div>
-      <AgentChat workbench={workbench} chatRooms={chatRooms} />
+      <AgentChat workbench={workbench} />
     </section>
   )
 }

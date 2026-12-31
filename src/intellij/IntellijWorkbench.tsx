@@ -1,3 +1,4 @@
+import { SalaryStatus } from '../vscode/SalaryStatus'
 import { ContactDialog } from '../vscode/ContactDialog'
 import { GameWindow } from '../vscode/GameWindow'
 import { OmokInviteToasts } from '../vscode/OmokInviteToasts'
@@ -131,6 +132,12 @@ export function IntellijWorkbench({ workbench }: IntellijWorkbenchProps) {
                   { icon: 'structure', label: 'Structure' },
                   { icon: 'moreHorizontal', label: 'More tool windows' },
                 ]}
+                renderTopExtra={(className) => (
+                  <SalaryStatus
+                    authState={workbench.auth.authState}
+                    className={className}
+                  />
+                )}
                 bottomButtons={[
                   {
                     icon: 'find',
@@ -265,10 +272,11 @@ export function IntellijWorkbench({ workbench }: IntellijWorkbenchProps) {
                     label: 'AI Chat',
                     isOpen: layout.isSecondarySideBarVisible,
                     onClick: layout.toggleSecondarySideBar,
-                    // 창이 열려 있으면 Codex 탭에 배지가 보이므로 여기에는 닫혀 있을 때만 보인다
+                    // 창이 열려 있으면 탭마다 배지가 보이므로 여기에는 닫혀 있을 때만 보인다
                     badgeCount: layout.isSecondarySideBarVisible
                       ? 0
-                      : workbench.unreadChatCount,
+                      : workbench.unreadChatCount +
+                        workbench.unreadFriendChatCount,
                   },
                   { icon: 'dataTables', label: 'Database' },
                   { icon: 'dependencies', label: 'Dependencies' },

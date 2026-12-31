@@ -33,7 +33,11 @@ export function Dialog({
 
   // [React] useEffect: 창이 화면에 나타난 뒤 실행된다. []라서 열릴 때 한 번만 실행된다
   useEffect(() => {
-    firstButtonRef.current?.focus()
+    // 창 안의 입력 칸이 autoFocus로 이미 포커스를 받았으면 그대로 둔다
+    const dialog = firstButtonRef.current?.closest('[role="dialog"]')
+    if (!dialog?.contains(document.activeElement)) {
+      firstButtonRef.current?.focus()
+    }
   }, [])
 
   return (

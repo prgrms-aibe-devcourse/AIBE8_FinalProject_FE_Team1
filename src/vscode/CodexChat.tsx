@@ -13,8 +13,10 @@ import {
   toDateLines,
   toWorkedForText,
 } from '../domains/chat/chatMessageGroups'
+import { isMyMessage } from '../domains/chat/chatMessageList'
 import type { FailedMessage } from '../domains/chat/failedMessages'
 import { toTimeLine } from '../domains/chat/friendChatLines'
+import { restoreUnsent } from '../domains/chat/friendDrafts'
 import { useChatMessages } from '../domains/chat/useChatMessages'
 import {
   toSuspendedUntil,
@@ -28,6 +30,9 @@ import { IconButton } from './IconButton'
 import { isAtBottom } from './isAtBottom'
 import { isNearTop } from './isNearTop'
 import { ReportDialog } from './ReportDialog'
+import { isTooLong } from '../domains/chat/messageLength'
+import { MessageInput, MessageLength } from './MessageInput'
+import { MessageText } from './MessageText'
 import styles from './CodexChat.module.css'
 
 // 대화 제목과 첫 질문 자리에 보이는 고정 문구. 실제 메시지가 아니다
@@ -72,7 +77,7 @@ export function CodexChat({
   } = useChatSanction(
     isSignedIn,
     messages?.filter(
-      (message) => message.hidden && message.nickname === nickname,
+      (message) => message.hidden && isMyMessage(message, nickname),
     ).length ?? 0,
   )
   // [React] useState: Chats 처음 화면을 보고 있으면 true. 바뀌면 아래에서 처음 화면과 대화 중 하나를 골라 다시 그린다.
@@ -236,6 +241,7 @@ export function CodexChat({
       {reportingId !== undefined && (
         <ReportDialog
           target={{ targetType: 'CHAT_MESSAGE', targetId: reportingId }}
+          message={messages?.find(({ id }) => id === reportingId)}
           onClose={() => setReportingId(undefined)}
         />
       )}
@@ -357,11 +363,12 @@ function Answer({ messages, errorMessage, myNickname, onReport }: AnswerProps) {
                   key={message.id}
                   message={message}
                   previous={group[messageIndex - 1]}
-                  // 누가 썼는지는 서버가 알려 주지 않아 오늘 내 이름으로 내 메시지를 가린다. 지난 날의 내 메시지는 서버가 거절한다
+                  isMine={isMyMessage(message, myNickname)}
+                  // 내 이름을 모르면 다른 창에서 보낸 내 메시지를 구분하지 못해 신고 버튼을 보여 주지 않는다
                   onReport={
                     message.hidden ||
                     myNickname === undefined ||
-                    message.nickname === myNickname
+                    isMyMessage(message, myNickname)
                       ? undefined
                       : onReport
                   }
@@ -385,22 +392,40 @@ type MessageLineProps = {
   message: ChatMessage
   // 같은 묶음의 바로 앞 메시지. 묶음의 첫 메시지면 undefined
   previous: ChatMessage | undefined
+  // 내가 쓴 메시지면 true. 오른쪽에 말풍선으로 그린다 (#355)
+  isMine: boolean
   // 신고 창을 연다. 신고할 수 없는 메시지면 undefined
   onReport: ((messageId: number) => void) | undefined
 }
 
-// 메시지 한 줄. 오른쪽 위에 시각을, 끝에 익명 이름을 적는다
-function MessageLine({ message, previous, onReport }: MessageLineProps) {
+// 메시지 한 줄. 오른쪽 위에 시각을 적고, 다른 사람의 메시지는 끝에 익명 이름을 적는다
+function MessageLine({
+  message,
+  previous,
+  isMine,
+  onReport,
+}: MessageLineProps) {
   const timeLine = toTimeLine(message, previous)
   return (
-    <li className={message.hidden ? styles.hidden : undefined}>
+    <li
+      className={`${isMine ? styles.mine : ''} ${message.hidden ? styles.hidden : ''}`}
+    >
       {/* [React] 조건 && <태그>: 시각이 있을 때만 그린다 */}
       {timeLine !== undefined && (
         <span className={styles.time}>{timeLine}</span>
       )}
-      {/* [React] {message.content}는 글자로만 그려진다. 메시지 안의 주소나 HTML이 링크나 태그가 되지 않는다 */}
-      {message.content}{' '}
-      <span className={styles.sender}>{message.nickname}</span>
+      {isMine ? (
+        <p className={styles.bubble}>
+          {/* 내 이름은 입력창에 보이므로 여기서는 화면 낭독기만 읽는다 */}
+          <span className={styles.screenReaderOnly}>{message.nickname}</span>
+          <MessageText message={message} />
+        </p>
+      ) : (
+        <>
+          <MessageText message={message} />{' '}
+          <span className={styles.sender}>{message.nickname}</span>
+        </>
+      )}
       {onReport !== undefined && (
         <span className={styles.report}>
           <IconButton
@@ -432,20 +457,22 @@ function FailedMessageLine({ message, onResend }: FailedMessageLineProps) {
   }
 
   return (
-    <li>
-      {message.content}{' '}
-      <span role="alert" className={styles.failedReason}>
-        <i className="codicon codicon-error" aria-hidden="true" />
-        {message.reason}
-      </span>
-      <button
-        type="button"
-        className={styles.linkButton}
-        disabled={isSending}
-        onClick={() => void handleResend()}
-      >
-        다시 보내기
-      </button>
+    <li className={styles.mine}>
+      <p className={styles.bubble}>{message.content}</p>
+      <div>
+        <span role="alert" className={styles.failedReason}>
+          <i className="codicon codicon-error" aria-hidden="true" />
+          {message.reason}
+        </span>
+        <button
+          type="button"
+          className={styles.linkButton}
+          disabled={isSending}
+          onClick={() => void handleResend()}
+        >
+          다시 보내기
+        </button>
+      </div>
     </li>
   )
 }
@@ -486,7 +513,7 @@ function Composer({
   const [isSending, setIsSending] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string>()
   const content = draft.trim()
-  const inputRef = useRef<HTMLInputElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
   // 이 입력창을 눌러 로그인 창을 열었으면 true
   const isSigningInRef = useRef(false)
 
@@ -511,16 +538,18 @@ function Composer({
       handleSignIn()
       return
     }
-    if (content === '' || isSending) {
+    if (content === '' || isTooLong(content) || isSending) {
       return
     }
     setIsSending(true)
     setErrorMessage(undefined)
+    // 보내는 동안에도 이어서 쓸 수 있게 먼저 비운다 (#346)
+    setDraft('')
     try {
       await onSend(content)
-      setDraft('')
     } catch (error) {
-      // 쓴 글(draft)은 지우지 않는다. 고치거나 그대로 다시 보낼 수 있다
+      // 보내려던 글을 되돌린다. 고치거나 그대로 다시 보낼 수 있다
+      setDraft((typed) => restoreUnsent(content, typed))
       // 금지 때문이면 notice가 이유를 보여 준다
       if (toSuspendedUntil(error) === undefined) {
         setErrorMessage(toErrorMessage(error))
@@ -548,19 +577,20 @@ function Composer({
           {errorMessage}
         </p>
       )}
-      {/* readOnly: 보내는 동안이나 로그인하기 전에 글을 못 쓰게 한다.
+      {/* readOnly: 로그인하기 전에 글을 못 쓰게 한다.
           disabled와 달리 커서가 남고, 누르거나 Tab으로 들어올 수 있어서 로그인 창을 열 수 있다 */}
-      <input
+      <MessageInput
         ref={inputRef}
         className={styles.input}
         value={draft}
         placeholder={placeholder}
         aria-label={isSignedIn ? 'Message' : 'Message (sign in to send)'}
         disabled={isLocked}
-        readOnly={isSending || !isSignedIn}
+        readOnly={!isSignedIn}
         onClick={isSignedIn ? undefined : handleSignIn}
         onChange={(event) => setDraft(event.target.value)}
       />
+      <MessageLength content={draft} />
       <div className={styles.composerActions}>
         {/* 실제 Codex 창의 모양만 흉내 낸 아이콘이라 화면 낭독기에서는 숨긴다 */}
         <i className="codicon codicon-add" aria-hidden="true" />
@@ -573,7 +603,10 @@ function Composer({
           className={styles.sendButton}
           aria-label="Send"
           // 로그인하기 전에는 켜 둔다. 보내기 버튼이 꺼져 있으면 입력창에서 Enter를 눌러도 폼이 보내지지 않는다
-          disabled={isSignedIn && (isLocked || isSending || content === '')}
+          disabled={
+            isSignedIn &&
+            (isLocked || isSending || content === '' || isTooLong(content))
+          }
         >
           <i className="codicon codicon-arrow-up" />
         </button>

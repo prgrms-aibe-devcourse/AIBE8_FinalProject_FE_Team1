@@ -111,8 +111,9 @@ export type KeywordGroup = {
 export type MySubscription = {
   keywordId: number
   word: string
-  category: string
-  // 목록에 없던 단어를 직접 써서 구독했는지 (KEYWORD-P10, 아직 없는 기능이라 지금은 늘 false)
+  // 직접 쓴 단어(userAdded)는 카테고리가 없어 null
+  category: string | null
+  // 기본 목록에 없던 단어를 직접 써서 구독했는지 (KEYWORD-P10)
   userAdded: boolean
 }
 
@@ -138,9 +139,11 @@ export async function getMySubscriptions(): Promise<MySubscriptions> {
 
 // POST /api/subscriptions { word } (KEYWORD-04). 로그인이 필요하다.
 // 새로 구독하면 201, 이미 구독했으면 200 (둘 다 성공).
-// 실패: 10개를 넘으면 409 SUBSCRIPTION_LIMIT_EXCEEDED_EXCEPTION, 목록에 없는 단어면 404 KEYWORD_NOT_FOUND_EXCEPTION
-export async function createSubscription(word: string): Promise<void> {
-  await apiClient.post('/api/subscriptions', { word })
+// 목록에 없는 단어도 받고, 별칭(Anthropic)을 보내면 대표 단어(앤트로픽)를 돌려준다.
+// 실패: 10개를 넘으면 409 SUBSCRIPTION_LIMIT_EXCEEDED_EXCEPTION, 쓸 수 없는 단어면 400과 이유(message)
+export async function createSubscription(word: string): Promise<Keyword> {
+  const response = await apiClient.post<Keyword>('/api/subscriptions', { word })
+  return response.data
 }
 
 // DELETE /api/subscriptions/{keywordId} (KEYWORD-04). 로그인이 필요하다. 구독이 없어도 204 (성공)

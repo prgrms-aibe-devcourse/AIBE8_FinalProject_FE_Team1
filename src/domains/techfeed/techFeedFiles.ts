@@ -1,4 +1,8 @@
-import type { KeywordGroup, NewsCategoryResponse } from '../../api/news'
+import type {
+  Keyword,
+  KeywordGroup,
+  NewsCategoryResponse,
+} from '../../api/news'
 import type {
   GeekNewsArticle,
   HackerNewsItem,
@@ -6,16 +10,16 @@ import type {
   TechFeedSubscribedArticle,
   TechFeedSubscribedBlock,
 } from '../../api/techFeed'
-import type { KeywordLine } from '../news/keywordFile'
+import { toCustomWordLines } from '../../shared/keywordLines.ts'
 import {
   toComment,
   type ArticleField,
   type NewsCodeStyle,
-} from '../../shared/newsCodeStyles'
+} from '../../shared/newsCodeStyles.ts'
 import {
   toKeywordBlocksFile,
   type KeywordBlocksFile,
-} from '../../shared/keywordBlocksFile'
+} from '../../shared/keywordBlocksFile.ts'
 
 // 테크 피드 파일은 탐색기의 techfeed 폴더 안에 있다 (요구사항 FEED-01, 서비스 정책 POL-FEED-10).
 //   techfeed/hackernews/hackernews.tsx, techfeed/geeknews/geeknews.tsx  ← 출처별 폴더에 파일 하나씩
@@ -138,83 +142,66 @@ function toHackerNewsItemFields(item: HackerNewsItem): ArticleField[] {
 
 // ─── 구독 (techfeed/subscription 폴더) ───
 
-// 테크 피드 키워드 목록 파일 하나. 뉴스 키워드 파일(news/keywordFile.ts)과 같은 모양
-// - content: 에디터와 터미널 cat에 보일 글
-// - keywordLines: 키워드가 있는 줄의 줄 번호(1부터)와 그 키워드 id. 이 줄들만 브레이크포인트로 구독할 수 있다
-export type TechFeedKeywordsFile = {
-  content: string
-  keywordLines: KeywordLine[]
-}
+const KEYWORDS_HEADERS = [
+  '테크 피드 구독 키워드 — 줄 번호 옆을 누르면 구독 (최대 10개)',
+  '목록에 없는 단어도 새 줄에 직접 써서 구독할 수 있습니다',
+]
 
-const KEYWORDS_HEADER =
-  '테크 피드 구독 키워드 — 줄 번호 옆을 누르면 구독 (최대 10개)'
-
-// 구독할 수 있는 키워드를 배열 하나에 한 줄씩 쓰고, 카테고리는 배열 안 주석으로 나눈다.
+// 테크 피드 키워드 파일의 글. 구독할 수 있는 키워드를 배열 하나에 한 줄씩 쓰고, 카테고리는 배열 안 주석으로 나눈다.
 //   // 테크 피드 구독 키워드 — 줄 번호 옆을 누르면 구독 (최대 10개)
 //   const 구독_키워드 = [
 //     // AI
-//     "LLM",       ← 이 줄 번호와 LLM의 keywordId를 keywordLines에 같이 넣는다
+//     "LLM",
 //     "에이전트",
 //     // 개발/기술
 //     "Rust",
 //   ]
-// 글은 구독 상태와 상관없이 늘 같다. 구독은 줄 옆 점으로만 보인다
-// (글이 바뀌면 Monaco가 찍혀 있던 점을 다른 줄로 옮겨서, 구독 수 같은 바뀌는 값은 글에 넣지 않는다)
+//
+//   // 내가 추가한 단어        ← 기본 목록에 없는 단어를 구독했을 때만 (#349)
+//   const 내가_추가한_단어 = [
+//     "스레드",
+//   ]
+// 구독 점은 이 글에 없다. 에디터가 줄마다 단어를 읽어 찍는다 (shared/keywordLines.ts)
 // categories: 카테고리 이름(예: 개발/기술)을 주석에 쓰려고 받는다. 못 찾으면 카테고리 값(예: DEV)을 쓴다
 export function toTechFeedKeywordsFile(
   groups: KeywordGroup[],
   categories: NewsCategoryResponse[],
+  customWords: Keyword[],
   style: NewsCodeStyle,
-): TechFeedKeywordsFile {
+): string {
   const keywords = groups.flatMap((group) => group.keywords)
   // 배열 모양(Java는 List.of, 마지막 칸 쉼표 등)은 newsCodeStyles가 정한다. keywords[i]는 arrayLines[i + 1]에 있다
   const arrayLines = style.toStringArrayLines(
     TECH_FEED_KEYWORDS_VARIABLE_NAME,
     keywords.map((keyword) => keyword.word),
   )
-  const header = [toComment(style, KEYWORDS_HEADER)]
-  if (keywords.length === 0) {
-    return {
-      content: [...style.wrapFile([...header, ...arrayLines]), ''].join('\n'),
-      keywordLines: [],
-    }
-  }
 
-  // 배열을 여는 줄 다음부터, 카테고리 첫 키워드 앞마다 카테고리 주석을 끼워 넣는다.
-  // 주석은 그 키워드 줄과 같은 들여쓰기로 쓴다
-  const bodyLines: string[] = []
-  const keywordLines: KeywordLine[] = []
-  // 파일 앞에 붙는 줄(Vue의 <script setup>) + 머리 주석 + 배열을 여는 줄 다음이 1번째 본문 줄이다
-  const lineNumberOffset = style.fileStartLines.length + header.length + 1
-  let keywordIndex = 0
-  groups.forEach((group) => {
-    group.keywords.forEach((keyword, indexInGroup) => {
-      const keywordLine = arrayLines[keywordIndex + 1]
-      if (indexInGroup === 0) {
-        const indent = keywordLine.match(/^\s*/)?.[0] ?? ''
-        bodyLines.push(
-          indent + toComment(style, toCategoryName(group.category, categories)),
-        )
-      }
-      bodyLines.push(keywordLine)
-      keywordLines.push({
-        lineNumber: lineNumberOffset + bodyLines.length,
-        keywordId: keyword.keywordId,
-      })
-      keywordIndex += 1
-    })
+  // 카테고리 첫 키워드 앞마다 카테고리 주석을 끼워 넣는다. 주석은 그 키워드 줄과 같은 들여쓰기로 쓴다
+  let nextLineIndex = 1
+  const bodyLines = groups.flatMap((group) => {
+    const keywordLines = arrayLines.slice(
+      nextLineIndex,
+      nextLineIndex + group.keywords.length,
+    )
+    nextLineIndex += group.keywords.length
+    if (keywordLines.length === 0) {
+      return []
+    }
+    const indent = keywordLines[0].match(/^\s*/)?.[0] ?? ''
+    return [
+      indent + toComment(style, toCategoryName(group.category, categories)),
+      ...keywordLines,
+    ]
   })
 
   const lines = [
-    ...header,
+    ...KEYWORDS_HEADERS.map((header) => toComment(style, header)),
     arrayLines[0],
     ...bodyLines,
     ...arrayLines.slice(keywords.length + 1),
+    ...toCustomWordLines(customWords, style),
   ]
-  return {
-    content: [...style.wrapFile(lines), ''].join('\n'),
-    keywordLines,
-  }
+  return [...style.wrapFile(lines), ''].join('\n')
 }
 
 function toCategoryName(

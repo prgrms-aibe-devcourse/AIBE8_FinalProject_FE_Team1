@@ -18,9 +18,9 @@ export function useWorkbenchLayout() {
   // 아래 터미널(패널)도 처음에 접혀 있다. Welcome.md 도움말이 에디터에 크게 보이도록 (#221)
   const [isPanelVisible, setIsPanelVisible] = useState(false)
   const [panelTool, setPanelTool] = useState<PanelTool>('terminal')
-  // 오른쪽 AI agent 창(채팅)은 처음에 닫혀 있다. 에디터가 넓게 보이도록 (#201)
+  // 오른쪽 AI agent 창(채팅)은 처음부터 열려 있다. 들어오자마자 전체 채팅이 보이도록 (#354)
   const [isSecondarySideBarVisible, setIsSecondarySideBarVisible] =
-    useState(false)
+    useState(true)
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false)
 
   const toggleSideBar = () => setIsSideBarVisible((isVisible) => !isVisible)

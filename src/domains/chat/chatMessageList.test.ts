@@ -9,6 +9,7 @@ import {
   addUnreadMessages,
   applyLatestMessages,
   isInOpenChat,
+  isMyMessage,
   mergeLatestMessages,
 } from './chatMessageList.ts'
 
@@ -18,6 +19,7 @@ function messagesOf(...ids: number[]): ChatMessage[] {
     nickname: '졸린 자바',
     content: '안녕하세요',
     hidden: false,
+    mine: false,
     createdAt: '2026-12-26T09:00:00',
   }))
 }
@@ -52,6 +54,28 @@ test('보고 있던 메시지가 가려지면 그 자리에서 바뀐다', () =>
     hidden,
     history.messages[2],
   ])
+})
+
+test('내 메시지가 가려졌다가 돌아와도 내 메시지로 남는다', () => {
+  // given
+  const current = [{ ...messagesOf(1)[0], mine: true }]
+  // when: 실시간으로 받은 메시지는 mine이 항상 false다
+  const hidden = addChatMessage(current, {
+    ...messagesOf(1)[0],
+    hidden: true,
+  })
+  const result = addChatMessage(hidden, messagesOf(1)[0])
+  // then
+  assert.deepEqual(result, current)
+})
+
+test('어제의 익명 이름으로 쓴 메시지도 내 메시지로 본다', () => {
+  // given
+  const [message] = messagesOf(1)
+  // when, then
+  assert.equal(isMyMessage({ ...message, mine: true }, '배고픈 자바'), true)
+  assert.equal(isMyMessage(message, '졸린 자바'), true)
+  assert.equal(isMyMessage(message, '배고픈 자바'), false)
 })
 
 test('불러오지 않은 이전 메시지가 가려져서 오면 넣지 않는다', () => {

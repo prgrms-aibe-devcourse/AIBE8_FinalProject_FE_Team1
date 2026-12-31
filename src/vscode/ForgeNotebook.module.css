@@ -394,7 +394,7 @@
 }
 
 /* 잠금: 줄마다 있는 자물쇠. 잠그면 금색 */
-.rowLock {
+.rowToggle {
   display: inline-flex;
   padding: 3px 6px;
   border: 1px solid transparent;
@@ -405,16 +405,16 @@
   cursor: pointer;
 }
 
-.rowLock:hover:not(:disabled) {
+.rowToggle:hover:not(:disabled) {
   border-color: currentColor;
   opacity: 1;
 }
 
-.rowLock:disabled {
+.rowToggle:disabled {
   cursor: default;
 }
 
-.rowLock.locked {
+.rowToggle.on {
   color: #e8c77c;
   opacity: 1;
 }
@@ -509,16 +509,6 @@
   to {
     background-position: 200% 0;
   }
-}
-
-.pin {
-  grid-column: 1 / -1;
-  min-height: 38px;
-  border: 1px solid var(--vscode-panel-border);
-  background: transparent;
-  color: var(--vscode-foreground);
-  font-weight: 500;
-  font-size: 13px;
 }
 
 .evaluateRow {

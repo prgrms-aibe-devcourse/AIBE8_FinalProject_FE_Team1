@@ -11,6 +11,8 @@ export type ChatMessage = {
   content: string
   // true면 신고로 가려진 메시지다. content에 원래 내용 대신 안내 문구가 온다
   hidden: boolean
+  // 내가 쓴 메시지면 true. 실시간으로 받은 메시지는 내가 쓴 것이어도 false다 (BE #445)
+  mine: boolean
   // 한국 시각이고 시간대 표시가 없다 (예: 2026-12-26T09:12:30)
   createdAt: string
 }
@@ -112,6 +114,8 @@ export type ChatRoom = {
   unreadCount: number
   // 지금 메시지를 보낼 수 있으면 true (BE #427). 친구를 끊었거나, 다시 친구가 되기 전의 대화방이면 false
   active: boolean
+  // 그 방의 마지막 메시지 (BE #459)
+  lastMessage: FriendChatMessage
 }
 
 // GET /api/chat/rooms (BE #419). 최근에 대화한 순서로 온다. 친구를 끊은 상대와 나눈 대화방도 온다

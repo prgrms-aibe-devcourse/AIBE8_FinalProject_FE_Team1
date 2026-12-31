@@ -1,0 +1,94 @@
+.earned {
+  margin: 0 0 12px;
+  font-size: 16px;
+  /* 숫자마다 너비를 같게 해서 금액이 바뀌어도 옆 글자가 흔들리지 않는다 */
+  font-variant-numeric: tabular-nums;
+}
+
+.today,
+.month {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.today {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--vscode-menu-border);
+}
+
+.form label {
+  display: grid;
+  gap: 4px;
+}
+
+.form input {
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--vscode-input-border);
+  border-radius: 2px;
+  background: var(--vscode-input-background);
+  color: var(--vscode-input-foreground);
+  font: inherit;
+}
+
+.button {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--vscode-menu-border);
+  border-radius: 2px;
+  background: var(--vscode-button-secondaryBackground);
+  color: var(--vscode-foreground);
+  font: inherit;
+  cursor: pointer;
+}
+
+.button:hover:enabled {
+  background: var(--vscode-button-secondaryHoverBackground);
+}
+
+.button:disabled,
+.linkButton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.month {
+  justify-content: center;
+  margin: 12px 0 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--vscode-menu-border);
+}
+
+.linkButton {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--vscode-textLink-foreground);
+  font: inherit;
+  cursor: pointer;
+}
+
+.total {
+  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.selectedDay {
+  align-self: center;
+  width: 100%;
+}
+
+.errorText {
+  color: var(--vscode-errorForeground);
+}

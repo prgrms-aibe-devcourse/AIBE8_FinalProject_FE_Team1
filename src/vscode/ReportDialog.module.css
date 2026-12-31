@@ -1,3 +1,18 @@
+.quote {
+  margin: 0 0 12px;
+  padding-left: 10px;
+  border-left: 3px solid var(--vscode-panel-border);
+}
+
+/* 긴 메시지는 세 줄까지만 보이고 끝을 …으로 줄인다 */
+.quoteText {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow-wrap: anywhere;
+}
+
 .reasons {
   margin: 0;
   padding: 0;

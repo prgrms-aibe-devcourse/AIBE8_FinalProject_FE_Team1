@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { canSend, changeDraft, getDraft } from './friendDrafts.ts'
+import {
+  canSend,
+  changeDraft,
+  getDraft,
+  restoreUnsent,
+} from './friendDrafts.ts'
 
 test('한 친구에게 쓴 글은 다른 친구의 입력창에 보이지 않는다', () => {
   // given
@@ -43,4 +48,9 @@ test('빈 메시지와 보내는 중인 메시지는 보낼 수 없다', () => {
   assert.equal(canSend({ ...draft, content: '안녕' }), true)
   assert.equal(canSend({ ...draft, content: '  ' }), false)
   assert.equal(canSend({ ...draft, content: '안녕', isSending: true }), false)
+})
+
+test('보내지 못하면 보내려던 글을 그사이 쓴 글 앞에 되돌린다', () => {
+  assert.equal(restoreUnsent('첫째 글', '둘째 글'), '첫째 글 둘째 글')
+  assert.equal(restoreUnsent('첫째 글', ''), '첫째 글')
 })

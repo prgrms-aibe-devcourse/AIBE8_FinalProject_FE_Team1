@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  getChatMessages,
   getMyChatNickname,
   sendChatMessage,
   type ChatMessage,
@@ -13,7 +12,7 @@ import {
   applyLatestMessages,
   type ChatHistory,
 } from './chatMessageList'
-import { connectChat } from './connectChat'
+import { connectChat, loadChatMessages } from './connectChat'
 import { toUndelivered, type FailedMessage } from './failedMessages'
 
 const FAILED_REASON = '전송 실패'
@@ -49,25 +48,32 @@ export function useChatMessages(isSignedIn: boolean) {
   // [React] useRef: 다시 연결 버튼이 부를 함수를 담는다. 화면에 그리는 값이 아니라서 state로 두지 않는다
   const reconnectRef = useRef<() => void>(undefined)
 
-  // [React] useEffect + []: 화면이 나타난 뒤 한 번 실행된다.
+  // [React] useEffect + [isSignedIn]: 화면이 나타난 뒤, 그리고 로그인 상태가 바뀔 때마다 실행된다.
   // Codex 탭을 열 때마다 CodexChat이 새로 그려지므로 그때마다 다시 연결한다.
-  // disconnect를 return해서 화면이 사라질 때 연결을 끊는다
+  // 로그인 상태가 바뀌면 내 메시지(mine)도 달라지므로 목록을 비우고 다시 받는다 (#344).
+  // return 함수는 화면이 사라질 때도 실행되어 연결을 끊는다
   useEffect(() => {
-    const { disconnect, reconnect } = connectChat({
-      onLatest: (latest) =>
-        setHistory((current = EMPTY_HISTORY) =>
-          applyLatestMessages(current, latest),
-        ),
-      onMessage: (message) =>
-        setHistory((current = EMPTY_HISTORY) =>
-          addReceivedMessage(current, message),
-        ),
-      onLoadError: (error) => setErrorMessage(toErrorMessage(error)),
-      onConnectionLostChange: setIsConnectionLost,
-    })
+    const { disconnect, reconnect } = connectChat(
+      {
+        onLatest: (latest) =>
+          setHistory((current = EMPTY_HISTORY) =>
+            applyLatestMessages(current, latest),
+          ),
+        onMessage: (message) =>
+          setHistory((current = EMPTY_HISTORY) =>
+            addReceivedMessage(current, message),
+          ),
+        onLoadError: (error) => setErrorMessage(toErrorMessage(error)),
+        onConnectionLostChange: setIsConnectionLost,
+      },
+      isSignedIn,
+    )
     reconnectRef.current = reconnect
-    return disconnect
-  }, [])
+    return () => {
+      disconnect()
+      setHistory(undefined)
+    }
+  }, [isSignedIn])
 
   // [React] useEffect + [isSignedIn]: 처음 그려진 뒤, 그리고 로그인 상태가 바뀔 때마다 실행된다
   useEffect(() => {
@@ -154,7 +160,7 @@ export function useChatMessages(isSignedIn: boolean) {
     isLoadingOlderRef.current = true
     setOlderErrorMessage(undefined)
     try {
-      const older = await getChatMessages(cursor)
+      const older = await loadChatMessages(isSignedIn, cursor)
       setHistory((current = EMPTY_HISTORY) =>
         addOlderMessages(current, cursor, older),
       )
@@ -163,7 +169,7 @@ export function useChatMessages(isSignedIn: boolean) {
     } finally {
       isLoadingOlderRef.current = false
     }
-  }, [cursor])
+  }, [cursor, isSignedIn])
 
   // [React] useMemo: 메시지나 이름이 바뀔 때만 다시 계산한다.
   // CodexChat이 이 배열이 바뀌면 스크롤을 맞추므로 그릴 때마다 새 배열을 주지 않는다

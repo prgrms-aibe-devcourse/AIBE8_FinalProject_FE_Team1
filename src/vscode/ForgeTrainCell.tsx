@@ -2,7 +2,6 @@ import { useRef } from 'react'
 import type { ForgeState } from '../domains/game/forge/useForge'
 import { ForgeLogList } from './ForgeLogList'
 import { ForgeTrainButton } from './ForgeTrainButton'
-import { toCheckpointName } from './forgeNotebookText'
 import { Code, NotebookCell } from './NotebookCell'
 import { play, type Motion } from './playMotion'
 import { PROGRESS_STEPS, useForgeTrain } from './useForgeTrain'
@@ -29,7 +28,7 @@ type ForgeTrainCellProps = {
   forge: ForgeState
 }
 
-// 강화 셀 (#212): model.train(epochs=1). 노트북의 위젯 버튼 3개(Train·Upgrade·Set as default)와 진행 막대, 학습 로그.
+// 강화 셀 (#212): model.train(epochs=1). 노트북의 위젯 버튼 2개(Train·Upgrade)와 진행 막대, 학습 로그.
 // 가장 많이 누르는 강화 버튼을 가장 크게 두고, 누를 때마다 막대가 차오른 뒤 결과마다 다른 움직임을 보여 준다
 export function ForgeTrainCell({ forge }: ForgeTrainCellProps) {
   const weapon = forge.selectedWeapon
@@ -70,9 +69,7 @@ export function ForgeTrainCell({ forge }: ForgeTrainCellProps) {
             하락 · crashed 파괴
           </Code>
           {'\n'}
-          <Code tone="cm">
-            # Upgrade to v2 = +20 각성 · Set as default = 대표 무기
-          </Code>
+          <Code tone="cm"># Upgrade to v2 = +20 각성</Code>
         </>
       }
     >
@@ -95,21 +92,6 @@ export function ForgeTrainCell({ forge }: ForgeTrainCellProps) {
             {/* +20인데도 각성할 수 없으면 더 높은 희귀도가 없는 무기(레전더리·특별)다 */}
             {isAwakenReady ? '각성' : isMaxed ? '최종 등급' : 'epoch 20에서'}
           </small>
-        </button>
-
-        <button
-          type="button"
-          className={`${styles.widget} ${styles.pin}`}
-          disabled={
-            weapon === undefined || weapon.representative || forge.isBusy
-          }
-          onClick={() => weapon && void forge.changeRepresentative(weapon)}
-        >
-          <i className="codicon codicon-pinned" />
-          {weapon?.representative
-            ? `default = '${toCheckpointName(weapon)}'`
-            : 'Set as default'}
-          <small>대표 무기</small>
         </button>
       </div>
 

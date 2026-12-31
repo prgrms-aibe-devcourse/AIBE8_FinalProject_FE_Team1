@@ -46,7 +46,7 @@ src/
 │   ├── startup.tsx            스타트업 · 투자
 │   ├── etc.tsx                기타
 │   └── subscription/          뉴스 키워드 구독 (로그인 필요)
-│       ├── keywords.tsx       관심 키워드 고르기
+│       ├── keywords.tsx       관심 키워드 고르기 (목록에 없는 단어도 직접 쓸 수 있음)
 │       └── subscribed.tsx     구독한 키워드의 뉴스만 모아 보기
 ├── tech-blog/                 기술 블로그 · 회사마다 파일 하나
 │   ├── toss.tsx               토스
@@ -56,7 +56,7 @@ src/
     ├── geeknews/geeknews.tsx       GeekNews 글
     ├── hackernews/hackernews.tsx   Hacker News 글
     └── subscription/          테크 피드 키워드 구독
-        ├── keywords.tsx       관심 키워드 고르기
+        ├── keywords.tsx       관심 키워드 고르기 (목록에 없는 단어도 직접 쓸 수 있음)
         └── subscribed.tsx     구독한 키워드의 글만 모아 보기
 ```
 

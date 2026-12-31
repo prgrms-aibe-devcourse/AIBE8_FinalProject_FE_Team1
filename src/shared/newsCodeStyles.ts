@@ -19,10 +19,10 @@ export type NewsCodeStyle = {
   // 배열 하나의 줄들. 기사가 없으면 빈 배열 한 줄 (const 실시간_뉴스 = [])
   toArrayLines: (variableName: string, articles: ArticleField[][]) => string[]
   // 문자열 배열 하나의 줄들. 값 하나가 한 줄이고, values[i]는 돌려준 배열의 [i + 1] 칸에 있다 (첫 칸은 배열을 여는 줄).
-  // 값이 없으면 빈 배열 한 줄. 키워드 파일이 줄 번호로 키워드를 찾으므로 이 줄 배치를 바꾸면 안 된다
+  // 값이 없으면 빈 배열 한 줄. 테크 피드 키워드 파일이 이 줄 배치를 보고 카테고리 주석을 끼워 넣으므로 바꾸면 안 된다
   toStringArrayLines: (variableName: string, values: string[]) => string[]
   // 파일 맨 앞과 맨 뒤에 붙는 줄 (Vue만 <script setup> 태그). wrapFile이 이 줄로 감싼다.
-  // 키워드 파일은 앞에 붙는 줄 수만큼 줄 번호를 밀어서 계산한다
+  // 구독한 키워드 블록 파일은 앞에 붙는 줄 수만큼 줄 번호를 밀어서 계산한다
   fileStartLines: string[]
   fileEndLines: string[]
   // 파일 전체를 감싸는 줄 (fileStartLines + 내용 + fileEndLines)
