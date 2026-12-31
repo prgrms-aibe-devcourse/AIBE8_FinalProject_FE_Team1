@@ -23,9 +23,11 @@ const WEB_TAB_PREFIX = 'web://'
 
 // 자유게시판 탭에 그릴 화면 이름표 (#278)
 const COMMUNITY_PAGE = 'community'
+// 관리자 신고 처리 탭 (#390)
+const REPORTS_PAGE = 'reports'
 
-// 웹 페이지 탭에 그릴 수 있는 화면: 미니게임과 자유게시판
-export type WebPage = GamePage | typeof COMMUNITY_PAGE
+// 웹 페이지 탭에 그릴 수 있는 화면: 미니게임, 자유게시판, 신고 처리
+export type WebPage = GamePage | typeof COMMUNITY_PAGE | typeof REPORTS_PAGE
 
 // 웹 페이지 탭이 기억하는 것: 탭 종류(web)와 무엇을 그릴지(page)
 export type WebTab = { kind: 'web'; page: WebPage }
@@ -40,7 +42,7 @@ export function toWebTab(tabId: string | undefined): WebTab | undefined {
     return undefined
   }
   const page = tabId.slice(WEB_TAB_PREFIX.length)
-  return page === COMMUNITY_PAGE || isGamePage(page)
+  return page === COMMUNITY_PAGE || page === REPORTS_PAGE || isGamePage(page)
     ? { kind: 'web', page }
     : undefined
 }

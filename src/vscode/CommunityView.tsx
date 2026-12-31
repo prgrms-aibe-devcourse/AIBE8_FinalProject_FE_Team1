@@ -23,25 +23,25 @@ import { PostComments } from './PostComments'
 import { PostForm } from './PostForm'
 import { PostImages } from './PostImages'
 import { ReportDialog } from './ReportDialog'
-import { ReportList } from './ReportList'
 import styles from './CommunityView.module.css'
 
-// 게시판 탭에 지금 보이는 화면: 글 목록 | 글 | 새 글 쓰기 | 글 고치기 | 신고 목록(관리자)
+// 게시판 탭에 지금 보이는 화면: 글 목록 | 글 | 새 글 쓰기 | 글 고치기
 type Page =
   | { kind: 'list' }
   | { kind: 'post'; postId: number }
   | { kind: 'new' }
   | { kind: 'edit'; post: Post }
-  | { kind: 'reports' }
 
 // [React] props: 부모(Workbench)가 넘겨주는 값
 type CommunityViewProps = {
   // 로그인한 회원 번호. 로그인하지 않았으면 undefined
   memberId: number | undefined
-  // 관리자면 공지 고정과 다른 회원의 글·댓글 지우기, 신고 목록 버튼이 보인다
+  // 관리자면 공지 고정과 다른 회원의 글·댓글 지우기 버튼이 보인다
   isAdmin: boolean
   // Containers의 community를 누른 횟수. 늘어나면 보던 글을 닫고 글 목록을 보여 준다
   listRequestCount: number
+  // 관리자가 신고를 처리한 횟수. 늘어나면 가려지거나 다시 보이게 된 글을 반영하려고 목록을 다시 받는다
+  handledReportCount: number
   // 로그인해야 하는 버튼을 누르면 로그인 선택창을 연다
   onSignInRequired: () => void
   // 실패한 이유를 오른쪽 아래 알림 창에 띄운다
@@ -54,6 +54,7 @@ export function CommunityView({
   memberId,
   isAdmin,
   listRequestCount,
+  handledReportCount,
   onSignInRequired,
   onError,
 }: CommunityViewProps) {
@@ -62,7 +63,6 @@ export function CommunityView({
   // 새로고침을 누른 횟수. 늘어나면 목록이나 글을 다시 받는다
   const [listReloadCount, setListReloadCount] = useState(0)
   const [postReloadCount, setPostReloadCount] = useState(0)
-  const [reportReloadCount, setReportReloadCount] = useState(0)
   // 열어 본 글의 최신 내용 (글 번호 → 글). 목록으로 돌아왔을 때 목록을 다시 받지 않고도 바뀐 제목과 숫자를 보여 준다
   const [viewedPosts, setViewedPosts] = useState<Record<number, Post>>({})
 
@@ -84,7 +84,7 @@ export function CommunityView({
   // 글을 쓰거나 고치는 중에는 쓰던 글이 지워지지 않게 그대로 둔다
   if (previousListRequestCount !== listRequestCount) {
     setPreviousListRequestCount(listRequestCount)
-    if (page.kind === 'post' || page.kind === 'reports') {
+    if (page.kind === 'post') {
       openList()
     }
   }
@@ -102,8 +102,6 @@ export function CommunityView({
   const reload = () => {
     if (page.kind === 'post') {
       setPostReloadCount((count) => count + 1)
-    } else if (page.kind === 'reports') {
-      setReportReloadCount((count) => count + 1)
     } else if (page.kind === 'list') {
       reloadList()
     }
@@ -139,13 +137,10 @@ export function CommunityView({
       {/* 다른 화면을 보는 동안에도 목록을 지우지 않고 숨긴다(hidden). 돌아왔을 때 검색어와 더 불러온 글, 스크롤이 남는다 */}
       <div className={styles.page} hidden={page.kind !== 'list'}>
         <PostList
-          reloadCount={listReloadCount}
+          reloadCount={listReloadCount + handledReportCount}
           memberId={memberId}
           onSelectPost={openPost}
           onWritePost={writePost}
-          onOpenReports={
-            isAdmin ? () => setPage({ kind: 'reports' }) : undefined
-          }
           viewedPosts={viewedPosts}
         />
       </div>
@@ -199,22 +194,6 @@ export function CommunityView({
           </div>
         </div>
       )}
-      {page.kind === 'reports' && isAdmin && (
-        <div className={styles.page}>
-          <div className={styles.content}>
-            <Breadcrumb current="Reports" onBack={openList} />
-            <ReportList
-              reloadCount={reportReloadCount}
-              onHandled={() => {
-                // 같은 사람이 다음에 받을 제재가 달라지므로 신고 목록도 다시 받는다
-                setReportReloadCount((count) => count + 1)
-                reloadList()
-              }}
-              onError={onError}
-            />
-          </div>
-        </div>
-      )}
     </div>
   )
 }
@@ -230,8 +209,6 @@ function toPath(page: Page): string {
       return 'community/new'
     case 'edit':
       return `community/${page.post.postId}/edit`
-    case 'reports':
-      return 'community/reports'
   }
 }
 
@@ -259,8 +236,6 @@ type PostListProps = {
   viewedPosts: Record<number, Post>
   onSelectPost: (postId: number) => void
   onWritePost: () => void
-  // 신고 목록을 연다. 관리자가 아니면 undefined라서 버튼이 보이지 않는다
-  onOpenReports: (() => void) | undefined
 }
 
 // 글 목록: 제목과 New Issue 버튼 | 검색창 | 고정한 공지 | 글 줄들 | Load more
@@ -270,7 +245,6 @@ function PostList({
   viewedPosts,
   onSelectPost,
   onWritePost,
-  onOpenReports,
 }: PostListProps) {
   // 입력 중인 글자(input)와 실제로 검색한 말(keyword). Enter를 눌러야 검색한다
   const [input, setInput] = useState('')
@@ -302,15 +276,6 @@ function PostList({
       <div className={styles.listHeader}>
         <h1 className={styles.listTitle}>Issues</h1>
         <span className={styles.postButtons}>
-          {onOpenReports && (
-            <button
-              type="button"
-              className={styles.button}
-              onClick={onOpenReports}
-            >
-              Reports
-            </button>
-          )}
           <button
             type="button"
             className={styles.primaryButton}

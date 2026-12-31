@@ -421,6 +421,13 @@ export function useWorkbench() {
     setCommunityListRequestCount((count) => count + 1)
   }
 
+  const isAdmin = member?.role === 'ADMIN'
+  // 관리자의 신고 처리 탭을 연다 (#390)
+  const openReports = () => editorTabs.openTab(toWebTabId('reports'))
+  // 신고를 처리한 횟수. 늘어나면 자유게시판이 글 목록을 다시 받는다
+  const [handledReportCount, setHandledReportCount] = useState(0)
+  const countHandledReport = () => setHandledReportCount((count) => count + 1)
+
   // 왼쪽 막대의 아이콘을 누르면 부른다.
   // Containers 아이콘은 사이드바를 열면서 자유게시판 탭도 연다. 다시 눌러 사이드바를 닫을 때는 탭을 건드리지 않는다
   const selectSideBarView = (view: SideBarView) => {
@@ -759,6 +766,10 @@ export function useWorkbench() {
     editorHandleRef,
     openCommunityList,
     communityListRequestCount,
+    isAdmin,
+    openReports,
+    handledReportCount,
+    countHandledReport,
     dirtyFiles,
     disguiseEdits,
     isNewsRevealed,
