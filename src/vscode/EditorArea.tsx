@@ -8,6 +8,7 @@ import { WebPageView } from './WebPageView'
 import { useShortcutFormatter } from './usePlatform'
 import { WelcomePage } from './WelcomePage'
 import { findWelcomeGuide } from './welcomeGuide'
+import { ReportView } from './ReportView'
 import styles from './EditorArea.module.css'
 import { FilePopovers } from './FilePopovers'
 import { useFileEditor } from './useFileEditor'
@@ -54,15 +55,17 @@ export function EditorArea({ workbench }: EditorAreaProps) {
         <div className={styles.community} hidden={webTab?.page !== 'community'}>
           <CommunityView
             memberId={workbench.member?.id}
-            isAdmin={workbench.member?.role === 'ADMIN'}
+            isAdmin={workbench.isAdmin}
             listRequestCount={workbench.communityListRequestCount}
+            handledReportCount={workbench.handledReportCount}
             onSignInRequired={() => workbench.signInFlow.open()}
             onError={workbench.notification.show}
           />
         </div>
       )}
       {/* [React] webTab이 있을 때만(웹 페이지 탭) 게임 화면을 그린다 */}
-      {webTab && webTab.page !== 'community' && (
+      {webTab?.page === 'reports' && <ReportView workbench={workbench} />}
+      {webTab && webTab.page !== 'community' && webTab.page !== 'reports' && (
         <WebPageView
           page={webTab.page}
           isInWindow={gameWindow?.content === webTab.page}

@@ -9,7 +9,10 @@ export function toTabPath(tabId: string): string {
   const webTab = toWebTab(tabId)
   if (webTab) {
     // 자유게시판 탭 이름은 VSCode 화면처럼 이슈 트래커 웹 페이지로 보이게 Issues다
-    return webTab.page === 'community' ? 'Issues' : GAMES[webTab.page].name
+    if (webTab.page === 'community') {
+      return 'Issues'
+    }
+    return webTab.page === 'reports' ? 'Reports' : GAMES[webTab.page].name
   }
   return (
     findWelcomeGuide(tabId, 'intellij')?.fileName ??

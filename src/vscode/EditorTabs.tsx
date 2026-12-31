@@ -142,6 +142,14 @@ function TabLabel({ tabId }: { tabId: string }) {
       </span>
     )
   }
+  if (webTab?.page === 'reports') {
+    return (
+      <span className={styles.label}>
+        <i className="codicon codicon-globe" />
+        Reports
+      </span>
+    )
+  }
   // 게임 탭은 파일 아이콘 대신 게임 아이콘과 게임 이름을 보여 준다
   if (webTab) {
     const game = GAMES[webTab.page]
