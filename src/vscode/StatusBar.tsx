@@ -12,6 +12,8 @@ type StatusBarProps = {
   // Alt+X 모드(누르고 있기 / 켜고 끄기). 누르면 다른 모드로 바뀐다
   revealMode: RevealMode
   onToggleRevealMode: () => void
+  // 아직 없는 알림 목록(종)을 눌렀을 때
+  onNotReady: () => void
 }
 
 // 상태바에 보이는 Alt+X 모드 이름과 마우스를 올렸을 때 설명. 키 이름은 OS 모양(⌥X / Alt+X)으로 앞에 붙인다
@@ -38,6 +40,7 @@ export function StatusBar({
   hasNewsLoadError,
   revealMode,
   onToggleRevealMode,
+  onNotReady,
 }: StatusBarProps) {
   const isFileOpen = isFileTab(activeTabId)
   // 단축키를 지금 OS 모양(⌥X / Alt+X)으로 바꿔 주는 함수
@@ -91,9 +94,15 @@ export function StatusBar({
           <i className="codicon codicon-keyboard" />
           {shortcut('Alt+X')}: {REVEAL_MODE_LABELS[revealMode].label}
         </button>
-        <span className={styles.item}>
+        <button
+          type="button"
+          className={styles.item}
+          title="Notifications"
+          aria-label="Notifications"
+          onClick={onNotReady}
+        >
           <i className="codicon codicon-bell" />
-        </span>
+        </button>
       </div>
     </footer>
   )

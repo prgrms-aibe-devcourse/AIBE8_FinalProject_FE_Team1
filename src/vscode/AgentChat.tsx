@@ -20,6 +20,7 @@ export function AgentChat({ workbench }: AgentChatProps) {
       onSignOut={() => void auth.signOut()}
       onOpenSettings={() => workbench.openSettings()}
       onOpenShortcuts={workbench.menuActions.onOpenShortcuts}
+      onNotReady={workbench.notification.showNotReady}
     />
   ) : (
     <ClaudeCodeChat

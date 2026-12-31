@@ -18,7 +18,14 @@ export function NotificationToast({
   return (
     // role="alert": 화면 읽기 프로그램이 뜨자마자 읽어 준다
     <div className={styles.toast} role="alert">
-      <i className={`codicon codicon-error ${styles.icon}`} />
+      {/* [React] 조건 ? A : B: 안내면 i 아이콘, 실패면 빨간 오류 아이콘 */}
+      <i
+        className={
+          notification.isInfo
+            ? 'codicon codicon-info'
+            : `codicon codicon-error ${styles.icon}`
+        }
+      />
       <span className={styles.message}>{notification.message}</span>
       <IconButton icon="close" label="Clear Notification" onClick={onClose} />
     </div>
