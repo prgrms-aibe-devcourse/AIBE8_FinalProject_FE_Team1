@@ -15,6 +15,7 @@ import { toFileKind } from './projectTree'
 import { toTabPath } from './tabPath'
 import { ToolWindowAction } from './ToolWindowAction'
 import { useEditorFont } from './useEditorFont'
+import { ReportView } from '../vscode/ReportView'
 import styles from './EditorPane.module.css'
 
 type EditorPaneProps = {
@@ -113,14 +114,16 @@ export function EditorPane({ workbench }: EditorPaneProps) {
           >
             <CommunityView
               memberId={workbench.member?.id}
-              isAdmin={workbench.member?.role === 'ADMIN'}
+              isAdmin={workbench.isAdmin}
               listRequestCount={workbench.communityListRequestCount}
+              handledReportCount={workbench.handledReportCount}
               onSignInRequired={() => workbench.signInFlow.open()}
               onError={workbench.notification.show}
             />
           </div>
         )}
-        {webTab && webTab.page !== 'community' && (
+        {webTab?.page === 'reports' && <ReportView workbench={workbench} />}
+        {webTab && webTab.page !== 'community' && webTab.page !== 'reports' && (
           <WebPageView
             page={webTab.page}
             isInWindow={gameWindow?.content === webTab.page}
