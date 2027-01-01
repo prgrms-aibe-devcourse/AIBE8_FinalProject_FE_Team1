@@ -154,6 +154,14 @@ export function JobPostingView({
             visibleRegions.length === 0 && (
               <p className={styles.muted}>조건에 맞는 공고가 없습니다.</p>
             )}
+          {/* [React] 조건 && 화면: 조건이 맞을 때만 그린다. 보이는 공고가 있을 때만 목록 맨 위에 원문 안내를 보여 준다.
+              불러오는 중이거나 오류, 결과 없음이면 visibleRegions가 비어 있어 안내도 보이지 않는다 */}
+          {visibleRegions.length > 0 && (
+            <blockquote className={styles.notice}>
+              회사 이름을 누르면 회사 채용 페이지가 새 탭으로 열립니다. 일부
+              공고는 영어로 되어 있습니다.
+            </blockquote>
+          )}
           {/* [React] map: 구역마다 제목(지역을 골랐을 때만)과 공고 목록을 그린다 */}
           {sections.map(({ title, postings }) => (
             <section key={title ?? 'all'}>
